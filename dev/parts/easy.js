@@ -110,7 +110,8 @@ const TUTO={
     {g:'tap',at:'#bAct',t:'⛏️ Creuse quand tu es sur un trésor enfoui.'},JUMP,CAMSW,{g:'none',t:'🎉 Bonne chasse au trésor !'}],
   race:[{g:'none',t:'🏎️ Turbo Bolides : fais 3 tours et finis premier !'},{g:'drag',at:'#joy',dir:'lr',t:'La voiture avance toute seule. Glisse à gauche ou à droite pour tourner, vers le bas pour freiner.'},
     {g:'tap',at:'#gx [data-k="nitro"]',t:'🔥 Le turbo, pour aller encore plus vite !'},{g:'hold',at:'#gx [data-k="drift"]',t:'🌀 Garde appuyé pour déraper dans les virages.'},
-    {g:'point',at:'#rcMap',t:'La carte montre ta place sur la piste.'},{g:'none',t:'🚦 Prêt ? Partez !'}],
+    {g:'point',at:'#rcMap',t:'La carte montre ta place sur la piste.'},{g:'none',t:'➡️ Roule sur les flèches bleues pour un coup de boost, et touche les boîtes ❓ pour un bonus surprise !'},
+    {g:'none',t:'💥 Fonce dans un adversaire (ou pousse-le de côté) pour lui faire faire un tonneau !'},{g:'none',t:'🚦 Prêt ? Partez !'}],
   plat:[{g:'none',t:'🍄 Royaume Saute-Nuage : va jusqu\'au drapeau !'},{g:'drag',at:'#joy',dir:'lr',t:'Glisse à gauche ou à droite pour avancer.'},
     {g:'tap',at:'#bJump',t:'Saute ! Retombe sur les ennemis pour les écraser.'},{g:'none',t:'🪙 Ramasse les pièces et les 3 étoiles cachées ⭐.'}],
   jungle:[{g:'none',t:'🌴 Course de la Jungle : cours jusqu\'au bout du niveau !'},JOY,{g:'tap',at:'#bAct',t:'🌀 Fais la toupie pour casser les caisses et les ennemis.'},
@@ -123,9 +124,10 @@ const TUTO={
 };
 const TU={on:false,i:0,t:0,gid:'',steps:null,el:null,knob:''};
 function tutoStart(gid){
-  const st=TUTO[gid]; if(!st||!G||TU.on) return;
+  const st0=TUTO[gid]; if(!st0||!G||TU.on) return; const gl=GAME_LIST.find(x=>x.id===gid);
+  const st=[{g:'none',t:'🎓 Tutoriel : apprends à jouer à '+(gl?gl.ic+' '+gl.t:'ce jeu')+' en quelques secondes !',d:2.8,intro:1}].concat(st0);
   const o=el('div','ia'); o.id='tuto';
-  o.innerHTML='<div class="tuRing"></div><div class="tuRip"></div><div class="tuHand">👆</div><div class="tuCap"><b></b></div><div class="tuBar"><div class="tuDots"></div><button class="tuSkip">Passer ⏭</button></div>';
+  o.innerHTML='<div class="tuRing"></div><div class="tuRip"></div><div class="tuHand">👆</div><div class="tuCap"><i class="tuTag">🎓 Tutoriel</i><b></b></div><div class="tuBar"><span class="tuT">🎓 Tutoriel</span><div class="tuDots"></div><button class="tuSkip">Passer ⏭</button></div>';
   $('hud').appendChild(o);
   const dots=o.querySelector('.tuDots'); st.forEach(()=>dots.appendChild(el('i')));
   o.querySelector('.tuSkip').addEventListener('click',e=>{ e.stopPropagation(); sfx('click'); tutoEnd(true); });

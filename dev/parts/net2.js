@@ -145,16 +145,16 @@ GAMES.brainrot.netScore=function(){ return '💵 '+fmtCash(S.br.cash); };
     return up.apply(this,arguments); };
   R.place=function(){ let r=pl.call(this); if(this.done) return r; const p=this.prog();
     for(const q of netPeers()){ const s=q.s; if(s.length>=14&&(s[13]>0||s[12]>p)) r++; } return r; };
-  R.hud=function(){ const r=hd.apply(this,arguments); if(netLive()&&this.phase!=='pick'&&this.phase!=='wait') setText('rcPos',this.place()+'/'+(6+netPeers().length)); return r; };
-  R.netState=function(){ const c=this.car, s=netDefState(this); s.push(netR2(c.x),netR2(c.y),netR2(c.z),netR2(c.h),this.prog(),this.done?this.fplace:0); return s; };
+  R.hud=function(){ const r=hd.apply(this,arguments); if(netLive()&&this.phase!=='pick'&&this.phase!=='menu'&&this.phase!=='wait') setText('rcPos',this.place()+'/'+(1+this.ais.filter(a=>!a.out).length+netPeers().length)); return r; };
+  R.netState=function(){ const c=this.car, s=netDefState(this); s.push(netR2(c.x),netR2(c.y),netR2(c.z),netR2(c.h),this.prog(),this.done?this.fplace:0,Math.max(0,Object.keys(RC_CARS).indexOf(S.race.car))); return s; };
   R.netDraw=function(p,dt){ const s=p.s, hi=typeof s[6]==='number'?s[6]|0:0, h=hi>0?HEROES[hi-1]:null;
-    const vk=h&&h.car&&s.length>=14?'rc'+h.id:'';
-    if(p.vk!==vk){ if(p.veh){ if(p.veh.g.parent) p.veh.g.parent.remove(p.veh.g); p.veh=null; } p.vk=vk; if(vk){ p.veh=rcCarMesh(h.car.c,h.car.s); this.scene.add(p.veh.g); p.cx=s[8]; p.cy=s[9]; p.cz=s[10]; p.ch=s[11]; } }
+    const ck=s.length>=15?Object.keys(RC_CARS)[s[14]|0]:null, CK=ck?RC_CARS[ck]:null, vk=s.length>=14&&(CK||(h&&h.car))?'rc'+(CK?ck:h.id):'';
+    if(p.vk!==vk){ if(p.veh){ if(p.veh.g.parent) p.veh.g.parent.remove(p.veh.g); p.veh=null; } p.vk=vk; if(vk){ p.veh=CK?rcCarMesh(CK.c,CK.s):rcCarMesh(h.car.c,h.car.s); this.scene.add(p.veh.g); p.cx=s[8]; p.cy=s[9]; p.cz=s[10]; p.ch=s[11]; } }
     netDrawDefault(this,p,dt); if(p.A){ p.A.root.rotation.order='YXZ'; }
     if(p.veh){ const k=Math.min(1,dt*12); if(Math.hypot(p.cx-s[8],p.cz-s[10])>12){ p.cx=s[8]; p.cy=s[9]; p.cz=s[10]; }
       p.cx=lerp(p.cx,s[8],k); p.cy=lerp(p.cy,s[9],k); p.cz=lerp(p.cz,s[10],k); p.ch=angLerp(p.ch,s[11],k);
       p.veh.g.position.set(p.cx,p.cy,p.cz); p.veh.g.rotation.set(0,p.ch,0); } };
-  R.netScore=function(){ const c=this.car; return this.done?'🏁 '+this.fplace+(this.fplace===1?'er':'e'):this.phase==='race'?'Tour '+clamp(c.lap,1,RC_LAPS)+'/'+RC_LAPS:'🚦 départ'; }; }
+  R.netScore=function(){ const c=this.car, L=this.laps||RC_LAPS; return this.done?'🏁 '+this.fplace+(this.fplace===1?'er':'e'):this.phase==='race'?(this.mode==='elim'?'💥 Tour '+Math.max(1,c.lap):'Tour '+clamp(c.lap,1,L)+'/'+L):'🚦 départ'; }; }
 /* Bâtisseur : on construit ensemble dans le monde de l'hôte */
 { const B=GAMES.build, st=B.start, ab=B.addBlock, rb=B.removeBlock, pe=B.persist, ca=B.clearAll, ev=B.pickEnv;
   B.start=function(){

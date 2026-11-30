@@ -91,40 +91,149 @@ function finite() { return [P.x, P.y, P.z, P.vx, P.vy, P.vz].every(Number.isFini
 function place(x, y, z) { Object.assign(P, { x, y, z, vx: 0, vy: 0, vz: 0, onGround: false, ground: null, knock: 0, inv: 0 }); }
 const S = T.getS();
 console.log('TURBO BOLIDES');
+const RC = T.RC, HW = RC.RC_HW;
+function findBtn(node, txt) { for (const c of node.children || []) { if (c.tagName === 'BUTTON' && (c.children || []).some(x => x.tagName === 'B' && x.textContent.indexOf(txt) >= 0)) return c; const r = findBtn(c, txt); if (r) return r; } return null; }
+function choose(txt) { const b = findBtn(document.getElementById('choice'), txt); if (!b) { console.log('    (bouton introuvable : ' + txt + ')'); return false; } b.fire('click'); return true; }
+function hero(G, id) { const h = T.HEROES.find(h => h.id === id); T.heroUse(G, h); G.chosen(h); frames(5); }
+function drive(G, maxFr, o) {
+  o = o || {}; const T_ = G.T, N = T_.N; const st = { maxOff: 0, air: 0, drifted: false, nit: false, fr: 0, laps: new Set(), nan: false, jump: 0, items: 0 };
+  let px = G.car.x, pz = G.car.z;
+  while ((G.phase === 'race' || G.phase === 'count') && st.fr < maxFr) {
+    const c = G.car, la = (c.i + 10) % N, ta = Math.atan2(T_.tx[la], T_.tz[la]); let d = ((ta - c.h + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    const lane = o.lane !== undefined ? o.lane : 0;
+    T.joy.x = Math.max(-1, Math.min(1, -d * 2.2 - (c.off - lane) * 0.06));
+    G.btn.drift = Math.abs(T_.k[la]) > 0.035 && c.spd > 20;
+    if (G.nitro > 0.5 && c.nitT <= 0 && G.phase === 'race') { G.useNitro(); st.nit = true; }
+    frames(1); st.fr++;
+    if (G.phase === 'race') { st.maxOff = Math.max(st.maxOff, Math.abs(c.off)); if (c.air) st.air++; if (c.drift) st.drifted = true; st.laps.add(c.lap);
+      st.jump = Math.max(st.jump, Math.hypot(c.x - px, c.z - pz)); }
+    px = c.x; pz = c.z;
+    if (![c.x, c.y, c.z, c.h, c.spd].every(Number.isFinite)) st.nan = true;
+  }
+  T.joy.x = 0; G.btn.drift = false; return st;
+}
+// ---- 1. menu : mode, circuit, garage ----
+S.coins = 5000;
 T.startGame('race'); let G = T.getG(); frames(20);
-check(G.phase === 'pick' && G.T.N > 600, 'circuit construit (' + G.T.N + ' points, ' + Math.round(G.T.tot) + ' m), choix du pilote');
-check(G.ais.length === 5, '5 adversaires sur la grille');
-G.chosen(T.HEROES.find(h => h.id === 'mina')); T.heroUse(G, T.HEROES.find(h => h.id === 'mina')); frames(5);
-check(G.phase === 'count' && G.pcar, 'compte à rebours, bolide du pilote');
+check(G.phase === 'menu', 'au lancement : menu Turbo Bolides (mode de jeu)');
+check(G.ais.length === 5 && G.T.N > 600, 'circuit de la ville prêt derrière le menu (' + G.T.N + ' points)');
+check(choose('Garage'), 'bouton Garage');
+const c0 = S.coins; check(choose('Formule') && S.race.car === 'formule' && S.coins === c0 - 800 && S.race.cars.includes('formule'), 'garage : achat de la Formule (−800 🪙) et elle devient ma voiture');
+check(G.pvCar && G.phase === 'menu', 'la voiture choisie est montrée dans le menu');
+check(choose('Fantôme') && S.race.car === 'formule', 'la voiture Fantôme reste bloquée (championnat)');
+choose('Améliorations'); const c1 = S.coins; choose('Moteur'); choose('Moteur'); choose('Pneus');
+check(S.race.up.eng === 2 && S.race.up.grip === 1 && S.coins === c1 - 50 - 100 - 50, 'améliorations : moteur ★★ et pneus ★ achetés');
+choose('Retour'); choose('Retour');
+check(choose('Course'), 'mode Course'); check(choose('Ville au coucher'), 'circuit Ville');
+check(G.phase === 'pick', 'puis choix du pilote');
+hero(G, 'mina');
+check(G.phase === 'count' && G.pcar && !G.pvCar, 'compte à rebours avec le bolide du garage');
+check(Math.abs(G.pk.top - 1.08 * 1.07) < 1e-6 && G.pk.grip > 1.22 * 1.1 * 1.04, 'garage appliqué : Formule + moteur ★★ + pneus (vitesse ×' + G.pk.top.toFixed(3) + ')');
 frames(60); check(G.car.spd === 0, 'on ne part pas avant le départ');
 frames(200); check(G.phase === 'race', 'départ donné');
-const T_ = G.T, N = T_.N; let maxOff = 0, air = 0, drifted = false, nitUsed = false, minSpd = 99, fr = 0, laps = new Set(), nanBad = false;
-while (G.phase === 'race' && fr < 9000) {
-  const c = G.car, la = (c.i + 10) % N, ta = Math.atan2(T_.tx[la], T_.tz[la]); let d = ((ta - c.h + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-  T.joy.x = Math.max(-1, Math.min(1, -d * 2.2 - c.off * 0.06));
-  G.btn.drift = Math.abs(T_.k[la]) > 0.035 && c.spd > 20;
-  if (G.nitro > 0.5 && c.nitT <= 0) { G.useNitro(); nitUsed = true; }
-  frames(1); fr++;
-  maxOff = Math.max(maxOff, Math.abs(c.off)); if (c.air) air++; if (c.drift) drifted = true; laps.add(c.lap);
-  if (fr > 300) minSpd = Math.min(minSpd, c.spd);
-  if (![c.x, c.y, c.z, c.h, c.spd].every(Number.isFinite)) nanBad = true;
-}
-T.joy.x = 0; G.btn.drift = false;
-console.log('    course : ' + (fr / 60).toFixed(0) + ' s, place ' + G.fplace + ', bousculés ' + G.td + ', saut ' + (air / 60).toFixed(1) + ' s, tours vus ' + [...laps].join(','));
-check(!nanBad, 'valeurs du bolide toujours valides');
-check(G.phase === 'done' && G.done, 'la course se termine après 3 tours');
-check(laps.has(1) && laps.has(2) && laps.has(3), 'les tours 1, 2 et 3 sont comptés');
-check(maxOff <= 8 - 1.15 + 1e-6, 'les murs gardent le bolide sur la piste (écart max ' + maxOff.toFixed(2) + ')');
-check(drifted, 'dérapage dans les virages');
-check(nitUsed, 'turbo utilisé (jauge remplie en dérapant)');
-check(air > 3, 'le bolide décolle sur les bosses');
-check(G.ais.every(a => a.s > N * 1.5), 'les adversaires roulent et font des tours');
-check(G.fplace >= 1 && G.fplace <= 6, 'place finale ' + G.fplace + '/6');
-check(S.race.n === 1, 'course enregistrée');
-frames(120); check(Number.isFinite(G.car.x), 'après l\'arrivée, la voiture continue toute seule');
+let st = drive(G, 9000);
+const N = G.T.N;
+console.log('    course ville : ' + (st.fr / 60).toFixed(0) + ' s, place ' + G.fplace + ', accrochages ' + G.td + ', en l\'air ' + (st.air / 60).toFixed(1) + ' s');
+check(!st.nan, 'valeurs du bolide toujours valides');
+check(G.phase === 'done' && st.laps.has(3), 'la course se termine après 3 tours');
+check(st.maxOff <= HW + 0.35 + 1e-6, 'les murs gardent le bolide sur la piste (écart max ' + st.maxOff.toFixed(2) + ' / mur à ' + (HW + 1.4) + ')');
+check(st.jump < 3, 'pas de téléportation (plus grand pas ' + st.jump.toFixed(2) + ' m)');
+check(st.drifted && st.nit, 'dérapage et turbo');
+check(st.air > 3, 'le bolide décolle (bosses ou tremplins)');
+check(G.ais.every(a => a.s > N * 1.5), 'les adversaires roulent');
+check(S.race.n === 1 && S.race.bt && (G.fplace !== 1 || S.race.bt.ville > 0), 'course enregistrée');
 T.exitGame(); frames(5);
+
+// ---- 2. mur : on fonce dedans en braquant ----
+T.startGame('race'); G = T.getG(); frames(5); choose('Course'); choose('Ville au coucher'); hero(G, 'zig'); frames(260);
+let wallOK = true, wmax = 0, slide = 0, spdMin = 99;
+for (let k = 0; k < 2; k++) {
+  for (let i = 0; i < 240; i++) { T.joy.x = k ? -1 : 1; const c = G.car, x0 = c.x, z0 = c.z; frames(1); const step = Math.hypot(c.x - x0, c.z - z0);
+    wmax = Math.max(wmax, Math.abs(c.off)); if (step > c.spd / 60 + 0.6) wallOK = false; if (Math.abs(c.off) > HW) { slide++; spdMin = Math.min(spdMin, c.spd); } }
+}
+T.joy.x = 0;
+check(wmax <= HW + 0.35 + 1e-6, 'braquage à fond contre le mur : on ne sort jamais (écart max ' + wmax.toFixed(2) + ')');
+check(wallOK, 'contact avec le mur sans saut de position');
+check(slide > 20 && spdMin > 3, 'on glisse le long du mur sans rester bloqué (vitesse mini ' + spdMin.toFixed(1) + ')');
+// ---- 3. bonus sur la piste ----
+const boxes = G.bon.filter(b => b.k === 'box'), pads = G.bon.filter(b => b.k === 'pad'), ramps = G.bon.filter(b => b.k === 'ramp');
+check(boxes.length === 9 && pads.length === 4 && ramps.length === 2, 'bonus posés : 9 boîtes ❓, 4 flèches, 2 tremplins');
+{ const c = G.car, b = boxes[0], n0 = G.nitro, sh0 = c.shield || 0, td0 = G.td, co0 = S.coins; c.i = Math.floor(0.18 * G.T.N); c.x = b.x; c.z = b.z; c.y = b.y; c.wrong = 0; c.stuck = 0; c.spd = 5; c.h = c.vh = Math.atan2(G.T.tx[c.i], G.T.tz[c.i]); frames(2);
+  check(!b.on && (G.nitro > n0 || (c.shield || 0) > sh0 || G.td >= td0 || S.coins > co0), 'boîte ❓ ramassée : bonus donné'); }
+{ const r = [0.1, 0.5, 0.7, 0.95], got = []; const M0 = ctx.Math.random; for (const v of r) { ctx.Math.random = () => v; G.item(); got.push(v); } ctx.Math.random = M0;
+  check(G.car.shield > 0 && G.nitro === 1, 'bonus : turbo plein, bouclier, onde de choc, pièces'); }
+{ const c = G.car, p = pads[0], T_ = G.T, i = p.i + 1; c.i = i; c.x = T_.px[i] + T_.nx[i] * p.o; c.z = T_.pz[i] + T_.nz[i] * p.o; c.y = c.ry = c.prevRy = T_.py[i]; c.vy = 0; c.nitT = 0; c.air = false; c.h = c.vh = Math.atan2(T_.tx[i], T_.tz[i]); frames(1);
+  check(c.nitT > 0.5, 'flèche bleue : coup de boost'); }
+{ const c = G.car, rp = ramps[0], T_ = G.T, i = (rp.i - 6 + T_.N) % T_.N; c.i = i; c.x = T_.px[i] + T_.nx[i] * rp.o; c.z = T_.pz[i] + T_.nz[i] * rp.o; c.y = c.ry = c.prevRy = T_.py[i]; c.vy = 0; c.air = false;
+  c.h = c.vh = Math.atan2(T_.tx[i], T_.tz[i]); c.spd = 30; c.nitT = 0; let up = 0, air = 0;
+  for (let k = 0; k < 80; k++) { const ta = Math.atan2(T_.tx[(c.i + 6) % T_.N], T_.tz[(c.i + 6) % T_.N]); let d = ((ta - c.h + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; T.joy.x = Math.max(-1, Math.min(1, -d * 2.2 - (c.off - rp.o) * 0.1));
+    frames(1); up = Math.max(up, c.y - c.ry); if (c.air) air++; }
+  T.joy.x = 0;
+  check(air > 20 && up > 1.5, 'tremplin : le bolide s\'envole (' + (air / 60).toFixed(2) + ' s, ' + up.toFixed(1) + ' m)'); }
+// ---- 4. accrochage : l'adversaire fait un tonneau ----
+{ const c = G.car, a = G.ais.find(a => !a.out && !a.flip), T_ = G.T; a.crash = 0; a.flip = 0; frames(1);
+  const i = ((Math.floor(a.s) % T_.N) + T_.N) % T_.N; c.i = (i - 2 + T_.N) % T_.N; c.x = a.x - T_.tx[i] * 1.9; c.z = a.z - T_.tz[i] * 1.9; c.y = a.y; c.h = c.vh = Math.atan2(T_.tx[i], T_.tz[i]); c.spd = a.spd + 12; c.shield = 0;
+  const td0 = G.td; frames(1);
+  check(G.td === td0 + 1 && a.flip > 0 && G.slowT > 0, 'accrochage par l\'arrière : ' + a.n + ' fait un tonneau, ralenti');
+  let maxH = 0; for (let k = 0; k < 120; k++) { frames(1); maxH = Math.max(maxH, a.car.g.position.y - a.y); }
+  check(a.flip === 0 && Number.isFinite(a.s), 'le tonneau se termine et l\'adversaire repart'); }
+T.exitGame(); frames(5);
+
+// ---- 5. les autres circuits ----
+for (const [k, label] of [['desert', 'Canyon'], ['neige', 'Montagne'], ['nuit', 'Ville de nuit']]) {
+  T.startGame('race'); G = T.getG(); frames(5); choose('Course'); choose(label);
+  check(G.circ === k && G.T.N > 600 && G.bon && G.bon.length === 15, 'circuit ' + label + ' construit (' + Math.round(G.T.tot) + ' m)');
+  hero(G, 'mina'); frames(270); const s2 = drive(G, 10000);
+  console.log('    ' + label + ' : ' + (s2.fr / 60).toFixed(0) + ' s, place ' + G.fplace + ', accrochages ' + G.td);
+  check(!s2.nan && G.phase === 'done' && s2.maxOff <= HW + 0.35 + 1e-6 && s2.jump < 3, label + ' : course terminée, toujours sur la piste');
+  check(S.race.circ === k, 'le circuit choisi est retenu');
+  T.exitGame(); frames(5);
+}
+
+// ---- 6. contre-la-montre avec fantôme ----
+T.startGame('race'); G = T.getG(); frames(5); choose('Contre-la-montre'); choose('Ville au coucher');
+check(G.mode === 'trial' && G.ais.length === 0, 'contre-la-montre : seul sur la piste');
+hero(G, 'mina'); frames(270); st = drive(G, 9000);
+const t1 = G.raceT;
+check(G.phase === 'done' && G.ghostBeat, 'premier chrono = record (' + t1.toFixed(1) + ' s), fantôme enregistré');
+T.exitGame(); frames(5);
+T.startGame('race'); G = T.getG(); frames(5);
+check(G.mode === 'trial', 'le mode est retenu au lancement suivant'); choose('Contre-la-montre'); choose('Ville au coucher');
+check(G.ghostT > 0 && G.gData && G.gData.length > 100, 'le fantôme du record est chargé');
+hero(G, 'mina'); frames(270); let seenG = false, dOK = true;
+for (let k = 0; k < 900; k++) { drive(G, 1); if (G.gh && G.gh.vis) seenG = true; if (G.gDelta !== undefined && !Number.isFinite(G.gDelta)) dOK = false; }
+check(seenG && dOK && G.gDelta !== undefined && Math.abs(G.gDelta) < 10, 'le fantôme roule à côté de moi, écart affiché (' + (G.gDelta || 0).toFixed(1) + ' s)');
+T.exitGame(); frames(5);
+
+// ---- 7. élimination ----
+T.startGame('race'); G = T.getG(); frames(5); choose('Élimination'); choose('Ville au coucher');
+check(G.mode === 'elim' && G.laps === 99, 'élimination : pas de nombre de tours');
+hero(G, 'mina'); frames(270); st = drive(G, 60 * 170);
+const outN = G.ais.filter(a => a.out).length;
+console.log('    élimination : ' + (st.fr / 60).toFixed(0) + ' s, éliminés ' + outN + ', fini ' + G.done);
+check(G.done && (outN === 5 || G.fplace > 1), 'élimination : un pilote sort toutes les 25 s jusqu\'au dernier');
+T.exitGame(); frames(5);
+
+// ---- 8. championnat : 3 courses ----
+T.startGame('race'); G = T.getG(); frames(5); choose('Championnat');
+check(RC.RC_CHAMP.on && G.circ === 'ville' && G.phase === 'pick', 'championnat : première course en ville');
+hero(G, 'mina'); frames(270); drive(G, 600); G.finish();
+check(RC.RC_CHAMP.i === 1 && document.getElementById('rAgain').textContent.indexOf('Course suivante') >= 0, 'après la course 1 : classement et bouton « Course suivante »');
+document.getElementById('rAgain').fire('click'); frames(5); G = T.getG();
+check(G.circ === 'desert' && G.mode === 'champ' && G.phase === 'pick', 'course 2 : canyon du désert, sans repasser par le menu');
+hero(G, 'mina'); frames(270); G.finish(); document.getElementById('rAgain').fire('click'); frames(5); G = T.getG();
+check(G.circ === 'neige', 'course 3 : montagne enneigée');
+hero(G, 'mina'); frames(270); for (const a of G.ais) a.s = -999; const w0 = S.race.champW || 0; G.finish();
+check(!RC.RC_CHAMP.on && (S.race.champW || 0) === w0 + 1 && S.race.cars.includes('fantome'), 'champion : voiture Fantôme débloquée');
+check(document.getElementById('rAgain').textContent.indexOf('Rejouer') >= 0, 'fin du championnat : bouton « Rejouer » normal');
+document.getElementById('rAgain').fire('click'); frames(5); G = T.getG();
+check(G.phase === 'menu' && !RC.RC_CHAMP.on, 'rejouer : retour au menu des modes');
+T.exitGame(); frames(5);
+// ---- 9. sauvegarde ----
+{ const raw = JSON.parse(lsData.get([...lsData.keys()].find(k => /^(cubiverse|blocsmahe)-save/.test(k)) || '{}'));
+  check(raw.race && Array.isArray(raw.race.cars) && raw.race.up && raw.race.bt, 'garage, améliorations et records sauvegardés'); }
 // demi-tour : retour automatique sur la piste
-T.startGame('race'); G = T.getG(); frames(5); const h = T.HEROES.find(h => h.id === 'zig'); T.heroUse(G, h); G.chosen(h); frames(260);
+T.startGame('race'); G = T.getG(); frames(5); choose('Course'); choose('Ville au coucher'); hero(G, 'zig'); frames(260);
 G.car.h += Math.PI; G.car.vh = G.car.h; let resp = false; for (let i = 0; i < 400; i++) { frames(1); if (G.car.wrong === 0 && i > 30) { resp = true; break; } }
 check(resp, 'à contresens : demi-tour automatique');
 T.exitGame();

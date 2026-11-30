@@ -11,6 +11,8 @@
 #tuto .tuCap.pop{animation:tuPop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes tuPop{0%{transform:translateX(-50%) scale(.7);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
 #tuto .tuBar{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(29,24,70,.75);border-radius:99px;padding:6px 6px 6px 14px}
+#tuto .tuT{color:#ffd23f;font-weight:900;font-size:15px;white-space:nowrap}
+#tuto .tuTag{display:block;font-style:normal;font-size:12.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#7b4ff0;margin-bottom:3px}
 #tuto .tuDots{display:flex;gap:5px}#tuto .tuDots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35)}#tuto .tuDots i.on{background:#ffd23f}
 #tuto .tuSkip{font:inherit;font-weight:800;font-size:15px;color:#1d1846;background:#ffd23f;border:0;border-radius:99px;padding:8px 14px;box-shadow:0 3px 0 #c9a114;white-space:nowrap}
 #hud.tutoOn #netChat,#hud.tutoOn #netBoard{display:none}

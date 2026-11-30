@@ -88,6 +88,8 @@ const FAKE=`
   await H.bringToFront(); await wait(500); await ev(H,()=>__shot('m3_plat_hote'));
   // 4. Turbo Bolides : départ commun, voitures, classement à 7
   await ev(H,()=>__t.startGame('race')); await wait(2000);
+  await pick(H,0); await wait(700); await pick(H,0); await wait(1500);
+  const gm=await ev(J,()=>{ const G=__t.getG(); return G.circ+'/'+G.mode+'/'+G.phase; }); ok(/^ville\/race\/pick$/.test(gm),'Léo reçoit le mode et le circuit choisis par Mahé ('+gm+')');
   await pick(H,0); await wait(1200);
   const w1=await ev(H,()=>__t.getG().phase);
   ok(w1==='wait','Mahé attend que Léo ait choisi (phase '+w1+')');

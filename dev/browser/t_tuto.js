@@ -10,6 +10,8 @@ for(const g of Object.keys(__t.GAMES)){
   const t0=__t.getG().time; await wait(800); const t1=__t.getG().time;
   ok(on&&Math.abs(t1-t0)<0.01,g+' : tutoriel lancé ('+steps+' étapes), jeu en pause');
   if(on){
+    const tt=document.querySelector('#tuto .tuT'), cap=document.querySelector('#tuto .tuCap');
+    ok(/🎓 Tutoriel/.test(__t.TU.steps[0].t)&&tt&&/Tutoriel/.test(tt.textContent)&&cap&&/Tutoriel/.test(cap.textContent),g+' : annoncé « 🎓 Tutoriel » dès le début');
     // vérifier que chaque étape trouve sa cible
     const miss=__t.TU.steps.filter(s=>s.at&&typeof s.at==='string'&&!document.querySelector(s.at)).map(s=>s.at);
     ok(!miss.length,g+' : toutes les cibles existent'+(miss.length?' (manque '+miss.join(', ')+')':''));
