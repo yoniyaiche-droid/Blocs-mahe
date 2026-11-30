@@ -236,5 +236,29 @@ T.exitGame(); frames(5);
 T.startGame('race'); G = T.getG(); frames(5); choose('Course'); choose('Ville au coucher'); hero(G, 'zig'); frames(260);
 G.car.h += Math.PI; G.car.vh = G.car.h; let resp = false; for (let i = 0; i < 400; i++) { frames(1); if (G.car.wrong === 0 && i > 30) { resp = true; break; } }
 check(resp, 'à contresens : demi-tour automatique');
+T.exitGame(); frames(5);
+// ---- 10. virages serrés : un pilote maladroit (rond glissé aux 3/4, réaction en retard) passe tous les virages ----
+function kid(G, maxFr) { const T_ = G.T, N = T_.N, q = []; const st = { fr: 0, wallFr: 0, hits: 0 }; let onW = false;
+  while ((G.phase === 'race' || G.phase === 'count') && st.fr < maxFr) { const c = G.car, la = (c.i + 6) % N, ta = Math.atan2(T_.tx[la], T_.tz[la]); let d = ((ta - c.h + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    q.push(Math.max(-0.7, Math.min(0.7, -d * 4 - c.off * 0.06))); T.joy.x = q.length > 12 ? q.shift() : 0; G.btn.drift = false;
+    if (G.nitro >= 0.3 && c.nitT <= 0 && G.phase === 'race') G.useNitro();
+    frames(1); st.fr++; if (G.phase === 'race') { const w = Math.abs(c.off) >= HW + 0.3; if (w) { st.wallFr++; if (!onW) st.hits++; } onW = w; } }
+  T.joy.x = 0; return st; }
+for (const [k, label] of [['ville', 'Ville au coucher'], ['desert', 'Canyon'], ['neige', 'Montagne']]) {
+  T.startGame('race'); G = T.getG(); frames(5); choose('Contre-la-montre'); choose(label); hero(G, 'mina'); frames(270);
+  const s3 = kid(G, 60 * 200);
+  check(G.phase === 'done' && s3.hits <= 8 && s3.wallFr < 45, label + ' : virages pris sans rester collé au mur (' + s3.hits + ' contacts, ' + (s3.wallFr / 60).toFixed(1) + ' s contre le mur, turbo à chaque charge)');
+  check(G.chev && G.chev.length >= 2, label + ' : panneaux à chevrons dans les virages serrés (' + G.chev.length + ')');
+  T.exitGame(); frames(5);
+}
+// ---- 11. turbo : charges, refus visible, vitesse nettement plus haute, recharge toute seule ----
+T.startGame('race'); G = T.getG(); frames(5); choose('Course'); choose('Ville au coucher'); hero(G, 'mina'); frames(250); G.hud();
+{ const c = G.car, nb = document.getElementById('rcNB');
+  check(G.nitro >= 0.66 && nb.classList.contains('ok') && document.getElementById('rcCh').textContent === '×2', 'départ : 2 charges de turbo, bouton prêt (' + document.getElementById('rcCh').textContent + ')');
+  frames(150); c.nitT = 0; c.full = false; frames(30); const v0 = c.spd; G.useNitro(); frames(1); const kickOK = c.spd >= v0 + 5; frames(70);
+  check(kickOK && c.nitT > 0 && c.spd > 48 && nb.classList.contains('on') && document.getElementById('rcSpd').classList.contains('turbo'), 'turbo : coup d\'accélération et ' + Math.round(c.spd * 7.2) + ' km/h (avant ' + Math.round(v0 * 7.2) + ')');
+  frames(200); G.nitro = 0.1; const nt = c.nitT; G.useNitro(); frames(1); G.hud();
+  check(c.nitT <= nt && G.nitro < 0.3 && nb.classList.contains('nope') && !nb.classList.contains('ok'), 'turbo vide : le bouton tremble et rien ne part (' + [c.nitT.toFixed(2), nt.toFixed(2), nb.className].join(' / ') + ')');
+  const n0 = G.nitro; frames(600); check(G.nitro > n0 + 0.15, 'le turbo se recharge tout seul (' + n0.toFixed(2) + ' → ' + G.nitro.toFixed(2) + ')'); }
 T.exitGame();
 console.log(fails.length ? '\nÉCHECS : ' + fails.length : '\nTOUT EST OK');

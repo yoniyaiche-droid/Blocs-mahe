@@ -10,3 +10,24 @@ body.touch #hud[data-g="race"] #bJump,body.touch #hud[data-g="race"] #bAct{displ
 #rcSpd .rcBar.full i{background:linear-gradient(90deg,#ffd23f,#ff4f6d);box-shadow:0 0 12px #ffd23f}
 #rcLines{inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 52%,rgba(255,255,255,.0) 0deg 5deg,rgba(255,255,255,.22) 5deg 6deg);-webkit-mask:radial-gradient(circle at 50% 52%,transparent 32%,#000 75%);mask:radial-gradient(circle at 50% 52%,transparent 32%,#000 75%)}
 @media (min-aspect-ratio:1/1){#rcMap{top:70px!important}}
+/* turbo : bouton avec jauge en anneau et charges, bords qui brillent, compteur en feu */
+#gx .rcNB{--p:0;overflow:visible}
+#gx .rcNB::before{content:'';position:absolute;inset:-8px;border-radius:50%;pointer-events:none;background:conic-gradient(#ffd23f calc(var(--p)*1%),rgba(255,255,255,.22) 0);-webkit-mask:radial-gradient(circle closest-side,transparent 82%,#000 84%);mask:radial-gradient(circle closest-side,transparent 82%,#000 84%)}
+#gx .rcNB.max::before{background:conic-gradient(#ff4f6d,#ffd23f,#ff4f6d)}
+#gx .rcNB .rcCh{position:absolute;top:-10px;right:-10px;min-width:26px;padding:2px 6px;border-radius:99px;background:#ff4f6d;color:#fff;font:900 13px/1.25 system-ui,sans-serif;font-style:normal;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+#gx .rcNB .rcCh:empty{display:none}
+#gx .rcNB:not(.ok){filter:grayscale(.9);opacity:.72}
+#gx .rcNB.ok:not(.on){animation:rcPulse 1.1s ease-in-out infinite}
+@keyframes rcPulse{50%{box-shadow:0 0 26px 7px rgba(255,170,60,.85),0 5px 0 rgba(0,0,0,.35)}}
+#hud[data-g="race"] #gx .rcNB.on{background:radial-gradient(circle,#fff2b0 10%,#ff7a1a 75%);box-shadow:0 0 34px 12px rgba(255,140,40,.9),0 5px 0 rgba(0,0,0,.35)}
+#gx .rcNB.nope{animation:rcNope .35s}
+@keyframes rcNope{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+#rcBoost{inset:0;pointer-events:none;opacity:0;transition:opacity .2s;background:radial-gradient(ellipse at 50% 55%,transparent 48%,rgba(90,170,255,.22) 74%,rgba(60,120,255,.5) 100%)}
+#rcBoost.full{background:radial-gradient(ellipse at 50% 55%,transparent 45%,rgba(255,150,40,.3) 72%,rgba(255,80,20,.6) 100%)}
+#rcSpd em{display:none;font-style:normal;font-weight:900;font-size:15px;color:#ffd23f;letter-spacing:1px;text-shadow:0 0 10px #ff7a1a,0 2px 0 rgba(20,10,40,.6)}
+#rcSpd.turbo em{display:block;animation:rcBlink .3s steps(2) infinite}
+@keyframes rcBlink{50%{opacity:.35}}
+#rcSpd b{transition:transform .15s,color .15s}
+#rcSpd.turbo b{color:#ffd23f;transform:scale(1.18);text-shadow:0 0 16px #ff7a1a,0 3px 0 rgba(20,10,40,.6)}
+#rcLines.go{animation:rcZoom .2s linear infinite}
+@keyframes rcZoom{from{transform:scale(1)}to{transform:scale(1.2)}}
