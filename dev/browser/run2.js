@@ -24,6 +24,7 @@ const FAKE=`
   window.Peer=Peer;
 })();`;
 (async()=>{
+  const RT=process.env.RT||''; let MOCK=null; if(RT){ MOCK=require('./rtmock.js')(8768); console.log('transport réel BMPeer ('+RT+')'); }
   const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   const reg={}; const pages={};
   const mk=async name=>{
@@ -34,7 +35,7 @@ const FAKE=`
       if(m.k==='unreg'){ if(reg[m.id]===p) delete reg[m.id]; return true; }
       const t=reg[m.to]; if(!t) return false; t.evaluate(x=>window.__fpRecv&&window.__fpRecv(x),m).catch(()=>{}); return true; });
     await p.exposeFunction('__shot',async n=>{ await p.screenshot({path:n+'.png'}); return 1; });
-    await p.evaluateOnNewDocument(FAKE);
+    if(RT) await p.evaluateOnNewDocument(r=>{ window.__bmRT='ws://127.0.0.1:8768/realtime/v1/websocket'; if(r==='relay') window.__bmNoP2P=true; },RT); else await p.evaluateOnNewDocument(FAKE);
     await p.setRequestInterception(true);
     p.on('request',r=>{ const u=r.url(); if(u.includes('three.min.js')) r.respond({status:200,contentType:'application/javascript',body:fs.readFileSync('/home/claude/browser/three.min.js')}); else if(u.startsWith('http://127.0.0.1')||u.startsWith('data:')||u.startsWith('blob:')) r.continue(); else r.abort(); });
     const seen=new Map();
@@ -62,7 +63,7 @@ const FAKE=`
   const B1=await ev(H,()=>{ const G=__t.getG(), P=__t.P; G.panel&&G.closePanel&&G.closePanel(); const x=Math.floor(P.x)+2, z=Math.floor(P.z), y=Math.floor(P.y)+3; G.setB(x,y,z,6); return [x,y,z]; });
   await H.bringToFront(); await wait(400); await ev(H,()=>__shot('net_host1'));
   // 2. code faux
-  await ev(J,()=>{ __t.netOpenPanel(); return __t.netJoin('ZZZZZ'); }); await wait(2500);
+  await ev(J,()=>{ __t.netOpenPanel(); return __t.netJoin('ZZZZZ'); }); await wait(RT?8000:2500);
   const j0=await ev(J,()=>({role:__t.NET.role,err:__t.NET.err}));
   ok(j0.role===null&&/Aucune partie/.test(j0.err),'un mauvais code affiche « Aucune partie avec ce code »');
   await J.bringToFront(); await ev(J,()=>__shot('net_badcode'));

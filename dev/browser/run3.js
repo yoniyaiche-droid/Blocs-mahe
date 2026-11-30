@@ -24,6 +24,7 @@ const FAKE=`
   window.Peer=Peer;
 })();`;
 (async()=>{
+  const RT=process.env.RT||''; let MOCK=null; if(RT){ MOCK=require('./rtmock.js')(8768); console.log('transport réel BMPeer ('+(RT==='relay'?'relais Supabase':'WebRTC direct')+') avec faux serveur Realtime'); }
   const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   const reg={}; const pages={};
   const mk=async name=>{
@@ -34,7 +35,7 @@ const FAKE=`
       if(m.k==='unreg'){ if(reg[m.id]===p) delete reg[m.id]; return true; }
       const t=reg[m.to]; if(!t) return false; t.evaluate(x=>window.__fpRecv&&window.__fpRecv(x),m).catch(()=>{}); return true; });
     await p.exposeFunction('__shot',async n=>{ await p.screenshot({path:n+'.png'}); return 1; });
-    await p.evaluateOnNewDocument(FAKE);
+    if(RT) await p.evaluateOnNewDocument(r=>{ window.__bmRT='ws://127.0.0.1:8768/realtime/v1/websocket'; if(r==='relay') window.__bmNoP2P=true; },RT); else await p.evaluateOnNewDocument(FAKE);
     await p.setRequestInterception(true);
     p.on('request',r=>{ const u=r.url(); if(u.includes('three.min.js')) r.respond({status:200,contentType:'application/javascript',body:fs.readFileSync('/home/claude/browser/three.min.js')}); else if(u.startsWith('http://127.0.0.1')||u.startsWith('data:')||u.startsWith('blob:')) r.continue(); else r.abort(); });
     const seen=new Map();
@@ -57,6 +58,7 @@ const FAKE=`
   await ev(J,c=>{ __t.netOpenPanel(); return __t.netJoin(c); },code); await wait(2500);
   const l1=await ev(J,()=>({role:__t.NET.role,mode:__t.getMode(),card:document.querySelector('.netcard')&&document.querySelector('.netcard').textContent}));
   ok(l1.role==='guest'&&l1.mode==='menu'&&/En ligne/.test(l1.card),'Léo rejoint le salon et attend à l\'accueil ('+(l1.card||'').slice(0,60)+')');
+  if(RT){ const m=await ev(H,()=>{ const c=[...__t.NET.conns.values()][0]; return c&&c.mode; }); const m2=await ev(J,()=>__t.NET.host&&__t.NET.host.mode); ok(m===(RT==='relay'?'relay':'p2p')&&m2===m,'transport hôte/invité : '+m+' / '+m2); }
   await J.bringToFront(); await ev(J,()=>__shot('m0_salon_invite'));
   await ev(J,()=>{ const c=[...document.querySelectorAll('#pane-play .card')]; c[2].click(); }); await wait(800);
   ok(await ev(J,()=>__t.getMode())==='menu','toucher un jeu chez l\'invité ne le lance pas tout seul');
@@ -136,6 +138,7 @@ const FAKE=`
   const fd=await ev(H,()=>document.getElementById('netFeed').textContent); ok(/On fait la course/.test(fd),'nouveaux messages rapides');
   await ev(H,()=>{ __t.exitGame(); __t.netLeave(); }); await wait(2500);
   ok(await ev(J,()=>__t.NET.role)===null,'fin du salon');
+  if(MOCK){ console.log('  serveur : '+JSON.stringify(MOCK.stats)); ok(MOCK.stats.bad===0,'protocole Realtime respecté'); }
   console.log(fails?'\nÉCHECS : '+fails:'\nTOUT EST OK');
   await b.close(); process.exit(fails?1:0);
 })().catch(e=>{ console.log('ÉCHEC',e.stack||e.message); process.exit(1); });

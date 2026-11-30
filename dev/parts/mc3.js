@@ -163,7 +163,7 @@ const SPACE=[
   W('driveRocket',function(o,v,K,dt){ const air0=v.air; const r=o.call(this,v,K,dt);
     for(const B of SPACE){ if(B.old) continue; const t=B.station?1.2:4;
       if(Math.abs(v.x-B.x)<B.R&&Math.abs(v.z-B.z)<B.R&&v.y<B.y-t&&v.y+3.4>B.y-t){ v.y=B.y-t-3.4; v.vy=Math.min(0,v.vy); } }
-    if(air0&&!v.air){ const B=this.bodyAt(v.x,v.z,v.y+0.1); if(B){ banner(B.ic+' Bienvenue '+(B.station?'à la ':'sur la ')+B.n+' !'+(B.grav<1?' La gravité est faible : saute !':'')); S.mc.st['v_'+B.id]=1; } }
+    if(air0&&!v.air){ const B=this.bodyAt(v.x,v.z,v.y+0.1); if(B){ banner(B.ic+' Bienvenue '+(B.sur||((B.station?'à la ':'sur la ')+B.n))+' !'+(B.grav<0.7?' La gravité est faible : saute !':'')); S.mc.st['v_'+B.id]=1; } }
     return r; });
   W('exitVehicle',function(o,force){ const v=this.ride, B=v&&v.type==='rocket'?this.bodyAt(v.x,v.z,v.y+0.1):null;
     const r=o.call(this,force); if(r!==false&&B&&!v.air){ P.x=v.x+2.6; P.z=v.z; P.y=B.y; P.vx=P.vy=P.vz=0; } return r; });

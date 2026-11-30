@@ -16,7 +16,7 @@ const dx0=G.dr.x, dz0=G.dr.z; __t.joy.y=1; await wait(1600); __t.joy.y=0;
 const d1=Math.hypot(G.dr.x-dx0,G.dr.z-dz0), pm=Math.hypot(__t.P.x-p0[0],__t.P.z-p0[1]);
 ok(d1>6&&pm<0.3,'le drone avance ('+d1.toFixed(1)+' m), le joueur reste sur place ('+pm.toFixed(2)+' m)');
 await wait(300); await window.__shot('mc3_drone');
-G.onAction(); await wait(700);
+document.querySelector('#drUI .drPh').click(); await wait(700);
 const ph=JSON.parse(localStorage.getItem('blocsmahe-photos-v1')||'[]');
 ok(ph.length===1&&/^data:image\/jpeg/.test(ph[0].u)&&ph[0].u.length>5000,'📸 photo prise depuis le drone ('+Math.round((ph[0]||{u:''}).u.length/1024)+' Ko)');
 document.querySelector('#drUI .drX').click(); await wait(200);
