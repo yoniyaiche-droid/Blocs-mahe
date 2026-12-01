@@ -100,6 +100,18 @@ const FAKE=`
   const hp=await ev(H,()=>[__t.P.x,__t.P.y,__t.P.z,__t.cam.yaw]); await ev(J,h=>{ const P=__t.P, G=__t.getG(); G.closePanel&&G.closePanel(); P.x=h[0]+1.8*Math.cos(h[3])-1.5*Math.sin(h[3]); P.z=h[2]-1.8*Math.sin(h[3])-1.5*Math.cos(h[3]); P.y=h[1]+0.5; },hp); await H.bringToFront(); await wait(1500); await ev(H,()=>__shot('net_host2'));
   await J.bringToFront(); await ev(J,()=>{ document.getElementById('netChatB').click(); }); await wait(300); await ev(J,()=>__shot('net_guest'));
   await ev(J,()=>{ document.getElementById('netChat').classList.remove('on'); __t.netOpenPanel(); }); await wait(300); await ev(J,()=>__shot('net_guest_panel'));
+  // 6b. téléportation : l'hôte fait venir Léo près de lui, puis Léo va vers l'hôte ; planètes fermées en ligne
+  await ev(J,()=>{ const P=__t.P; P.x+=120; P.z+=60; P.y=__t.getG().colTop(Math.floor(P.x),Math.floor(P.z))+0.2; }); await wait(1200);
+  const hpos=await ev(H,()=>{ const G=__t.getG(), P=__t.P; P.x=Math.floor(P.x)+0.5; P.z=Math.floor(P.z)+0.5; P.y=G.colTop(Math.floor(P.x),Math.floor(P.z))+0.2; G.openPanel('tp'); const has=[...document.querySelectorAll('#mcPanel .buy')].some(b=>/Faire venir/.test(b.textContent));
+    const btn=[...document.querySelectorAll('#mcPanel .buy')].find(b=>/Faire venir/.test(b.textContent)&&!/Tous/.test(b.textContent)); if(btn) btn.click(); return {has,x:P.x,z:P.z}; });
+  await wait(1500);
+  const jt=await ev(J,()=>({x:__t.P.x,z:__t.P.z}));
+  ok(hpos.has&&Math.hypot(jt.x-hpos.x,jt.z-hpos.z)<4,'🧲 l\'hôte fait venir Léo près de lui (bouton « Faire venir », '+Math.hypot(jt.x-hpos.x,jt.z-hpos.z).toFixed(1)+' m)');
+  await ev(H,()=>{ const P=__t.P, G=__t.getG(); P.x-=90; P.y=G.colTop(Math.floor(P.x),Math.floor(P.z))+0.2; }); await wait(1500);
+  const went=await ev(J,()=>{ const G=__t.getG(); G.openPanel('tp'); const btn=[...document.querySelectorAll('#mcPanel .buy')].find(b=>/Y aller/.test(b.textContent)&&/Aller le rejoindre/.test(b.parentNode.textContent)); if(btn) btn.click(); return !!btn; });
+  await wait(800); const hq2=await ev(H,()=>({x:__t.P.x,z:__t.P.z})), jq2=await ev(J,()=>({x:__t.P.x,z:__t.P.z}));
+  ok(went&&Math.hypot(jq2.x-hq2.x,jq2.z-hq2.z)<4,'🌀 Léo va rejoindre l\'hôte (bouton « Y aller » vers l\'ami)');
+  ok(await ev(H,()=>__t.getG().enterPlanet('mars')===false&&__t.getG().dim==='earth'),'en ligne, les planètes restent fermées (message)');
   // 7. Léo quitte : l'hôte le voit partir, et le monde de Léo n'a pas été touché
   await ev(J,()=>{ document.getElementById('netPanel').classList.remove('on'); __t.exitGame(); }); await wait(3500);
   const gone=await ev(H,()=>{ const p=__t.NET.players.get('p1'); return {n:__t.NET.players.size,vis:!!(p&&p.A&&p.A.root.visible)}; });

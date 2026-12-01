@@ -84,8 +84,8 @@ const VKEY=new Set();
   if(hud&&hud.appendChild) hud.appendChild(b);
   if(b.addEventListener){ b.addEventListener('pointerdown',e=>{ e.preventDefault&&e.preventDefault(); e.stopPropagation&&e.stopPropagation(); if(G&&G.vSpec){ b.classList.add('down'); G.vSpec(); } });
     for(const ev of ['pointerup','pointercancel','pointerleave']) b.addEventListener(ev,()=>b.classList.remove('down')); }
-  const bj=$('bJump'); if(bj&&bj.addEventListener) bj.addEventListener('pointerdown',()=>{ const v=G&&G.vehArmed&&G.vehArmed(); if(v&&v.type!=='plane') VSND.horn[v.type](); });
+  const bj=$('bJump'); if(bj&&bj.addEventListener) bj.addEventListener('pointerdown',()=>{ const v=G&&G.vehArmed&&G.vehArmed(); if(v&&(v.type==='car'||v.type==='moto')) VSND.horn[v.type](); });
   addEventListener('keydown',e=>{ if(!G||!G.vehArmed) return; const v=G.vehArmed(), d=G.droneArmed&&G.droneArmed(); if(!v&&!d) return;
-    if(e.code==='KeyF') VKEY.add('KeyF'); else if(e.code==='KeyR'&&!e.repeat) G.vSpec(); else if(e.code==='KeyH'&&v&&v.type!=='plane'&&!e.repeat) VSND.horn[v.type](); });
+    if(e.code==='KeyF') VKEY.add('KeyF'); else if(e.code==='KeyR'&&!e.repeat) G.vSpec(); else if(e.code==='KeyH'&&v&&(v.type==='car'||v.type==='moto')&&!e.repeat) VSND.horn[v.type](); });
   addEventListener('keyup',e=>VKEY.delete(e.code));
   addEventListener('blur',()=>VKEY.clear()); }

@@ -1,0 +1,3 @@
+/* hélicoptère, extraterrestres, stade, téléportation (section 34) */
+#stScore{position:absolute;top:250px;left:50%;transform:translateX(-50%);z-index:5;white-space:nowrap}
+@media (max-width:350px){#mcBar{gap:2px}#mcBar .iconbtn{width:31px;height:31px;font-size:14px}}

@@ -96,7 +96,7 @@ const PLANETS={
   M.plFx=function(){ let fx=$('warpFx'); if(!fx){ fx=el('div',''); fx.id='warpFx'; document.body.appendChild(fx); } if(fx.classList){ fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on'); } sfx('boing'); tone(220,880,0.8,'sawtooth',0.04); };
   M.enterPlanet=function(id){
     const PL=PLANETS[id]; if(!PL||this.dim===id) return false;
-    if(NET.role&&NET.game==='mc'){ if(this.time>(this.plNoT||0)){ this.plNoT=this.time+6; banner('🪐 En ligne avec des copains, les planètes ne sont pas encore ouvertes'); } return false; }
+    if(netLive()){ if(this.time>(this.plNoT||0)){ this.plNoT=this.time+6; banner('🪐 En ligne avec des copains, les planètes ne sont pas encore ouvertes'); } return false; }
     this.plFx(); this.dimSwitch(id); const v=this.ride, top=this.plH(PL,8,8);
     if(v){ v.x=8.5; v.z=8.5; v.y=top+26; v.vx=v.vz=0; v.vy=-2; v.spd=0; v.air=true; v.cd=0; this.seatPlayer(v); }
     else { P.x=8.5; P.z=8.5; P.y=top+1.2; P.vx=P.vy=P.vz=0; }
@@ -148,7 +148,7 @@ const PLANETS={
   { const bk=M.breakAt; M.breakAt=function(h){ const b=h&&this.get(h.x,h.y,h.z), r=bk.apply(this,arguments); if(b===54&&h&&this.get(h.x,h.y,h.z)!==54){ this.addCash(10); burst(this.scene,h.x+0.5,h.y+0.5,h.z+0.5,'#c77dff',10,3,true); } return r; }; }
   /* ---- sauvegarde et chargement des planètes ---- */
   M.plPack=function(ch){ const a=[]; ch.forEach(c=>c.m.forEach((v,i)=>a.push(c.cx*16+(i&15),i>>8,c.cz*16+((i>>4)&15),v))); return a; };
-  { const sm=M.saveMC; M.saveMC=function(){ const D=this.dims; if(!D) return sm.apply(this,arguments);
+  { const sm=M.saveMC; M.saveMC=function(){ const D=this.dims; if(!D||NET.role==='guest') return sm.apply(this,arguments);
       const cur=this.dim||'earth', ch0=this.changes, vh0=this.vehicles, p0=[P.x,P.y,P.z], on=cur!=='earth';
       if(on){ this.changes=D.earth.ch; this.vehicles=D.earth.veh||[]; const e=D.earth.pos||this.spawn||p0; P.x=e[0]; P.y=e[1]; P.z=e[2]; }
       try{ sm.apply(this,arguments); } finally{ this.changes=ch0; this.vehicles=vh0; P.x=p0[0]; P.y=p0[1]; P.z=p0[2]; }
@@ -165,11 +165,11 @@ const PLANETS={
       D[id]={ch,veh:[]}; any=true; }
     if(sv&&Array.isArray(sv.pv)) for(const q of sv.pv.slice(0,30)){ if(!Array.isArray(q)||!PLANETS[q[0]]||!VEH[q[1]]||typeof q[2]!=='string'||!/^#[0-9a-f]{6}$/i.test(q[2])||!q.slice(3,7).every(Number.isFinite)) continue;
       const x=this.addVehicle(q[1],q[2],q[3],q[4],q[5],q[6]); if(!x) continue; this.vehicles.splice(this.vehicles.indexOf(x),1); this.scene.remove(x.m); (D[q[0]]||(D[q[0]]={ch:new Map(),veh:[]})).veh.push(x); any=true; }
-    const id=sv&&sv.dim; if(PLANETS[id]&&!(NET.role&&NET.game==='mc')){ const pp=Array.isArray(sv.pp)&&sv.pp.length===3&&sv.pp.every(Number.isFinite)?sv.pp:null;
+    const id=sv&&sv.dim; if(PLANETS[id]&&!netLive()){ const pp=Array.isArray(sv.pp)&&sv.pp.length===3&&sv.pp.every(Number.isFinite)?sv.pp:null;
       this.dimSwitch(id); const PL=PLANETS[id]; if(pp){ P.x=pp[0]; P.y=pp[1]; P.z=pp[2]; } else { P.x=8.5; P.z=8.5; P.y=this.plH(PL,8,8)+1.2; } P.vx=P.vy=P.vz=0; snapCam(); this.stream(true); }
     return any; };
   { const st=M.start; M.start=function(){ this.dim='earth'; this.dims=null; const r=st.apply(this,arguments);
-      try{ const raw=!(NET.role==='guest'&&NET.game==='mc')&&localStorage.getItem(MCKEY), sv=raw?JSON.parse(raw):null; this.plLoad(sv); }catch(e){ console.warn(e); }
+      try{ const raw=NET.role!=='guest'&&localStorage.getItem(MCKEY), sv=raw?JSON.parse(raw):null; this.plLoad(sv); }catch(e){ console.warn(e); }
       this.plHud(); return r; }; }
   { const s0=M.stop; M.stop=function(){ const r=s0.apply(this,arguments); const b=$('plHud'); if(b&&b.parentNode) b.parentNode.removeChild(b); return r; }; }
 }
