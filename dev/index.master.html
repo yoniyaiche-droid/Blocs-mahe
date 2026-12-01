@@ -3329,7 +3329,7 @@ GAMES.mc={
     const i=(y*16+(z&15))*16+(x&15); if(!c.m.has(i)) this.nChanges++; c.m.set(i,v); },
   changeCount(){ return this.nChanges; },
   stream(force){
-    const pcx=Math.floor(P.x/16), pcz=Math.floor(P.z/16), R=this.viewR;
+    const F=this.focus?this.focus():P, pcx=Math.floor(F.x/16), pcz=Math.floor(F.z/16), R=this.viewR;
     if(this.offsR!==R){ this.offsR=R; this.offs=[]; for(let i=-R;i<=R;i++) for(let j=-R;j<=R;j++) if(i*i+j*j<=(R+0.5)*(R+0.5)) this.offs.push([i,j,i*i+j*j]); this.offs.sort((a,b)=>a[2]-b[2]); this.pcK=null; }
     let n=0; const now=()=>typeof performance!=='undefined'&&performance.now?performance.now():Date.now(), t0=now();
     for(const [i,j,d2] of this.offs){ const c=this.chunk(pcx+i,pcz+j); if(c.mesh) continue;
@@ -3854,7 +3854,7 @@ GAMES.mc={
     VSND.start[v.type](); engineStart(v.type); this.seatPlayer(v); if(v.type==='sub'&&this.torchL) this.torchL.intensity=1.7;
     if(v.type==='boat') banner('🚤 Joystick pour naviguer · ⚔️ corne de brume · 🚪 pour descendre');
     else if(v.type==='sub') banner('🤿 Joystick pour avancer · ▲ remonter · ▼ plonger · ⚔️ sonar');
-    else if(v.type==='ufo') banner('🛸 Joystick pour voler partout · ▲ monter · ▼ descendre · ⚔️ rayon tracteur');
+    else if(v.type==='ufo') banner('🛸 Joystick pour voler partout · ▲ monter (jusqu\'à l\'espace !) · ▼ descendre · ⚔️ rayon tracteur');
     else banner(v.type==='plane'?'✈️ Joystick vers l\'avant pour accélérer, puis ▲ pour décoller · ▼ pour descendre':v.type==='moto'?'🏍️ Joystick pour rouler et tourner · ⚔️ klaxon · 🚪 pour descendre':'🚗 Joystick pour rouler et tourner · ⚔️ klaxon · 🚪 pour descendre');
   },
   exitVehicle(force){
@@ -3967,12 +3967,16 @@ GAMES.mc={
   },
   driveUfo(v,K,dt){
     const sn=Math.sin(cam.yaw), cs=Math.cos(cam.yaw); let ix=inp.x, iy=inp.y; const il=Math.hypot(ix,iy); if(il>1){ ix/=il; iy/=il; }
-    const wx=(-sn*iy+cs*ix)*K.max, wz=(-cs*iy-sn*ix)*K.max, ud=(inp.jumpHeld?1:0)-(inp.downHeld?1:0), k=Math.min(1,3*dt);
-    v.vx=(v.vx||0)+(wx-(v.vx||0))*k; v.vz=(v.vz||0)+(wz-(v.vz||0))*k; v.vy+=(ud*7-v.vy)*Math.min(1,6*dt); v.spd=Math.hypot(v.vx,v.vz);
+    // jusqu'à l'espace : plus on monte, plus elle va vite (comme la fusée)
+    const hv=K.max*((this.spaceK||0)>0.5?2.6:1), vmax=7+clamp((v.y-50)/40,0,1)*27;
+    const wx=(-sn*iy+cs*ix)*hv, wz=(-cs*iy-sn*ix)*hv, ud=(inp.jumpHeld?1:0)-(inp.downHeld?1:0), k=Math.min(1,3*dt);
+    v.vx=(v.vx||0)+(wx-(v.vx||0))*k; v.vz=(v.vz||0)+(wz-(v.vz||0))*k; v.vy+=(ud*vmax-v.vy)*Math.min(1,(vmax>8?3:6)*dt); v.spd=Math.hypot(v.vx,v.vz);
     const blocked=(x,z,y)=>{ for(const [a,b] of [[0,0],[1.9,0],[-1.9,0],[0,1.9],[0,-1.9],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]]) for(const h of [0.15,0.7,1.6]) if(this.solidAt(x+a,y+h,z+b)) return true; return false; };
     const nx=v.x+v.vx*dt, nz=v.z+v.vz*dt;
     if(!blocked(nx,v.z,v.y)) v.x=nx; else v.vx*=-0.3; if(!blocked(v.x,nz,v.y)) v.z=nz; else v.vz*=-0.3;
-    const ny=clamp(v.y+v.vy*dt,0.2,MCH+40); if(!blocked(v.x,v.z,ny)) v.y=ny; else v.vy=0;
+    let ny=clamp(v.y+v.vy*dt,0.2,760);
+    for(const B of SPACE){ const C=B.old?MOON:B, t=B.station?1.2:4; if(Math.abs(v.x-C.x)<C.R&&Math.abs(v.z-C.z)<C.R&&v.y<C.y-t&&ny+2>C.y-t){ ny=C.y-t-2; v.vy=Math.min(0,v.vy); } }
+    if(!blocked(v.x,v.z,ny)) v.y=ny; else v.vy=0;
     const g=this.vGround(v.x,v.z,v.y); v.air=v.y>g+0.6; if(v.y<g+0.12){ v.y=g+0.12; v.vy=Math.max(0,v.vy); }
     if(v.spd>0.5) v.yaw=angLerp(v.yaw,Math.atan2(v.vx,v.vz),Math.min(1,4*dt));
     v.roll=lerp(v.roll,clamp(-ix*0.18,-0.2,0.2),Math.min(1,4*dt)); v.pitch=lerp(v.pitch,clamp(iy*0.12,-0.15,0.15),Math.min(1,4*dt));
@@ -4889,15 +4893,15 @@ const QT=[
     return r;
   });
   M.updSpace=function(dt){
-    const sc=this.scene, fog=sc.fog, alt=P.y; if(!fog) return;
+    const sc=this.scene, fog=sc.fog, F=this.focus?this.focus():P, alt=F.y; if(!fog) return;
     const sp=clamp((alt-70)/70,0,1); this.spaceK=sp;
     this.onMoon=!this.ride&&Math.abs(P.x-MOON.x)<MOON.R+2&&Math.abs(P.z-MOON.z)<MOON.R+2&&P.y>MOON.y-2&&P.y<MOON.y+60;
     if(sp<=0){ this.fogN=fog.near; this.fogF=fog.far; if(this.stars.visible){ this.stars.visible=false; this.earth.visible=false; } }
     else {
       const c=this.sky; c.r=lerp(c.r,0.004,sp); c.g=lerp(c.g,0.005,sp); c.b=lerp(c.b,0.02,sp); fog.color.copy(c);
       fog.near=lerp(this.fogN||45,600,sp); fog.far=lerp(this.fogF||150,2600,sp);
-      this.stars.visible=true; this.stars.material.opacity=sp; this.stars.position.set(P.x,P.y,P.z);
-      this.earth.visible=sp>0.25; this.earth.position.set(P.x,-940,P.z);
+      this.stars.visible=true; this.stars.material.opacity=sp; this.stars.position.set(F.x,F.y,F.z);
+      this.earth.visible=sp>0.25; this.earth.position.set(F.x,-940,F.z);
       if(sp>0.9&&!(S.mc.st.space)){ S.mc.st.space=1; this.evt('space'); banner('🌌 Tu es dans l\'espace ! Cherche la Lune 🌙'); sfx('win'); save(); }
     }
     if(this.moonG) this.moonG.visible=true;
@@ -4909,7 +4913,7 @@ const QT=[
   });
   wrap('hud',function(o){
     const r=o.call(this); setText('hCash',S.mc.cash||0);
-    const ap=$('mcAltP'); if(ap){ const r=this.ride&&this.ride.type==='rocket'; ap.style.display=r?'':'none';
+    const ap=$('mcAltP'); if(ap){ const r=this.ride&&(this.ride.type==='rocket'||(this.ride.type==='ufo'&&this.ride.y>MCH+10)); ap.style.display=r?'':'none';
       if(r){ const dx=MOON.x-P.x, dz=MOON.z-P.z, dist=Math.round(Math.hypot(dx,dz)), dir=Math.abs(dx)>Math.abs(dz)?(dx>0?'est ➡️':'ouest ⬅️'):(dz>0?'sud ⬇️':'nord ⬆️');
         setText('hAlt',Math.round(P.y)+' m · 🌙 '+dist+' m '+dir); } }
     return r;
@@ -9800,25 +9804,24 @@ const SPACE=[
     const free=(x,y,z)=>{ for(const [a,b] of [[0,0],[0.45,0],[-0.45,0],[0,0.45],[0,-0.45]]) for(const hh of [-0.15,0.2]) if(this.solidAt(x+a,y+hh,z+b)) return false; return true; };
     if(d.state==='fly'){
       const sn=Math.sin(cam.yaw), cs=Math.cos(cam.yaw); let ix=inp.x, iy=inp.y; const il=Math.hypot(ix,iy); if(il>1){ ix/=il; iy/=il; }
-      const sp=12, wx=(-sn*iy+cs*ix)*sp, wz=(-cs*iy-sn*ix)*sp, wy=(inp.jumpHeld?6.5:0)-(inp.downHeld?6.5:0), k=Math.min(1,3*dt);
+      const hb=clamp((d.y-P.y-30)/90,0,1), sp=12+30*hb, vs=6.5+22*hb, wx=(-sn*iy+cs*ix)*sp, wz=(-cs*iy-sn*ix)*sp, wy=(inp.jumpHeld?vs:0)-(inp.downHeld?vs:0), k=Math.min(1,3*dt);
       d.vx+=(wx-d.vx)*k; d.vz+=(wz-d.vz)*k; d.vy+=(wy-d.vy)*k;
-      const rx=d.x-P.x, rz=d.z-P.z, rd=Math.hypot(rx,rz); if(rd>110){ d.vx-=rx/rd*30*dt; d.vz-=rz/rd*30*dt; if(!this.drW){ this.drW=1; banner('📡 Trop loin : le signal est faible !'); } } else this.drW=0;
-      bat-=dt*1.1; S.mc.st.drb=Math.max(0,bat);
-      if(bat<=0){ this.droneStop(); banner('🔋 Batterie vide : le drone rentre'); }
-      else if(bat<15&&!this.drLow){ this.drLow=1; banner('🔋 Batterie faible !'); } else if(bat>20) this.drLow=0;
+      const rx=d.x-P.x, rz=d.z-P.z, rd=Math.hypot(rx,rz); bat=100; S.mc.st.drb=100;   // sans limite : batterie infinie, aussi loin qu'on veut
       d.yaw=angLerp(d.yaw,cam.yaw+Math.PI,damp(4,dt));
       const tl=clamp(-(d.vx*sn+d.vz*cs)/sp,-1,1), sd=clamp((d.vx*cs-d.vz*sn)/sp,-1,1);
       d.m.g.rotation.set(-tl*0.28,d.yaw,-sd*0.28,'YXZ');
-      const u=$('drUI'); if(u&&u._b){ u._b.textContent='🔋 '+Math.round(bat)+'%'; u._d.textContent='📡 '+Math.round(rd)+' m · ↕ '+Math.max(0,Math.round(d.y-P.y))+' m'; u.classList.toggle('low',bat<15); }
+      const u=$('drUI'); if(u&&u._b){ u._b.textContent='🔋 ∞'; u._d.textContent='📡 '+Math.round(rd)+' m · ↕ '+Math.max(0,Math.round(d.y-P.y))+' m'; u.classList.toggle('low',false); }
     } else {
       const tx=P.x, ty=P.y+1.4, tz=P.z, dx=tx-d.x, dy=ty-d.y, dz=tz-d.z, l=Math.hypot(dx,dy,dz);
-      if(l<0.9){ this.scene.remove(d.m.g); this.dr=null; sfx('cp'); return; }
-      const v=Math.min(16,l*3); d.vx=dx/l*v; d.vy=dy/l*v; d.vz=dz/l*v; d.m.g.rotation.y=Math.atan2(dx,dz);
+      if(l<0.9||l>400){ this.scene.remove(d.m.g); this.dr=null; sfx('cp'); return; }
+      const v=Math.min(Math.max(16,l*1.5),90,l*3); d.vx=dx/l*v; d.vy=dy/l*v; d.vz=dz/l*v; d.m.g.rotation.y=Math.atan2(dx,dz);
       d.x+=d.vx*dt; d.y+=d.vy*dt; d.z+=d.vz*dt;
     }
     if(d.state==='fly'){
       const nx=d.x+d.vx*dt, nz=d.z+d.vz*dt; if(free(nx,d.y,d.z)) d.x=nx; else d.vx*=-0.3; if(free(d.x,d.y,nz)) d.z=nz; else d.vz*=-0.3;
-      const g=this.vGround(d.x,d.z,d.y+0.5); let ny=d.y+d.vy*dt; ny=clamp(ny,g+0.3,g+95); if(free(d.x,ny,d.z)) d.y=ny; else d.vy=0; }
+      const g=this.vGround(d.x,d.z,d.y+0.5); let ny=d.y+d.vy*dt; ny=clamp(ny,g+0.3,760);
+      for(const B of SPACE){ const C=B.old?MOON:B, t=B.station?1.2:4; if(Math.abs(d.x-C.x)<C.R&&Math.abs(d.z-C.z)<C.R&&d.y<C.y-t&&ny+0.6>C.y-t){ ny=C.y-t-0.6; d.vy=Math.min(0,d.vy); } }
+      if(free(d.x,ny,d.z)) d.y=ny; else d.vy=0; }
     d.m.g.position.set(d.x,d.y+Math.sin(this.time*3)*0.04,d.z); for(const r of d.m.rot) r.rotation.y+=dt*45;
   };
   /* ---------- espace agrandi ---------- */
@@ -9885,7 +9888,7 @@ const SPACE=[
   W('exitVehicle',function(o,force){ const v=this.ride, B=v&&v.type==='rocket'?this.bodyAt(v.x,v.z,v.y+0.1):null;
     const r=o.call(this,force); if(r!==false&&B&&!v.air){ P.x=v.x+2.6; P.z=v.z; P.y=B.y; P.vx=P.vy=P.vz=0; } return r; });
   M.spaceTick=function(dt){
-    if(!this.spG) return; const hi=P.y>60||(this.ride&&this.ride.y>60);
+    if(!this.spG) return; const hi=P.y>60||(this.ride&&this.ride.y>60)||(this.piloting&&this.dr&&this.dr.y>60);
     this.spG.visible=hi; this.spGiant.visible=this.spaceK>0.15;
     if(!hi){ const n=$('spNav'); if(n) n.style.display='none'; return; }
     const st=S.mc.st;
@@ -10182,17 +10185,14 @@ const SOLAR=[
     const sn=Math.sin(cam.yaw), cs=Math.cos(cam.yaw); let ix=inp.x, iy=inp.y; const il=Math.hypot(ix,iy); if(il>1){ ix/=il; iy/=il; }
     const sp=7.5, wx=(-sn*iy+cs*ix)*sp, wz=(-cs*iy-sn*ix)*sp, wy=(inp.jumpHeld?4:0)-(inp.downHeld?4:0), k=Math.min(1,2.5*dt);
     d.vx+=(wx-d.vx)*k; d.vz+=(wz-d.vz)*k; d.vy+=(wy-d.vy)*k;
-    const rx=d.x-P.x, rz=d.z-P.z, rd=Math.hypot(rx,rz); if(rd>160||Math.abs(P.y-d.y)>60){ this.droneStop(); return; } if(rd>90){ d.vx-=rx/rd*20*dt; d.vz-=rz/rd*20*dt; if(!this.drW){ this.drW=1; banner('📡 Trop loin : le signal est faible !'); } } else this.drW=0;
-    bat-=dt*0.9; S.mc.st.dsb=Math.max(0,bat);
-    if(bat<=0){ this.droneStop(); banner('🔋 Batterie vide : le drone remonte'); return; }
-    if(bat<15&&!this.drLow){ this.drLow=1; banner('🔋 Batterie faible !'); } else if(bat>20) this.drLow=0;
+    const rx=d.x-P.x, rz=d.z-P.z, rd=Math.hypot(rx,rz); bat=100; S.mc.st.dsb=100;   // sans limite : batterie infinie, aussi loin qu'on veut
     const nx=d.x+d.vx*dt, nz=d.z+d.vz*dt, ny=Math.min(MSEA+0.2,d.y+d.vy*dt);
     if(wet(nx,d.y,d.z)) d.x=nx; else d.vx*=-0.3; if(wet(d.x,d.y,nz)) d.z=nz; else d.vz*=-0.3; if(wet(d.x,ny,d.z)) d.y=ny; else d.vy=0;
     d.yaw=angLerp(d.yaw,cam.yaw+Math.PI,damp(3,dt));
     const tl=clamp(-(d.vx*sn+d.vz*cs)/sp,-1,1); d.m.g.rotation.set(-tl*0.18+Math.sin(this.time*1.7)*0.04,d.yaw,Math.sin(this.time*1.3)*0.05,'YXZ');
     d.m.g.position.set(d.x,d.y,d.z); for(const r of d.m.rot) r.rotation.z+=dt*(8+Math.hypot(d.vx,d.vz)*3);
     this.bT2=(this.bT2||0)-dt; if(this.bT2<=0){ this.bT2=0.35; this.bubble(d.x-Math.sin(d.yaw)*0.9,d.y,d.z-Math.cos(d.yaw)*0.9); }
-    const u=$('drUI'); if(u&&u._b){ u._b.textContent='🔋 '+Math.round(bat)+'%'; u._d.textContent='📡 '+Math.round(rd)+' m · ↓ '+Math.max(0,Math.round(MSEA+1-d.y))+' m'; u.classList.toggle('low',bat<15); }
+    const u=$('drUI'); if(u&&u._b){ u._b.textContent='🔋 ∞'; u._d.textContent='📡 '+Math.round(rd)+' m · ↓ '+Math.max(0,Math.round(MSEA+1-d.y))+' m'; u.classList.toggle('low',false); }
   });
   W('droneStop',function(o){ const was=this.piloting, d=this.dr; o.call(this); if(was&&d&&d.kind==='sea'){ d.state='up'; d.t=0; banner('🤿 Le drone sous-marin remonte'); } });
   /* ---------- fusil à balles : rafale en gardant ⚔️ ---------- */
@@ -10241,7 +10241,7 @@ const SOLAR=[
       let sp=K.sp*0.55;
       if(tgt){ m.tx=tgt.x; m.ty=tgt.y; m.tz=tgt.z; sp=K.sp*(m.angry>0?1.25:1);
         if(tgt.d<K.r+0.9&&m.cd<=0){ m.cd=1.5; const fx=tgt.x-m.x, fz=tgt.z-m.z, fl=Math.hypot(fx,fz)||1;
-          if(tgt.sd){ S.mc.st.dsb=Math.max(0,(S.mc.st.dsb||0)-8); sd.vx+=fx/fl*6; sd.vz+=fz/fl*6; vib(60); banner(K.ic+' '+K.n+' mord ton drone ! 🔋 −8%'); }
+          if(tgt.sd){ sd.vx+=fx/fl*6; sd.vz+=fz/fl*6; vib(60); banner(K.ic+' '+K.n+' bouscule ton drone !'); }
           else { if(surv) this.hurt(K.dmg,m.x,m.z); else { P.vx+=fx/fl*5; P.vz+=fz/fl*5; } banner(K.ic+' Attention, '+K.n+' !'); }
           burst(this.scene,tgt.x,tgt.y,tgt.z,'#ffffff',8,3); sfx('hit'); m.vx-=fx/fl*3; m.vz-=fz/fl*3; } }
       else { m.wt-=dt; if(m.wt<=0||Math.hypot(m.tx-m.x,m.tz-m.z)<1.5){ m.wt=rand(3,7); for(let t=0;t<6;t++){ const x=m.x+rand(-14,14), z=m.z+rand(-14,14), y=rand(MSEA-6,MSEA-1.5); if(this.seaLiq(x,y,z)){ m.tx=x; m.ty=y; m.tz=z; break; } } } }
@@ -10300,7 +10300,7 @@ const SOLAR=[
     for(const {B,d} of all){ const land=SPACE.indexOf(B)>=0, seen=S.mc.st['v_'+B.id];
       items.push({ic:B.ic,t:B.n+(seen?' ✅':''),d:(land?'On peut s\'y poser · ':B.sun?'Trop chaud pour s\'approcher · ':'Planète de gaz · ')+Math.round(d)+' m',cb:()=>this.warpTo(B)}); }
     openChoice({title:'🌌 Système solaire',sub:'Choisis où aller : saut en hyperespace !',items}); };
-  M.warpTo=function(B){ const v=this.ride; if(!v||v.type!=='rocket'){ banner('🚀 Il faut être dans la fusée'); return; }
+  M.warpTo=function(B){ const v=this.ride; if(!v||(v.type!=='rocket'&&v.type!=='ufo')){ banner('🚀 Il faut être dans la fusée ou la soucoupe'); return; }
     let fx=$('warpFx'); if(!fx){ fx=el('div',''); fx.id='warpFx'; document.body.appendChild(fx); } fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on'); sfx('boing'); tone(220,880,0.8,'sawtooth',0.04);
     setTimeout(()=>{ if(!G||G.id!=='mc'||this.ride!==v) return; const land=SPACE.indexOf(B)>=0;
       v.vx=v.vz=0; v.vy=0; v.air=true; v.cd=0;
@@ -10315,10 +10315,10 @@ const SOLAR=[
     if(!this.solG) return; const sk=this.spaceK||0, show=sk>0.12; this.solG.visible=show; if(this.spGiant) this.spGiant.visible=false;
     const want=show?9000:400; if(camera.far!==want){ camera.far=want; this.far=want; camera.updateProjectionMatrix(); }
     for(const B of SOLAR){ if(B.mesh) B.mesh.rotation.y+=dt*0.02; if(B.glow) B.glow.material.rotation+=dt*0.03; }
-    let w=$('spWarp'); const v=this.ride, can=show&&sk>0.5&&v&&v.type==='rocket';
+    let w=$('spWarp'); const v=this.ride, can=show&&sk>0.5&&v&&(v.type==='rocket'||v.type==='ufo');
     if(!w&&can){ w=el('button','ia'); w.id='spWarp'; w.textContent='🌌 Système solaire'; $('hud').appendChild(w); w.addEventListener('click',e=>{ e.stopPropagation(); sfx('click'); this.warpList(); }); }
     if(w) w.style.display=can?'':'none';
-    if(v&&v.type==='rocket'&&show){ for(const B of SOLAR){ const dx=v.x-B.x, dy=v.y-B.y, dz=v.z-B.z, d=Math.hypot(dx,dy,dz)||1, lim=B.R*1.06+(B.sun?380:8);
+    if(v&&(v.type==='rocket'||v.type==='ufo')&&show){ for(const B of SOLAR){ const dx=v.x-B.x, dy=v.y-B.y, dz=v.z-B.z, d=Math.hypot(dx,dy,dz)||1, lim=B.R*1.06+(B.sun?380:8);
         if(d<lim){ v.x=B.x+dx/d*lim; v.y=B.y+dy/d*lim; v.z=B.z+dz/d*lim; const dot=(v.vx*dx+(v.vy||0)*dy+v.vz*dz)/d; if(dot<0){ v.vx-=dx/d*dot*1.6; v.vz-=dz/d*dot*1.6; v.vy-=dy/d*dot*1.6; }
           if(this.time>(B.warnT||0)){ B.warnT=this.time+6; banner(B.sun?'🔥 Trop chaud ! On ne peut pas s\'approcher du Soleil':(B.ic+' '+B.n+' est une planète de gaz : impossible de s\'y poser !')); S.mc.st['v_'+B.id]=1; if(B.fact) setTimeout(()=>{ if(G&&G.id==='mc') banner('💡 '+B.fact); },2600); } } } }
   };
@@ -10568,6 +10568,28 @@ const VKEY=new Set();
     if(e.code==='KeyF') VKEY.add('KeyF'); else if(e.code==='KeyR'&&!e.repeat) G.vSpec(); else if(e.code==='KeyH'&&v&&v.type!=='plane'&&!e.repeat) VSND.horn[v.type](); });
   addEventListener('keyup',e=>VKEY.delete(e.code));
   addEventListener('blur',()=>VKEY.clear()); }
+/* =========================================================
+   32. Monde de Blocs : drones sans limite (batterie infinie,
+       aussi loin et aussi haut qu'on veut, le monde se charge
+       autour du drone) et soucoupe volante jusqu'à l'espace
+   ========================================================= */
+{ const M=GAMES.mc;
+  // point suivi par le chargement du monde et le ciel : le drone quand on le pilote, sinon le joueur
+  M.focus=function(){ const d=this.piloting&&this.dr; return d&&Number.isFinite(d.x)?d:P; };
+  // soucoupe : se poser sur la Lune, une planète ou la station (bienvenue, missions, fait à apprendre)
+  { const du=M.driveUfo; M.driveUfo=function(v,K,dt){ const air0=v.air, r=du.apply(this,arguments);
+      if(air0&&!v.air&&v.y>250){ const moon=this.moonTop(v.x,v.z,v.y)!==null, B=moon?SPACE[0]:this.bodyAt(v.x,v.z,v.y+0.1);
+        if(B){ sfx('cp'); banner(B.ic+' Bienvenue '+(B.sur||((B.station?'à la ':'sur la ')+B.n))+' !'+(B.grav<0.7?' La gravité est faible : saute !':''));
+          if(moon){ S.mc.st.moon=1; this.evt('moon'); } else S.mc.st['v_'+B.id]=1;
+          if(B.fact&&this.time>(this.factT||0)){ this.factT=this.time+8; setTimeout(()=>{ if(G&&G.id==='mc') banner('💡 '+B.fact); },2800); }
+          this.dirtySave=true; } }
+      if(!this.ufoSpace&&(this.spaceK||0)>0.9){ this.ufoSpace=1; banner('🛸 Tu es dans l\'espace en soucoupe ! 🌌 Système solaire pour voyager'); }
+      return r; }; }
+  // descendre de la soucoupe posée sur un astre : on reste dessus (pas de chute vers la Terre)
+  { const ex=M.exitVehicle; M.exitVehicle=function(force){ const v=this.ride;
+      const B=v&&v.type==='ufo'&&v.y>250?(this.moonTop(v.x,v.z,v.y+0.1)!==null?SPACE[0]:this.bodyAt(v.x,v.z,v.y+0.1)):null, air=v&&v.air;
+      const r=ex.apply(this,arguments); if(r!==false&&B&&!air){ P.x=v.x+3; P.z=v.z; P.y=B.y; P.vx=P.vy=P.vz=0; } return r; }; }
+}
 /* =========================================================
    Lancement / sortie d'un jeu
    ========================================================= */

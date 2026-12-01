@@ -83,25 +83,24 @@ const SPACE=[
     const free=(x,y,z)=>{ for(const [a,b] of [[0,0],[0.45,0],[-0.45,0],[0,0.45],[0,-0.45]]) for(const hh of [-0.15,0.2]) if(this.solidAt(x+a,y+hh,z+b)) return false; return true; };
     if(d.state==='fly'){
       const sn=Math.sin(cam.yaw), cs=Math.cos(cam.yaw); let ix=inp.x, iy=inp.y; const il=Math.hypot(ix,iy); if(il>1){ ix/=il; iy/=il; }
-      const sp=12, wx=(-sn*iy+cs*ix)*sp, wz=(-cs*iy-sn*ix)*sp, wy=(inp.jumpHeld?6.5:0)-(inp.downHeld?6.5:0), k=Math.min(1,3*dt);
+      const hb=clamp((d.y-P.y-30)/90,0,1), sp=12+30*hb, vs=6.5+22*hb, wx=(-sn*iy+cs*ix)*sp, wz=(-cs*iy-sn*ix)*sp, wy=(inp.jumpHeld?vs:0)-(inp.downHeld?vs:0), k=Math.min(1,3*dt);
       d.vx+=(wx-d.vx)*k; d.vz+=(wz-d.vz)*k; d.vy+=(wy-d.vy)*k;
-      const rx=d.x-P.x, rz=d.z-P.z, rd=Math.hypot(rx,rz); if(rd>110){ d.vx-=rx/rd*30*dt; d.vz-=rz/rd*30*dt; if(!this.drW){ this.drW=1; banner('📡 Trop loin : le signal est faible !'); } } else this.drW=0;
-      bat-=dt*1.1; S.mc.st.drb=Math.max(0,bat);
-      if(bat<=0){ this.droneStop(); banner('🔋 Batterie vide : le drone rentre'); }
-      else if(bat<15&&!this.drLow){ this.drLow=1; banner('🔋 Batterie faible !'); } else if(bat>20) this.drLow=0;
+      const rx=d.x-P.x, rz=d.z-P.z, rd=Math.hypot(rx,rz); bat=100; S.mc.st.drb=100;   // sans limite : batterie infinie, aussi loin qu'on veut
       d.yaw=angLerp(d.yaw,cam.yaw+Math.PI,damp(4,dt));
       const tl=clamp(-(d.vx*sn+d.vz*cs)/sp,-1,1), sd=clamp((d.vx*cs-d.vz*sn)/sp,-1,1);
       d.m.g.rotation.set(-tl*0.28,d.yaw,-sd*0.28,'YXZ');
-      const u=$('drUI'); if(u&&u._b){ u._b.textContent='🔋 '+Math.round(bat)+'%'; u._d.textContent='📡 '+Math.round(rd)+' m · ↕ '+Math.max(0,Math.round(d.y-P.y))+' m'; u.classList.toggle('low',bat<15); }
+      const u=$('drUI'); if(u&&u._b){ u._b.textContent='🔋 ∞'; u._d.textContent='📡 '+Math.round(rd)+' m · ↕ '+Math.max(0,Math.round(d.y-P.y))+' m'; u.classList.toggle('low',false); }
     } else {
       const tx=P.x, ty=P.y+1.4, tz=P.z, dx=tx-d.x, dy=ty-d.y, dz=tz-d.z, l=Math.hypot(dx,dy,dz);
-      if(l<0.9){ this.scene.remove(d.m.g); this.dr=null; sfx('cp'); return; }
-      const v=Math.min(16,l*3); d.vx=dx/l*v; d.vy=dy/l*v; d.vz=dz/l*v; d.m.g.rotation.y=Math.atan2(dx,dz);
+      if(l<0.9||l>400){ this.scene.remove(d.m.g); this.dr=null; sfx('cp'); return; }
+      const v=Math.min(Math.max(16,l*1.5),90,l*3); d.vx=dx/l*v; d.vy=dy/l*v; d.vz=dz/l*v; d.m.g.rotation.y=Math.atan2(dx,dz);
       d.x+=d.vx*dt; d.y+=d.vy*dt; d.z+=d.vz*dt;
     }
     if(d.state==='fly'){
       const nx=d.x+d.vx*dt, nz=d.z+d.vz*dt; if(free(nx,d.y,d.z)) d.x=nx; else d.vx*=-0.3; if(free(d.x,d.y,nz)) d.z=nz; else d.vz*=-0.3;
-      const g=this.vGround(d.x,d.z,d.y+0.5); let ny=d.y+d.vy*dt; ny=clamp(ny,g+0.3,g+95); if(free(d.x,ny,d.z)) d.y=ny; else d.vy=0; }
+      const g=this.vGround(d.x,d.z,d.y+0.5); let ny=d.y+d.vy*dt; ny=clamp(ny,g+0.3,760);
+      for(const B of SPACE){ const C=B.old?MOON:B, t=B.station?1.2:4; if(Math.abs(d.x-C.x)<C.R&&Math.abs(d.z-C.z)<C.R&&d.y<C.y-t&&ny+0.6>C.y-t){ ny=C.y-t-0.6; d.vy=Math.min(0,d.vy); } }
+      if(free(d.x,ny,d.z)) d.y=ny; else d.vy=0; }
     d.m.g.position.set(d.x,d.y+Math.sin(this.time*3)*0.04,d.z); for(const r of d.m.rot) r.rotation.y+=dt*45;
   };
   /* ---------- espace agrandi ---------- */
@@ -168,7 +167,7 @@ const SPACE=[
   W('exitVehicle',function(o,force){ const v=this.ride, B=v&&v.type==='rocket'?this.bodyAt(v.x,v.z,v.y+0.1):null;
     const r=o.call(this,force); if(r!==false&&B&&!v.air){ P.x=v.x+2.6; P.z=v.z; P.y=B.y; P.vx=P.vy=P.vz=0; } return r; });
   M.spaceTick=function(dt){
-    if(!this.spG) return; const hi=P.y>60||(this.ride&&this.ride.y>60);
+    if(!this.spG) return; const hi=P.y>60||(this.ride&&this.ride.y>60)||(this.piloting&&this.dr&&this.dr.y>60);
     this.spG.visible=hi; this.spGiant.visible=this.spaceK>0.15;
     if(!hi){ const n=$('spNav'); if(n) n.style.display='none'; return; }
     const st=S.mc.st;

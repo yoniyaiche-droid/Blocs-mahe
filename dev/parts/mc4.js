@@ -125,17 +125,14 @@ const SOLAR=[
     const sn=Math.sin(cam.yaw), cs=Math.cos(cam.yaw); let ix=inp.x, iy=inp.y; const il=Math.hypot(ix,iy); if(il>1){ ix/=il; iy/=il; }
     const sp=7.5, wx=(-sn*iy+cs*ix)*sp, wz=(-cs*iy-sn*ix)*sp, wy=(inp.jumpHeld?4:0)-(inp.downHeld?4:0), k=Math.min(1,2.5*dt);
     d.vx+=(wx-d.vx)*k; d.vz+=(wz-d.vz)*k; d.vy+=(wy-d.vy)*k;
-    const rx=d.x-P.x, rz=d.z-P.z, rd=Math.hypot(rx,rz); if(rd>160||Math.abs(P.y-d.y)>60){ this.droneStop(); return; } if(rd>90){ d.vx-=rx/rd*20*dt; d.vz-=rz/rd*20*dt; if(!this.drW){ this.drW=1; banner('📡 Trop loin : le signal est faible !'); } } else this.drW=0;
-    bat-=dt*0.9; S.mc.st.dsb=Math.max(0,bat);
-    if(bat<=0){ this.droneStop(); banner('🔋 Batterie vide : le drone remonte'); return; }
-    if(bat<15&&!this.drLow){ this.drLow=1; banner('🔋 Batterie faible !'); } else if(bat>20) this.drLow=0;
+    const rx=d.x-P.x, rz=d.z-P.z, rd=Math.hypot(rx,rz); bat=100; S.mc.st.dsb=100;   // sans limite : batterie infinie, aussi loin qu'on veut
     const nx=d.x+d.vx*dt, nz=d.z+d.vz*dt, ny=Math.min(MSEA+0.2,d.y+d.vy*dt);
     if(wet(nx,d.y,d.z)) d.x=nx; else d.vx*=-0.3; if(wet(d.x,d.y,nz)) d.z=nz; else d.vz*=-0.3; if(wet(d.x,ny,d.z)) d.y=ny; else d.vy=0;
     d.yaw=angLerp(d.yaw,cam.yaw+Math.PI,damp(3,dt));
     const tl=clamp(-(d.vx*sn+d.vz*cs)/sp,-1,1); d.m.g.rotation.set(-tl*0.18+Math.sin(this.time*1.7)*0.04,d.yaw,Math.sin(this.time*1.3)*0.05,'YXZ');
     d.m.g.position.set(d.x,d.y,d.z); for(const r of d.m.rot) r.rotation.z+=dt*(8+Math.hypot(d.vx,d.vz)*3);
     this.bT2=(this.bT2||0)-dt; if(this.bT2<=0){ this.bT2=0.35; this.bubble(d.x-Math.sin(d.yaw)*0.9,d.y,d.z-Math.cos(d.yaw)*0.9); }
-    const u=$('drUI'); if(u&&u._b){ u._b.textContent='🔋 '+Math.round(bat)+'%'; u._d.textContent='📡 '+Math.round(rd)+' m · ↓ '+Math.max(0,Math.round(MSEA+1-d.y))+' m'; u.classList.toggle('low',bat<15); }
+    const u=$('drUI'); if(u&&u._b){ u._b.textContent='🔋 ∞'; u._d.textContent='📡 '+Math.round(rd)+' m · ↓ '+Math.max(0,Math.round(MSEA+1-d.y))+' m'; u.classList.toggle('low',false); }
   });
   W('droneStop',function(o){ const was=this.piloting, d=this.dr; o.call(this); if(was&&d&&d.kind==='sea'){ d.state='up'; d.t=0; banner('🤿 Le drone sous-marin remonte'); } });
   /* ---------- fusil à balles : rafale en gardant ⚔️ ---------- */
@@ -184,7 +181,7 @@ const SOLAR=[
       let sp=K.sp*0.55;
       if(tgt){ m.tx=tgt.x; m.ty=tgt.y; m.tz=tgt.z; sp=K.sp*(m.angry>0?1.25:1);
         if(tgt.d<K.r+0.9&&m.cd<=0){ m.cd=1.5; const fx=tgt.x-m.x, fz=tgt.z-m.z, fl=Math.hypot(fx,fz)||1;
-          if(tgt.sd){ S.mc.st.dsb=Math.max(0,(S.mc.st.dsb||0)-8); sd.vx+=fx/fl*6; sd.vz+=fz/fl*6; vib(60); banner(K.ic+' '+K.n+' mord ton drone ! 🔋 −8%'); }
+          if(tgt.sd){ sd.vx+=fx/fl*6; sd.vz+=fz/fl*6; vib(60); banner(K.ic+' '+K.n+' bouscule ton drone !'); }
           else { if(surv) this.hurt(K.dmg,m.x,m.z); else { P.vx+=fx/fl*5; P.vz+=fz/fl*5; } banner(K.ic+' Attention, '+K.n+' !'); }
           burst(this.scene,tgt.x,tgt.y,tgt.z,'#ffffff',8,3); sfx('hit'); m.vx-=fx/fl*3; m.vz-=fz/fl*3; } }
       else { m.wt-=dt; if(m.wt<=0||Math.hypot(m.tx-m.x,m.tz-m.z)<1.5){ m.wt=rand(3,7); for(let t=0;t<6;t++){ const x=m.x+rand(-14,14), z=m.z+rand(-14,14), y=rand(MSEA-6,MSEA-1.5); if(this.seaLiq(x,y,z)){ m.tx=x; m.ty=y; m.tz=z; break; } } } }
@@ -243,7 +240,7 @@ const SOLAR=[
     for(const {B,d} of all){ const land=SPACE.indexOf(B)>=0, seen=S.mc.st['v_'+B.id];
       items.push({ic:B.ic,t:B.n+(seen?' ✅':''),d:(land?'On peut s\'y poser · ':B.sun?'Trop chaud pour s\'approcher · ':'Planète de gaz · ')+Math.round(d)+' m',cb:()=>this.warpTo(B)}); }
     openChoice({title:'🌌 Système solaire',sub:'Choisis où aller : saut en hyperespace !',items}); };
-  M.warpTo=function(B){ const v=this.ride; if(!v||v.type!=='rocket'){ banner('🚀 Il faut être dans la fusée'); return; }
+  M.warpTo=function(B){ const v=this.ride; if(!v||(v.type!=='rocket'&&v.type!=='ufo')){ banner('🚀 Il faut être dans la fusée ou la soucoupe'); return; }
     let fx=$('warpFx'); if(!fx){ fx=el('div',''); fx.id='warpFx'; document.body.appendChild(fx); } fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on'); sfx('boing'); tone(220,880,0.8,'sawtooth',0.04);
     setTimeout(()=>{ if(!G||G.id!=='mc'||this.ride!==v) return; const land=SPACE.indexOf(B)>=0;
       v.vx=v.vz=0; v.vy=0; v.air=true; v.cd=0;
@@ -258,10 +255,10 @@ const SOLAR=[
     if(!this.solG) return; const sk=this.spaceK||0, show=sk>0.12; this.solG.visible=show; if(this.spGiant) this.spGiant.visible=false;
     const want=show?9000:400; if(camera.far!==want){ camera.far=want; this.far=want; camera.updateProjectionMatrix(); }
     for(const B of SOLAR){ if(B.mesh) B.mesh.rotation.y+=dt*0.02; if(B.glow) B.glow.material.rotation+=dt*0.03; }
-    let w=$('spWarp'); const v=this.ride, can=show&&sk>0.5&&v&&v.type==='rocket';
+    let w=$('spWarp'); const v=this.ride, can=show&&sk>0.5&&v&&(v.type==='rocket'||v.type==='ufo');
     if(!w&&can){ w=el('button','ia'); w.id='spWarp'; w.textContent='🌌 Système solaire'; $('hud').appendChild(w); w.addEventListener('click',e=>{ e.stopPropagation(); sfx('click'); this.warpList(); }); }
     if(w) w.style.display=can?'':'none';
-    if(v&&v.type==='rocket'&&show){ for(const B of SOLAR){ const dx=v.x-B.x, dy=v.y-B.y, dz=v.z-B.z, d=Math.hypot(dx,dy,dz)||1, lim=B.R*1.06+(B.sun?380:8);
+    if(v&&(v.type==='rocket'||v.type==='ufo')&&show){ for(const B of SOLAR){ const dx=v.x-B.x, dy=v.y-B.y, dz=v.z-B.z, d=Math.hypot(dx,dy,dz)||1, lim=B.R*1.06+(B.sun?380:8);
         if(d<lim){ v.x=B.x+dx/d*lim; v.y=B.y+dy/d*lim; v.z=B.z+dz/d*lim; const dot=(v.vx*dx+(v.vy||0)*dy+v.vz*dz)/d; if(dot<0){ v.vx-=dx/d*dot*1.6; v.vz-=dz/d*dot*1.6; v.vy-=dy/d*dot*1.6; }
           if(this.time>(B.warnT||0)){ B.warnT=this.time+6; banner(B.sun?'🔥 Trop chaud ! On ne peut pas s\'approcher du Soleil':(B.ic+' '+B.n+' est une planète de gaz : impossible de s\'y poser !')); S.mc.st['v_'+B.id]=1; if(B.fact) setTimeout(()=>{ if(G&&G.id==='mc') banner('💡 '+B.fact); },2600); } } } }
   };

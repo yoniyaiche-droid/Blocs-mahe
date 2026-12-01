@@ -114,7 +114,7 @@ let wetOK=true; const d0x=G.dr.x, d0z=G.dr.z, d0y=G.dr.y; T.joy.y=1; T.keys.add(
 for(let i=0;i<180;i++){ frames(1); const d=G.dr; if(!d) break; if(d.y>MSEA+0.6||!G.seaLiq(d.x,d.y,d.z)) wetOK=false; }
 T.joy.y=0; T.keys.delete('ShiftLeft');
 check(wetOK,'le drone reste toujours sous l\'eau (ne sort jamais)'); check(Math.hypot(G.dr.x-d0x,G.dr.z-d0z)>3||G.dr.y<d0y-1,'il avance et descend ('+Math.hypot(G.dr.x-d0x,G.dr.z-d0z).toFixed(1)+' m)');
-check(S.mc.st.dsb<100,'batterie du drone sous-marin qui baisse ('+Math.round(S.mc.st.dsb)+'%)');
+check(S.mc.st.dsb===100,'drone sous-marin sans limite : batterie infinie (🔋 ∞)');
 // tir
 const n0=G.projs.length; G.onAction();
 check(G.projs.length>n0||G.projs.some(p=>p.W.k==='dbul'),'⚔️ en pilotant : le drone tire des balles');
@@ -126,7 +126,7 @@ if(mon){ const d=G.dr; mon.x=d.x+6*Math.sin(d.yaw); mon.z=d.z+6*Math.cos(d.yaw);
   while(!mon.dead&&t<600){ const d2=G.dr; if(!d2) break; const dx=mon.x-d2.x, dy=mon.y-d2.y, dz=mon.z-d2.z, l=Math.hypot(dx,dy,dz)||1; G.shoot({k:'dbul',dmg:3,spd:85,col:'#ffd23f'},d2.x,d2.y,d2.z,dx/l,dy/l,dz/l,'p'); frames(2); t++; }
   check(mon.dead&&S.mc.cash>c0&&(S.mc.st.smk||0)===k0+1,'les balles touchent le monstre : vaincu, pièces gagnées (+'+(S.mc.cash-c0)+')'); }
 // un monstre mord le drone
-{ let m2=null; for(let k=0;k<40&&!m2;k++) m2=G.smSpawn(); if(m2){ const d=G.dr; m2.x=d.x; m2.y=d.y; m2.z=d.z; m2.cd=0; const b0=S.mc.st.dsb; frames(2); check(S.mc.st.dsb<b0-5,'un monstre qui mord le drone lui enlève de la batterie'); } }
+{ let m2=null; for(let k=0;k<40&&!m2;k++) m2=G.smSpawn(); if(m2){ const d=G.dr; m2.x=d.x; m2.y=d.y; m2.z=d.z; m2.cd=0; const v0=Math.hypot(G.dr.vx,G.dr.vz); frames(2); check(S.mc.st.dsb===100&&G.dr&&G.dr.state==='fly','un monstre bouscule le drone sans le vider (batterie infinie)'); } }
 G.droneStop(); frames(60);
 check(!G.piloting&&!G.dr,'✋ : le drone sous-marin remonte et disparaît');
 // loin de l'eau : refus
