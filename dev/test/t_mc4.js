@@ -147,9 +147,9 @@ check(G.solG&&G.solG.visible,'le Soleil et les planètes géantes sont visibles'
   rk.x=J.x+J.R*0.5; rk.z=J.z; rk.y=J.y; frames(2); check(Math.hypot(rk.x-J.x,rk.y-J.y,rk.z-J.z)>=J.R,'on ne peut pas entrer dans une planète de gaz');
   const Sun=T.SOLAR.find(b=>b.id==='sun'); rk.x=Sun.x-Sun.R-100; rk.z=Sun.z; rk.y=Sun.y; frames(2); check(Math.hypot(rk.x-Sun.x,rk.z-Sun.z)>Sun.R+300,'trop chaud : le Soleil nous repousse');
   const V=T.SPACE.find(b=>b.id==='venus'); G.warpTo(V); await new Promise(r=>setTimeout(r,900)); frames(2);
-  check(Math.hypot(rk.x-V.x,rk.z-V.z)<V.R&&rk.y>V.y,'saut vers Vénus : au-dessus de la planète');
+  check(G.dim==='venus'&&rk.air,'saut vers Vénus : on arrive au-dessus de son monde en blocs');
   T.keys.add('ShiftLeft'); let landed=false; for(let i=0;i<900&&!landed;i++){ frames(1); if(!rk.air) landed=true; } T.keys.delete('ShiftLeft');
-  check(landed&&Math.abs(rk.y-V.y)<0.6,'on se pose sur Vénus');
+  check(landed&&G.dim==='venus'&&Math.abs(G.grav-0.9)<1e-6,'on se pose sur Vénus (gravité 0.9)');
   check(S.mc.st.v_venus===1,'Vénus visitée');
   check(T.SPACE.length===9&&T.SOLAR.length===5,'système solaire : 9 astres où se poser + Soleil et 4 géantes');
   T.exitGame(); frames(3);

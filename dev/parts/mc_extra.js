@@ -275,9 +275,9 @@ const QT=[
     const nx=v.x+v.vx*dt, nz=v.z+v.vz*dt; if(!blocked(nx,v.z,v.y)) v.x=nx; else v.vx*=-0.2; if(!blocked(v.x,nz,v.y)) v.z=nz; else v.vz*=-0.2;
     let ny=clamp(v.y+v.vy*dt,0.2,760);
     if(Math.abs(v.x-MOON.x)<MOON.R&&Math.abs(v.z-MOON.z)<MOON.R&&v.y<MOON.y-4&&ny+3.4>MOON.y-4){ ny=MOON.y-7.4; v.vy=Math.min(0,v.vy); }
-    if(!blocked(v.x,v.z,ny)) v.y=ny; else v.vy=Math.min(0,v.vy);
+    let bl=false; if(!blocked(v.x,v.z,ny)) v.y=ny; else { v.vy=Math.min(0,v.vy); bl=ny<v.y-0.001; }
     const g2=this.vGround(v.x,v.z,v.y);
-    if(v.y<=g2+0.02&&v.vy<=0.1){ v.y=g2; v.vy=0; v.vx=v.vz=0; v.air=false; v.pitch=0; v.roll=0; if(fl) fl.visible=false; sfx('cp'); const moon=this.moonTop(v.x,v.z,v.y)!==null;
+    if((v.y<=g2+0.02||bl)&&v.vy<=0.1){ if(!bl) v.y=g2; v.vy=0; v.vx=v.vz=0; v.air=false; v.pitch=0; v.roll=0; if(fl) fl.visible=false; sfx('cp'); const moon=this.moonTop(v.x,v.z,v.y)!==null;
       banner(moon?'🌙 Bienvenue sur la Lune ! La gravité est faible : saute !':'🛬 Atterrissage réussi !'); if(moon){ S.mc.st.moon=1; this.evt('moon'); } return; }
     v.pitch=lerp(v.pitch,clamp(iy*0.35,-0.4,0.4),Math.min(1,4*dt)); v.roll=lerp(v.roll,clamp(-ix*0.25,-0.3,0.3),Math.min(1,4*dt));
     if(fl){ fl.visible=true; fl.scale.set(0.7+Math.random()*0.2,0.6+Math.max(0,v.vy)/34*1.4+Math.random()*0.3,0.7); }

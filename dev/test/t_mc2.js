@@ -176,15 +176,15 @@ check(Math.hypot(rk.x-MN.x,rk.z-MN.z)<=40,'on vole jusqu\'à la Lune ('+Math.hyp
 T.keys.add('ShiftLeft'); T.joy.down=true; T.getG().ride&&0;
 rk.vx=rk.vz=0; for(let i=0;i<600&&rk.air;i++){ T.joy.x=0; T.joy.y=0; frames(1); rk.vy=Math.min(rk.vy,-6); }
 T.keys.delete('ShiftLeft');
-check(!rk.air&&Math.abs(rk.y-MN.y)<0.6,'atterrissage sur la Lune (y='+rk.y.toFixed(2)+')');
+check(!rk.air&&G.dim==='moon','on arrive dans le monde en blocs de la Lune et on se pose (y='+rk.y.toFixed(2)+')');
 check(Sg.mc.st.moon===1,'mission Lune accomplie');
-G.exitVehicle(); check(G.ride===null&&Math.abs(P.y-MN.y)<0.6,'on descend sur la Lune (y='+P.y.toFixed(1)+')');
-for(let i=0;i<8;i++){ frames(5); console.log('  dbg moon',P.y.toFixed(2),P.vy.toFixed(2),P.onGround,G.hp,P.fly); } check(Math.abs(P.y-MN.y)<0.7&&G.onMoon&&G.grav<1,'on marche sur la Lune avec une faible gravité ('+P.y.toFixed(2)+')');
+G.exitVehicle(); frames(20); check(G.ride===null&&Math.abs(P.y-G.colTop(Math.floor(P.x),Math.floor(P.z)))<1.2,'on descend sur la Lune (y='+P.y.toFixed(1)+')');
+for(let i=0;i<8;i++){ frames(5); console.log('  dbg moon',P.y.toFixed(2),P.vy.toFixed(2),P.onGround,G.hp,P.fly); } check(G.dim==='moon'&&Math.abs(G.grav-0.38)<1e-6,'on marche sur la Lune avec une faible gravité ('+P.y.toFixed(2)+')');
 T.joy.y=1; for(let i=0;i<400;i++) frames(1); T.joy.y=0; frames(30);
-check(P.y>MN.y-1&&P.x>MN.x-MN.R-2&&P.x<MN.x+MN.R+2&&P.z>MN.z-MN.R-2&&P.z<MN.z+MN.R+2,'la barrière empêche de tomber de la Lune ('+P.x.toFixed(0)+','+P.z.toFixed(0)+')');
+check(G.dim==='moon'&&P.y>2,'la Lune est un monde entier : on y marche loin sans tomber ('+P.x.toFixed(0)+','+P.z.toFixed(0)+')');
 check(finite(),'valeurs du joueur valides');
 // retour : décollage depuis la Lune
-P.x=rk.x+2.5; P.z=rk.z; P.y=MN.y; frames(3); G.enterVehicle(rk); T.keys.add('Space'); frames(5); T.keys.delete('Space'); frames(200); check(rk.air&&rk.y>MN.y,'décollage depuis la Lune');
+P.x=rk.x+2.5; P.z=rk.z; P.y=rk.y+0.5; frames(3); G.enterVehicle(rk); const g0=rk.y; T.keys.add('Space'); frames(5); T.keys.delete('Space'); frames(200); check(rk.air&&rk.y>g0+0.3,'décollage depuis la Lune');
 T.keys.add('Space'); frames(100); T.keys.delete('Space');
 // sauvegarde
 G.exitVehicle(true); G.saveMC(); T.exitGame();

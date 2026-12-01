@@ -121,10 +121,10 @@ T.startGame('mc'); let G=T.getG(); frames(30);
   // voyage vers la Planète Rouge, puis on se pose et on descend
   const mars=T.SPACE?T.SPACE.find(b=>b.id==='mars'):null;
   if(mars){ G.warpTo(mars); await new Promise(r=>setTimeout(r,900)); frames(2);
-    check(Math.hypot(u.x-mars.x,u.z-mars.z)<mars.R, 'voyage vers la Planète Rouge en soucoupe');
+    check(G.dim==='mars', 'voyage vers la Planète Rouge en soucoupe : on arrive dans son monde en blocs');
     let k=0; while(u.air&&k<60*20){ u.vy=-10; frames(1); k++; }
-    check(!u.air&&Math.abs(u.y-mars.y)<0.5, 'la soucoupe se pose sur la Planète Rouge'); 
-    G.exitVehicle(); frames(5); check(!G.ride&&Math.abs(P.y-mars.y)<1, 'on descend sur la planète (pas de chute vers la Terre)'); }
+    check(!u.air&&G.dim==='mars', 'la soucoupe se pose sur la Planète Rouge'); 
+    G.exitVehicle(); frames(5); check(!G.ride&&G.dim==='mars'&&P.y>2, 'on descend sur la planète'); }
   else check(false,'SPACE non exporté'); }
 check(finite(), 'joueur toujours valide');
 T.exitGame(); frames(5);
