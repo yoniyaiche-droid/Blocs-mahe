@@ -1,0 +1,21 @@
+/* parler en direct (section 35) */
+#netMic{position:absolute;left:64px;top:212px;display:none;width:46px;height:46px;font-size:22px;touch-action:none;-webkit-user-select:none;user-select:none}
+#hud.net #netMic{display:grid}
+#netMic:not(.on)::after{content:'';position:absolute;left:9px;right:9px;top:21px;height:4px;border-radius:2px;background:#e03131;transform:rotate(-45deg);box-shadow:0 0 0 1.5px #fff}
+#netMic.on{background:#e03131;box-shadow:0 0 0 var(--lv,0px) rgba(224,49,49,.35),0 4px 0 rgba(29,24,70,.25);animation:vcPulse 1.4s ease-in-out infinite}
+@keyframes vcPulse{50%{transform:scale(1.07)}}
+#netTalk{position:absolute;left:118px;top:222px;display:none;background:rgba(29,24,70,.72);color:#fff;border-radius:99px;padding:4px 11px;font-size:13px;font-weight:800;pointer-events:none;white-space:nowrap;max-width:44vw;overflow:hidden;text-overflow:ellipsis;z-index:4}
+#netTalk.on{display:block}
+#netMic,#netTalk{margin-top:var(--hd,0px)}
+#hud.tutoOn #netMic,#hud.tutoOn #netTalk,#hud.bsBattle #netMic,#hud.bsBattle #netTalk{display:none!important}
+#hud[data-g="royale"] #netMic{left:auto;right:64px;top:232px}
+#hud[data-g="royale"] #netTalk{left:auto;right:118px;top:242px}
+#hud[data-g="build"] #netMic{top:282px}#hud[data-g="build"] #netTalk{top:292px}
+#netPanel .vc-box{background:#f3efff;border-radius:16px;padding:2px 12px 6px;margin:10px 0 4px}
+#netPanel .net-btn.vc-on{background:#e03131}
+@media (orientation:landscape) and (max-height:500px){
+  #netMic,#hud[data-g="royale"] #netMic,#hud[data-g="build"] #netMic{left:116px;right:auto;top:62px;width:44px;height:44px}
+  #netTalk,#hud[data-g="royale"] #netTalk,#hud[data-g="build"] #netTalk{left:168px;right:auto;top:72px}
+  #hud[data-g="build"] #netMic{left:auto;right:204px;top:12px}
+  #hud[data-g="build"] #netTalk{left:auto;right:256px;top:22px}
+}

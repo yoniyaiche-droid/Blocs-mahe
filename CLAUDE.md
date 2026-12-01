@@ -20,5 +20,5 @@ Appli de mini-jeux 3D pour enfant (un seul fichier HTML, three.js r128), en lign
 - Supabase Realtime (projet `blocs-mahe`, id `ibzuosfgmxwdvnekvikn`) pour mettre les téléphones en contact, puis WebRTC direct, avec un relais Supabase de secours (`dev/parts/rtnet.js`).
 
 ## Points ouverts
-- Pas encore confirmé avec deux vrais téléphones que le jeu en ligne marche.
+- Pas encore confirmé avec deux vrais téléphones que le jeu en ligne marche (ni la voix en direct 🎙️, section 35).
 - Pas encore confirmé par l'utilisateur que l'adresse blocs-mahe.vercel.app s'ouvre bien.
