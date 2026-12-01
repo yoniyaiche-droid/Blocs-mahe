@@ -15,12 +15,35 @@
 const SEAT2={car:[0,0.95,-1.05],moto:[0,1.0,-0.62],plane:[0,1.47,-0.95],boat:[0,0.72,-1.25],sub:[0,0.3,-0.3],ufo:[0.8,0.42,-0.1],heli:[0,0.85,-0.5],rocket:[0.6,1.2,0]};
 function seatAt(pose,k){ const b=SEAT2[pose.type]||[0,0.9,-1], sx=b[0]+(k===1?0.7:k===2?-0.7:0)*(b[0]?-1:1), sy=b[1]-0.62, sz=b[2]-(k?0.25:0);
   const c=Math.cos(pose.yaw), s=Math.sin(pose.yaw); return {x:pose.x+sx*c+sz*s, y:pose.y+sy, z:pose.z-sx*s+sz*c}; }
+/* position d'un véhicule de copain, sans à-coups : on garde les dernières positions reçues avec leur heure
+   d'envoi (s[12], en millisecondes) et on affiche celle d'il y a un petit moment (retard adapté au réseau),
+   en glissant entre deux positions ; s'il en manque, on prolonge le mouvement un court instant. */
+function vehInterp(p,s){ const now=performance.now();
+  if(p._vs!==s){ p._vs=s; let ts=now;   /* ts : heure d'envoi (horloge du copain) */
+    if(typeof s[12]==='number'&&isFinite(s[12])){ const raw=s[12]; if(p._sl!==undefined&&raw<p._sl-5e6) p._sb=(p._sb||0)+1e7; p._sl=raw; ts=raw+(p._sb||0); const o=now-ts;
+      if(p._vo===undefined||o<p._vo-400||o>p._vo+3000){ p._vo=o; p._va=o; } else if(o<p._vo) p._vo=o; else p._vo+=(o-p._vo)*0.004; p._vj=lerp(p._vj||20,Math.abs(o-p._vo),0.1); }
+    else { p._vo=0; p._va=0; }
+    const b=p.vb||(p.vb=[]), last=b[b.length-1];
+    if(last&&(Math.hypot(s[8]-last.x,s[10]-last.z)>25||ts<last.t-1000)) b.length=0;
+    if(!b.length||ts>b[b.length-1].t) b.push({t:ts,x:s[8],y:s[9],z:s[10],yaw:s[11]}); while(b.length>14) b.shift(); }
+  /* le décalage d'horloge change tout doucement (5 % au plus) : pas de saut à l'image */
+  const dtc=Math.min(100,now-(p._lt||now)); p._lt=now; const vt=(p._vo||0)+clamp(60+(p._vj||20)*2.2,80,320);
+  if(p._vd===undefined) p._vd=vt; else p._vd+=clamp(vt-p._vd,-dtc*0.05,dtc*0.05);
+  const b=p.vb||[], rt=now-p._vd; let q=p.vp; if(!q||q.type!==s[6]) q=p.vp={type:s[6],x:s[8],y:s[9],z:s[10],yaw:s[11]};
+  if(b.length){ let i=b.length-1; while(i>0&&b[i-1].t>rt) i--;
+    if(rt<=b[0].t){ const a=b[0]; q.x=a.x; q.y=a.y; q.z=a.z; q.yaw=a.yaw; }
+    else if(i>0&&b[i].t>=rt){ const a=b[i-1], c=b[i], f=(rt-a.t)/Math.max(1,c.t-a.t); q.x=a.x+(c.x-a.x)*f; q.y=a.y+(c.y-a.y)*f; q.z=a.z+(c.z-a.z)*f; q.yaw=angLerp(a.yaw,c.yaw,f); }
+    else { const c=b[b.length-1], a=b.length>1?b[b.length-2]:c, sp=Math.max(1,c.t-a.t), e=Math.min(rt-c.t,250)/sp;
+      q.x=c.x+(c.x-a.x)*e; q.y=c.y+(c.y-a.y)*e; q.z=c.z+(c.z-a.z)*e; q.yaw=c.yaw+Math.atan2(Math.sin(c.yaw-a.yaw),Math.cos(c.yaw-a.yaw))*e; } }
+  return q; }
 /* véhicules des copains lissés, passagers assis au bon endroit */
 { const f=netDrawPlayer; netDrawPlayer=function(g,p,dt){ const r=f.apply(this,arguments); const s=p.s; if(!s) return r;
-    if(p.veh&&s.length>=12&&VEH[s[6]]){ let q=p.vp; if(!q||q.type!==s[6]||Math.hypot(q.x-s[8],q.z-s[10])>15) q=p.vp={type:s[6],x:s[8],y:s[9],z:s[10],yaw:s[11]};
-      const k=Math.min(1,dt*12); q.x=lerp(q.x,s[8],k); q.y=lerp(q.y,s[9],k); q.z=lerp(q.z,s[10],k); q.yaw=angLerp(q.yaw,s[11],k);
-      p.veh.g.position.set(q.x,q.y,q.z); p.veh.g.rotation.y=q.yaw; }
-    else p.vp=null;
+    if(p.veh&&s.length>=12&&VEH[s[6]]){ const q=vehInterp(p,s); p.veh.g.position.set(q.x,q.y,q.z); p.veh.g.rotation.y=q.yaw;
+      /* le conducteur reste collé à son siège (même pose que le véhicule) */
+      if(p.A){ const K=VEH[q.type], c=Math.cos(q.yaw), sn=Math.sin(q.yaw), sx=K.seat[0], sz=K.seat[2]; p.x=q.x+sx*c+sz*sn; p.y=q.y+K.seat[1]-0.62; p.z=q.z-sx*sn+sz*c; p.yaw=q.yaw; p.A.root.position.set(p.x,p.y,p.z); p.A.root.rotation.y=q.yaw; }
+      /* moi, passager de ce véhicule : collé au siège à la même image (pas de décalage) */
+      if(g.pass&&g.pass.id===p.id){ const st=seatAt(q,g.pass.k); P.x=st.x; P.y=st.y; P.z=st.z; P.yaw=q.yaw; } }
+    else { p.vp=null; p.vb=null; }
     if(p.A&&typeof s[6]==='string'&&s[6][0]==='@'&&g.passPose){ const m=/^@([a-z0-9]{1,8}):([0-2])$/.exec(s[6]); const pose=m&&g.passPose(m[1]);
       if(pose){ const st=seatAt(pose,+m[2]); p.x=st.x; p.y=st.y; p.z=st.z; p.yaw=pose.yaw; p.A.root.position.set(st.x,st.y,st.z); p.A.root.rotation.y=pose.yaw; p.A.sit=true; } }
     return r; }; }
@@ -54,7 +77,12 @@ function seatAt(pose,k){ const b=SEAT2[pose.type]||[0,0.9,-1], sx=b[0]+(k===1?0.
     const A=VARM[pose.type]||VARM.car, W=A.gun; ps.cd=W.cd*1.3; const d=this.screenDir(innerWidth/2,innerHeight/2), ox=P.x+d[0]*0.8, oy=P.y+1.25, oz=P.z+d[2]*0.8;
     const a=this.vAim?this.vAim(ox,oy,oz,d[0],d[1],d[2],60,0.9):d; this.shoot(W,ox,oy,oz,a[0],a[1],a[2],'p'); burst(this.scene,ox+a[0]*0.3,oy,oz+a[2]*0.3,'#fff2a0',2,1.2,true); if(typeof VSFX!=='undefined'&&VSFX.gun) VSFX.gun(); return true; };
   { const up=M.update; M.update=function(dt){ const r=up.apply(this,arguments); try{ this.passTick(dt); }catch(e){ console.warn(e); } return r; }; }
-  { const ns=M.netState; M.netState=function(){ const s=ns.apply(this,arguments); if(this.pass&&Array.isArray(s)&&s.length===6){ s[5]|=4; s.push('@'+this.pass.id+':'+this.pass.k); } return s; }; }
+  { const ns=M.netState; M.netState=function(){ const s=ns.apply(this,arguments); if(!Array.isArray(s)) return s;
+      if(this.pass&&s.length===6){ s[5]|=4; s.push('@'+this.pass.id+':'+this.pass.k); }
+      else if(this.ride&&s.length===12) s.push(Math.round(performance.now())%10000000);
+      return s; }; }
+  /* en véhicule : position envoyée 20 fois par seconde (au lieu de 10) */
+  { const nt=M.netTick; M.netTick=function(dt){ const r=nt?nt.apply(this,arguments):undefined; if(this.ride&&NET.sT>0.05) NET.sT=0.05; return r; }; }
   { const ex=M.exitVehicle; M.exitVehicle=function(){ if(this.pass){ this.passLeave(); return true; } return ex.apply(this,arguments); }; }
   { const en=M.enterVehicle; M.enterVehicle=function(){ if(this.pass) return; return en.apply(this,arguments); }; }
   { const oa=M.onAction; M.onAction=function(){ if(this.pass){ this.passFire(); return; } return oa.apply(this,arguments); }; }

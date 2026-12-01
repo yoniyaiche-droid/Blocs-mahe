@@ -253,7 +253,7 @@ const SOLAR=[
     },700); };
   M.solarTick=function(dt){
     if(!this.solG) return; const sk=this.spaceK||0, show=sk>0.12; this.solG.visible=show; if(this.spGiant) this.spGiant.visible=false;
-    const want=show?9000:400; if(camera.far!==want){ camera.far=want; this.far=want; camera.updateProjectionMatrix(); }
+    const want=show?9000:(this.farBase||400); if(camera.far!==want){ camera.far=want; this.far=want; camera.updateProjectionMatrix(); }
     for(const B of SOLAR){ if(B.mesh) B.mesh.rotation.y+=dt*0.02; if(B.glow) B.glow.material.rotation+=dt*0.03; }
     let w=$('spWarp'); const v=this.ride, can=show&&sk>0.5&&v&&(v.type==='rocket'||v.type==='ufo');
     if(!w&&can){ w=el('button','ia'); w.id='spWarp'; w.textContent='🌌 Système solaire'; $('hud').appendChild(w); w.addEventListener('click',e=>{ e.stopPropagation(); sfx('click'); this.warpList(); }); }
