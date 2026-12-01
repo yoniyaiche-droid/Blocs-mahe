@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="Blocs Mahé">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="build" content="1796156152">
-<script>(function(){var B="1796156152",ready=false;function ingame(){var h=document.getElementById("hud");return h&&h.classList.contains("on")}function go(){if(ingame()){setTimeout(go,3000);return}location.reload()}function chk(){if(ready||!navigator.onLine)return;fetch("index.html?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="build" content="(\d+)"/);if(m&&m[1]!==B){ready=true;if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update()})});go()}}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});setTimeout(chk,8000);setInterval(chk,600000)})();</script>
+<meta name="build" content="1796163593">
+<script>(function(){var B="1796163593",ready=false;function ingame(){var h=document.getElementById("hud");return h&&h.classList.contains("on")}function go(){if(ingame()){setTimeout(go,3000);return}location.reload()}function chk(){if(ready||!navigator.onLine)return;fetch("index.html?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="build" content="(\d+)"/);if(m&&m[1]!==B){ready=true;if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update()})});go()}}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});setTimeout(chk,8000);setInterval(chk,600000)})();</script>
 <meta name="theme-color" content="#5ec8ff">
 <script id="move">
 /* Déménagement (nov. 2026) : l'ancienne adresse GitHub (avec le nom) envoie vers la nouvelle
@@ -298,6 +298,8 @@ body.touch #hud[data-g="race"] #bJump,body.touch #hud[data-g="race"] #bAct{displ
 body.vig #vig{display:block}
 #gx>*{position:absolute}
 #gx .rbtn{display:grid;font-size:30px;width:78px;height:78px}
+/* les boutons des jeux (#gx) répondent au doigt même sans la classe ia (le 🔥 et le 🌀 de Turbo Bolides ne marchaient pas) */
+#gx .rbtn,#gx [data-k]{pointer-events:auto}#gx .bsPanel.busy [data-k]{pointer-events:none}
 #gx .rbtn.down{transform:scale(.92)}
 #gx .rbtn.sm{width:60px;height:60px;font-size:25px}
 #hud[data-g="royale"] #royale{display:block}
@@ -670,6 +672,36 @@ html.moving body::before{content:'🚚 Blocs Mahé déménage… On emporte ta p
   #hud[data-g="build"] #netMic{left:auto;right:204px;top:12px}
   #hud[data-g="build"] #netTalk{left:auto;right:256px;top:22px}
 }
+/* monter à deux dans un véhicule (section 37) */
+#mcBoard{position:absolute;top:160px;left:50%;transform:translateX(-50%);border:0;border-radius:999px;padding:11px 20px;background:#22c55e;color:#fff;font:inherit;font-weight:800;font-size:17px;box-shadow:0 4px 0 rgba(29,24,70,.25);z-index:4;white-space:nowrap;margin-top:var(--hd,0px);animation:rcPulse 1.1s ease-in-out infinite}
+/* mode photo (section 38) */
+body.phOn #hud,body.phOn #toast,body.phOn #banner,body.phOn #phThumb{display:none!important}
+#phUI{position:fixed;inset:0;z-index:40;display:none;touch-action:none}
+#phUI.on{display:block}
+#phUI .ph-top{position:absolute;top:calc(var(--sat,0px) + 10px);left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#phUI .ph-t{background:rgba(29,24,70,.7);color:#fff;border-radius:99px;padding:7px 16px;font-size:17px}
+#phUI .ph-b{border:0;font:inherit;font-weight:800;cursor:pointer}
+#phUI .ph-x{width:46px;height:46px;border-radius:50%;background:#fff;font-size:20px;box-shadow:0 4px 0 rgba(29,24,70,.2)}
+#phUI .ph-tip{position:absolute;top:calc(var(--sat,0px) + 66px);left:50%;transform:translateX(-50%);background:rgba(29,24,70,.55);color:#fff;font-size:12.5px;font-weight:700;border-radius:12px;padding:5px 12px;text-align:center;width:max-content;max-width:90vw}
+#phUI .ph-side{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
+#phUI .ph-side .ph-b{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.92);font-size:22px;box-shadow:0 4px 0 rgba(29,24,70,.2)}
+#phUI .ph-bot{position:absolute;left:0;right:0;bottom:calc(var(--sab,0px) + 22px);display:flex;align-items:center;justify-content:center;gap:14px;padding:0 10px}
+#phUI .ph-pill{background:rgba(255,255,255,.92);color:#1d1846;border-radius:99px;padding:10px 12px;font-size:14px;box-shadow:0 4px 0 rgba(29,24,70,.2);max-width:34vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phUI .ph-pill.on{background:#ffd23f}
+#phUI .ph-shot{width:78px;height:78px;border-radius:50%;background:#fff;border:6px solid rgba(255,255,255,.55);box-shadow:0 0 0 4px #1d1846 inset,0 5px 0 rgba(29,24,70,.3);flex:0 0 auto}
+#phUI .ph-shot:active{transform:scale(.92)}
+#phPrev{position:fixed;inset:0;z-index:310;background:rgba(20,14,50,.82);display:none;align-items:center;justify-content:center;padding:16px}
+#phPrev.on{display:flex}
+#phPrev .pp-box{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%}
+#phPrev img{max-width:min(92vw,620px);max-height:62vh;border-radius:18px;border:6px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.45);animation:ppIn .35s ease-out}
+@keyframes ppIn{from{transform:scale(.6) rotate(-4deg);opacity:0}}
+#phPrev .pp-cap{color:#fff;font-weight:800;margin:0;text-align:center}
+#phPrev .pp-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#phPrev .ph-b{border:0;font:inherit;font-weight:800;font-size:16px;border-radius:99px;padding:11px 16px;background:#fff;color:#1d1846;box-shadow:0 4px 0 rgba(0,0,0,.25);cursor:pointer}
+#phPrev .ph-b.red{background:#ffe3e3;color:#c92a2a}#phPrev .ph-b.ok{background:#22c55e;color:#fff}
+#phThumb{position:fixed;left:12px;top:calc(var(--sat,0px) + 116px);z-index:65;width:92px;border:4px solid #fff;border-radius:14px;padding:0;overflow:hidden;background:#000;box-shadow:0 6px 18px rgba(0,0,0,.35);display:none;transform:rotate(-3deg)}
+#phThumb.on{display:block;animation:ppIn .35s ease-out}
+#phThumb img{display:block;width:100%}#phThumb span{position:absolute;left:0;right:0;bottom:0;background:rgba(29,24,70,.7);color:#fff;font-size:12px;font-weight:800;text-align:center;padding:2px 0}
 </style>
 </head>
 <body>
@@ -7889,7 +7921,11 @@ GAMES.race={
   camUpd(dt){
     const c=this.car; let tx, ty, tz, lx, ly, lz;
     if(this.phase==='pick'||this.phase==='menu'){ const a=this.time*0.25; tx=c.x+Math.cos(a)*16; tz=c.z+Math.sin(a)*16; ty=c.y+6; lx=c.x; ly=c.y+1; lz=c.z; }
-    else { const fx=Math.sin(c.h), fz=Math.cos(c.h), d=8.6+Math.min(c.spd,36)*0.055+(this.kick||0)*1.5; tx=c.x-fx*d; tz=c.z-fz*d; ty=c.y+3.3+c.spd*0.02; lx=c.x+fx*6; ly=c.y+1.3; lz=c.z+fz*6; }
+    else { const fx=Math.sin(c.h), fz=Math.cos(c.h), d=8.6+Math.min(c.spd,36)*0.055+(this.kick||0)*1.5; tx=c.x-fx*d; tz=c.z-fz*d; ty=c.y+3.3+c.spd*0.02; lx=c.x+fx*6; ly=c.y+1.3; lz=c.z+fz*6;
+      /* dans les virages, la caméra regarde aussi où va la route (on voit le virage arriver) */
+      const T=this.T; if(T&&this.phase!=='done'){ const N=T.N, j=(c.i+14)%N, ta=Math.atan2(T.tx[c.i],T.tz[c.i]), he=Math.abs(((c.h-ta+Math.PI)%TAU+TAU)%TAU-Math.PI);
+        if(he<1.0){ const w=0.45*(1-he); lx+=(T.px[j]-lx)*w; lz+=(T.pz[j]-lz)*w; ly+=(T.py[j]+1.3-ly)*w*0.5; } }
+      if(!this._cp) this._la=null; const la=this._la||(this._la={x:lx,y:ly,z:lz}), kl=damp(6,dt); la.x=lerp(la.x,lx,kl); la.y=lerp(la.y,ly,kl); la.z=lerp(la.z,lz,kl); lx=la.x; ly=la.y; lz=la.z; }
     const k=this.phase==='pick'||this.phase==='menu'?1:damp(7,dt);
     if(!this._cp){ this._cp=new THREE.Vector3(tx,ty,tz); } const cp=this._cp; cp.x=lerp(cp.x,tx,k); cp.y=lerp(cp.y,ty,damp(5,dt)); cp.z=lerp(cp.z,tz,k);
     if(this.phase!=='pick'&&this.phase!=='menu'&&this.T){ const o=this._co||(this._co={i:c.i}), T=this.T; if(Math.abs(o.i-c.i)>40) o.i=c.i; this.trackAt(o,cp.x,cp.z); const lim=RC_HW+0.6;
@@ -11211,6 +11247,269 @@ document.addEventListener('pointerdown',()=>{ if(netOn()&&AC&&AC.state!=='runnin
       if(d.was){ if(!long) vcSet(false); } else if(long&&d.rd) vcSet(false); };
     b.addEventListener('pointerup',up); b.addEventListener('pointercancel',up); b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); }); } }
 /* =========================================================
+   36. Monde de Blocs : conduite plus simple et sans accrocs
+   (voiture, moto, avion au sol)
+   - Joystick : vers le haut = avancer, en diagonale = avancer
+     à fond en tournant, sur le côté seulement = avancer
+     doucement en tournant, vers le bas = reculer.
+   - Toute la carrosserie (4 coins + l'avant) touche les blocs :
+     plus de voiture à moitié dans un mur ; contre un mur en
+     biais, on glisse le long ; on ne tourne pas dans un mur.
+   - Marches d'un bloc montées en douceur, plafond vérifié.
+   - Coincé : petit conseil « ▼ pour reculer ».
+   - Caméra : revient toujours derrière le véhicule.
+   ========================================================= */
+{ const M=GAMES.mc;
+  const VFOOT={car:[0.62,1.3,1.15],moto:[0.3,0.95,0.85],plane:[0.5,2,1.6]};
+  /* le véhicule (posé en x,z,y avec le cap yaw) touche-t-il un bloc ? sinon, hauteur du sol sous lui */
+  M.vFoot=function(v,x,z,y,yaw){
+    const F=VFOOT[v.type]||[0.6,VEH[v.type].L,VEH[v.type].L], fx=Math.sin(yaw), fz=Math.cos(yaw), rx=Math.cos(yaw), rz=-Math.sin(yaw);
+    let g=-99;
+    const pts=[[F[1],0],[F[1],F[0]],[F[1],-F[0]],[0,F[0]],[0,-F[0]],[-F[2],F[0]],[-F[2],-F[0]],[0,0]];
+    for(const [a,b] of pts){ const px=x+fx*a+rx*b, pz=z+fz*a+rz*b, gk=this.vGround(px,pz,y);
+      if(gk>y+1.05) return {hit:true,g};
+      const hb=this.get(Math.floor(px),Math.floor(y+1.45),Math.floor(pz)); if(hb&&!MB[hb].liquid&&gk<y+0.5) return {hit:true,g};
+      if(gk>g) g=gk; }
+    return {hit:false,g}; };
+  M.driveGround=function(v,K,dt,maxF){
+    const jx=inp.x, jy=inp.y, mag=Math.min(1,Math.hypot(jx,jy)), X=Math.floor(v.x), Z=Math.floor(v.z);
+    const cb=this.get(X,Math.floor(v.y+0.3),Z), lb=this.get(X,Math.floor(v.y-0.2),Z), wet=!!(cb&&MB[cb].liquid)||!!(lb&&MB[lb].liquid);
+    const rev=jy<-0.35&&-jy>Math.abs(jx)*0.6, top=maxF||K.max;
+    let tgt=0; if(rev) tgt=-K.back*Math.min(1,-jy); else if(mag>0.15) tgt=top*clamp(Math.max(0,jy)+Math.abs(jx)*0.45,0.25,1);
+    if(wet) tgt=clamp(tgt,-2,3);
+    const rate=tgt===0?10:Math.sign(tgt)!==Math.sign(v.spd)&&Math.abs(v.spd)>0.5?16:K.acc;
+    v.spd=v.spd<tgt?Math.min(tgt,v.spd+rate*dt):Math.max(tgt,v.spd-rate*dt);
+    const here=this.vFoot(v,v.x,v.z,v.y,v.yaw), ghost=here.hit;   // déjà coincé dans un bloc : on le laisse sortir
+    /* direction : on ne tourne pas la carrosserie dans un mur */
+    const ny=v.yaw-jx*K.turn*dt*clamp(Math.abs(v.spd)/4,0,1)*(v.spd<0?-1:1);
+    if(ghost||!this.vFoot(v,v.x,v.z,v.y,ny).hit) v.yaw=ny;
+    /* avancer, ou glisser le long du mur */
+    const fx=Math.sin(v.yaw), fz=Math.cos(v.yaw), dx=fx*v.spd*dt, dz=fz*v.spd*dt;
+    let moved=false, hitW=false;
+    if(ghost||!this.vFoot(v,v.x+dx,v.z+dz,v.y,v.yaw).hit){ v.x+=dx; v.z+=dz; moved=true; }
+    else { hitW=true;
+      const tryAx=(ax,az)=>{ const l=Math.hypot(ax,az); if(l<1e-4) return false; if(this.vFoot(v,v.x+ax,v.z+az,v.y,v.yaw).hit) return false;
+        v.x+=ax; v.z+=az; const sd=Math.sign(v.spd), want=Math.atan2(ax*sd,az*sd), ry=angLerp(v.yaw,want,Math.min(1,5*dt)); if(!this.vFoot(v,v.x,v.z,v.y,ry).hit) v.yaw=ry; v.spd*=1-Math.min(0.9,(1-l/Math.hypot(dx,dz))*6*dt); return true; };
+      if(Math.abs(v.spd)>0.3) moved=Math.abs(dx)>=Math.abs(dz)?(tryAx(dx,0)||tryAx(0,dz)):(tryAx(0,dz)||tryAx(dx,0));
+      /* bloqué dans un coin : en poussant sur le côté, on pivote sur place pour repartir */
+      if(!moved&&Math.abs(jx)>0.25){ const py=v.yaw-Math.sign(jx)*1.5*dt*(v.spd<0?-1:1), sd=v.spd<0?-1:1;
+        for(const bk of [0,0.06,0.15]){ const qx=v.x-fx*bk*sd, qz=v.z-fz*bk*sd; if(!this.vFoot(v,qx,qz,v.y,py).hit){ v.x=qx; v.z=qz; v.yaw=py; break; } } }
+      if(!moved&&Math.abs(v.spd)>0.3){ if(Math.abs(v.spd)>6){ sfx('hit'); burst(this.scene,v.x+fx*K.L*Math.sign(v.spd),v.y+0.8,v.z+fz*K.L*Math.sign(v.spd),'#ffffff',6,3); vib(30); } v.spd*=-0.2; } }
+    /* sol : marches d'un bloc en douceur, chute avec la gravité */
+    const g=this.vFoot(v,v.x,v.z,v.y,v.yaw).g;
+    if(g>v.y+0.02){ v.y=Math.min(g,v.y+Math.max(0.03,12*dt)); v.vy=0; }
+    else if(g<v.y-0.02){ v.vy-=25*dt; v.y+=v.vy*dt; if(v.y<=g){ v.y=g; v.vy=0; } }
+    else { v.y=g; v.vy=0; }
+    /* coincé contre un mur en poussant : petit conseil */
+    if(!rev&&mag>0.3&&Math.abs(v.spd)<0.8&&hitW){ v.stuckT=(v.stuckT||0)+dt; if(v.stuckT>1.2&&!this._stuckTip){ this._stuckTip=1; banner('↩️ Bloqué ? Tire le joystick vers le bas pour reculer'); } } else v.stuckT=0;
+    return wet; };
+  /* la caméra revient derrière le véhicule, même après un grand tour (pas la soucoupe ni l'hélico : on les dirige par rapport à l'écran) */
+  const VCAMF={car:1,moto:1,plane:1,boat:1,sub:1};
+  { const ac=autoCam; autoCam=function(dt){ const g=G;
+      if(g&&g.id==='mc'&&g.ride&&VCAMF[g.ride.type]&&!g.camUpd&&!g.fp&&S.ez.cam!==false&&!PAUSE&&!g.over&&!(camPtr&&camPtr.moved>8)&&performance.now()-lastDragT>1400){
+        const v=g.ride, sp=Math.abs(v.spd||0)+Math.hypot(v.vx||0,v.vz||0); if(sp<1.5&&Math.hypot(inp.x,inp.y)<0.3) return;
+        const want=v.yaw+Math.PI, d=Math.atan2(Math.sin(want-cam.yaw),Math.cos(want-cam.yaw)); cam.yaw+=d*Math.min(1,dt*(1.6+Math.min(sp,20)*0.12)); return; }
+      return ac.apply(this,arguments); }; }
+  { const ev=M.enterVehicle; M.enterVehicle=function(v){ this._stuckTip=0; return ev.apply(this,arguments); }; }
+}
+/* =========================================================
+   37. En ligne : monter à deux (ou plus) dans les véhicules
+   - Près du véhicule d'un copain (voiture, moto, avion, bateau,
+     sous-marin, soucoupe, hélico, fusée), un bouton
+     « 🙋 Monter avec Léo » apparaît : on s'assoit derrière lui
+     et on suit le véhicule partout, la caméra derrière.
+   - ⚔️ : le passager tire à la mitrailleuse (vers le centre de
+     l'écran) ; 🚪 Descendre pour repartir à pied. Si le
+     conducteur descend ou s'en va, le passager descend aussi.
+   - L'état du passager porte « @conducteur:place » : chez tout
+     le monde son avatar est assis dans le bon véhicule.
+   - Les véhicules des copains bougent en douceur (lissage),
+     plus de petits sauts 10 fois par seconde.
+   ========================================================= */
+const SEAT2={car:[0,0.95,-1.05],moto:[0,1.0,-0.62],plane:[0,1.47,-0.95],boat:[0,0.72,-1.25],sub:[0,0.3,-0.3],ufo:[0.8,0.42,-0.1],heli:[0,0.85,-0.5],rocket:[0.6,1.2,0]};
+function seatAt(pose,k){ const b=SEAT2[pose.type]||[0,0.9,-1], sx=b[0]+(k===1?0.7:k===2?-0.7:0)*(b[0]?-1:1), sy=b[1]-0.62, sz=b[2]-(k?0.25:0);
+  const c=Math.cos(pose.yaw), s=Math.sin(pose.yaw); return {x:pose.x+sx*c+sz*s, y:pose.y+sy, z:pose.z-sx*s+sz*c}; }
+/* véhicules des copains lissés, passagers assis au bon endroit */
+{ const f=netDrawPlayer; netDrawPlayer=function(g,p,dt){ const r=f.apply(this,arguments); const s=p.s; if(!s) return r;
+    if(p.veh&&s.length>=12&&VEH[s[6]]){ let q=p.vp; if(!q||q.type!==s[6]||Math.hypot(q.x-s[8],q.z-s[10])>15) q=p.vp={type:s[6],x:s[8],y:s[9],z:s[10],yaw:s[11]};
+      const k=Math.min(1,dt*12); q.x=lerp(q.x,s[8],k); q.y=lerp(q.y,s[9],k); q.z=lerp(q.z,s[10],k); q.yaw=angLerp(q.yaw,s[11],k);
+      p.veh.g.position.set(q.x,q.y,q.z); p.veh.g.rotation.y=q.yaw; }
+    else p.vp=null;
+    if(p.A&&typeof s[6]==='string'&&s[6][0]==='@'&&g.passPose){ const m=/^@([a-z0-9]{1,8}):([0-2])$/.exec(s[6]); const pose=m&&g.passPose(m[1]);
+      if(pose){ const st=seatAt(pose,+m[2]); p.x=st.x; p.y=st.y; p.z=st.z; p.yaw=pose.yaw; p.A.root.position.set(st.x,st.y,st.z); p.A.root.rotation.y=pose.yaw; p.A.sit=true; } }
+    return r; }; }
+{ const M=GAMES.mc;
+  /* où est le véhicule de ce joueur (moi ou un copain) ? */
+  M.passPose=function(id){ if(id===NET.myId){ const v=this.ride; return v?{type:v.type,x:v.x,y:v.y,z:v.z,yaw:v.yaw}:null; }
+    const p=NET.players.get(id); return p&&p.vp&&p.veh&&p.veh.g.visible?p.vp:null; };
+  M.passBoard=function(id){
+    if(this.ride||this.pass||!netLive()) return false; const pose=this.passPose(id), q=NET.players.get(id); if(!pose||!q) return false;
+    let k=0; NET.players.forEach(o=>{ if(o!==q&&o.s&&typeof o.s[6]==='string'&&o.s[6].indexOf('@'+id+':')===0) k++; }); k=Math.min(2,k);
+    this.closePanel&&this.closePanel(); this.setFly&&this.setFly(false);
+    this.pass={id,k,lost:0,cd:0,name:q.name}; this.frozen=true; P.vx=P.vy=P.vz=0; PA.sit=true; this.camD0p=cam.dist; cam.dist=(VEH[pose.type]||VEH.car).cam;
+    $('hud').classList.add('riding'); const e=$('mcExitV'); if(e) e.style.display=''; const bb=$('mcBoard'); if(bb) bb.style.display='none';
+    netMsg({board:S.name},id); sfx('cp'); banner('🙋 Tu montes avec '+q.name+' ! ⚔️ pour tirer · 🚪 pour descendre'); return true; };
+  M.passLeave=function(msg){ const ps=this.pass; if(!ps) return; this.pass=null; this.frozen=false; PA.sit=false; cam.dist=this.camD0p||7;
+    if(!this.ride){ $('hud').classList.remove('riding'); const e=$('mcExitV'); if(e) e.style.display='none'; }
+    const c=Math.cos(P.yaw), s=Math.sin(P.yaw); let px=P.x-c*1.8, pz=P.z+s*1.8; let py=this.colTop?this.colTop(Math.floor(px),Math.floor(pz)):P.y;
+    if(py>P.y+3||py<P.y-12){ px=P.x; pz=P.z; py=P.y+0.6; } P.x=px; P.y=py; P.z=pz; P.vx=P.vy=P.vz=0; P.onGround=false; P.fall=0;
+    if(netLive()) netMsg({unboard:S.name},ps.id); sfx('click'); if(msg) banner(msg); };
+  M.passTick=function(dt){ const ps=this.pass;
+    if(ps){ const pose=netLive()?this.passPose(ps.id):null;
+      if(!pose){ ps.lost+=dt; if(ps.lost>0.8) this.passLeave('🚪 '+ps.name+' est descendu, toi aussi !'); return; }
+      ps.lost=0; ps.cd=Math.max(0,ps.cd-dt); const st=seatAt(pose,ps.k); P.x=st.x; P.y=st.y; P.z=st.z; P.yaw=pose.yaw; P.vx=P.vy=P.vz=0; P.onGround=true; PA.sit=true;
+      cam.dist=(VEH[pose.type]||VEH.car).cam; const a=$('bAct'); if(a&&a.classList&&a.classList.contains('down')) this.passFire(); return; }
+    /* bouton « Monter avec … » près du véhicule d'un copain */
+    this.pbT=(this.pbT||0)-dt; if(this.pbT>0) return; this.pbT=0.2; const b=$('mcBoard'); if(!b) return;
+    let best=null, bd=6.5; if(!this.ride&&netLive()&&!this.panel) NET.players.forEach((q,id)=>{ const v=q.vp; if(!v||!q.veh||!q.veh.g.visible) return; const d=Math.hypot(v.x-P.x,v.z-P.z); if(d<bd&&Math.abs(v.y-P.y)<4){ bd=d; best=id; } });
+    if(best){ const q=NET.players.get(best), t='🙋 Monter avec '+q.name; if(b.textContent!==t) b.textContent=t; b.dataset.id=best; b.style.display=''; } else if(b.style.display!=='none') b.style.display='none'; };
+  /* le passager tire avec la mitrailleuse, vers le centre de l'écran */
+  M.passFire=function(){ const ps=this.pass; if(!ps||ps.cd>0||!this.shoot) return false; const pose=this.passPose(ps.id); if(!pose) return false;
+    const A=VARM[pose.type]||VARM.car, W=A.gun; ps.cd=W.cd*1.3; const d=this.screenDir(innerWidth/2,innerHeight/2), ox=P.x+d[0]*0.8, oy=P.y+1.25, oz=P.z+d[2]*0.8;
+    const a=this.vAim?this.vAim(ox,oy,oz,d[0],d[1],d[2],60,0.9):d; this.shoot(W,ox,oy,oz,a[0],a[1],a[2],'p'); burst(this.scene,ox+a[0]*0.3,oy,oz+a[2]*0.3,'#fff2a0',2,1.2,true); if(typeof VSFX!=='undefined'&&VSFX.gun) VSFX.gun(); return true; };
+  { const up=M.update; M.update=function(dt){ const r=up.apply(this,arguments); try{ this.passTick(dt); }catch(e){ console.warn(e); } return r; }; }
+  { const ns=M.netState; M.netState=function(){ const s=ns.apply(this,arguments); if(this.pass&&Array.isArray(s)&&s.length===6){ s[5]|=4; s.push('@'+this.pass.id+':'+this.pass.k); } return s; }; }
+  { const ex=M.exitVehicle; M.exitVehicle=function(){ if(this.pass){ this.passLeave(); return true; } return ex.apply(this,arguments); }; }
+  { const en=M.enterVehicle; M.enterVehicle=function(){ if(this.pass) return; return en.apply(this,arguments); }; }
+  { const oa=M.onAction; M.onAction=function(){ if(this.pass){ this.passFire(); return; } return oa.apply(this,arguments); }; }
+  { const ac=M.act; M.act=function(){ if(this.pass) return; return ac.apply(this,arguments); }; }
+  { const nm=M.netMsg; M.netMsg=function(from,m){ const q=NET.players.get(from), n=q?q.name:netCleanTxt((m&&(m.board||m.unboard))||'Ton copain',20);
+      if(m&&typeof m.board==='string'){ banner('🙋 '+n+' monte avec toi !'); sfx('cp'); return; }
+      if(m&&typeof m.unboard==='string'){ netFeed('🚪 '+n+' est descendu de ton véhicule'); return; }
+      if(nm) return nm.apply(this,arguments); }; }
+  { const st=M.start; M.start=function(){ this.pass=null; const r=st.apply(this,arguments);
+      let b=$('mcBoard'); if(!b){ b=el('button','ia'); b.id='mcBoard'; b.style.display='none'; $('hud').appendChild(b);
+        b.addEventListener('click',e=>{ e.stopPropagation(); const g=mcG(); if(g&&g.passBoard&&b.dataset.id) g.passBoard(b.dataset.id); }); }
+      b.style.display='none'; return r; }; }
+  { const s0=M.stop; M.stop=function(){ this.pass=null; const b=$('mcBoard'); if(b) b.style.display='none'; return s0.apply(this,arguments); }; }
+  /* caméra du passager : derrière le véhicule */
+  { const ac=autoCam; autoCam=function(dt){ const g=G;
+      if(g&&g.id==='mc'&&g.pass&&S.ez.cam!==false&&!PAUSE&&!(camPtr&&camPtr.moved>8)&&performance.now()-lastDragT>1400){ const pose=g.passPose(g.pass.id);
+        if(pose){ const want=pose.yaw+Math.PI, d=Math.atan2(Math.sin(want-cam.yaw),Math.cos(want-cam.yaw)); cam.yaw+=d*Math.min(1,dt*2.4); } return; }
+      return ac.apply(this,arguments); }; }
+}
+/* =========================================================
+   38. Mode photo : cadrage automatique, visée automatique,
+       aperçu de la photo (dans tous les jeux)
+   - 🏠 → 📸 Mode photo : le jeu se met en pause, les boutons
+     disparaissent, la caméra se place toute seule (🤳 Cadrage
+     auto) : de trois quarts devant toi, jamais derrière un mur
+     (elle cherche un angle dégagé), plus loin si tu es dans un
+     véhicule. Glisser = tourner autour, ➖ ➕ = zoom.
+   - 🎯 Viser : la caméra vise aussi un copain, un animal, un
+     monstre, un adversaire… (toucher encore = suivant, puis
+     plus rien) et vous met tous les deux sur la photo.
+   - 👋 : ton personnage fait coucou.
+   - Après le déclic : grand aperçu avec 📤 Partager, 🗑️ Effacer,
+     📸 Encore, ✅ Terminé. Les autres photos (drone 📸…)
+     montrent une vignette qu'on peut toucher pour l'aperçu.
+   ========================================================= */
+const PH={on:false,auto:true,ti:-1,tg:null,cands:[],yaw:0,pitch:0.2,dist:4.5,F:null,zoom:1,drag:null,pinch:null,ui:null,prev:null,thumbT:0};
+const PH_EMO={mobs:'🐾 Animal',ents:'🤖 Robot',ais:'🏎️',foes:'👾 Ennemi',npcs:'🧑 Habitant',crabs:'🦀 Crabe',aliens:'👽 Extraterrestre',smon:'🐙 Monstre marin'};
+const PH_KIND={zombie:'🧟 Zombie',villager:'🧑‍🌾 Villageois',cow:'🐄 Vache',pig:'🐖 Cochon',sheep:'🐑 Mouton',chicken:'🐔 Poule',horse:'🐴 Cheval',wolf:'🐺 Loup',cat:'🐱 Chat',dog:'🐶 Chien',fox:'🦊 Renard',bee:'🐝 Abeille',fish:'🐟 Poisson',whale:'🐋 Baleine',turtle:'🐢 Tortue',lizard:'🦎 Lézard'};
+/* qui est sur la photo : toi (et ton véhicule) */
+function phSubject(){ const g=G; let h=1.8, far=5.4;
+  if(g&&g.id==='mc'&&(g.ride||g.pass)){ const t=g.ride?g.ride.type:(g.passPose&&g.passPose(g.pass.id)||{}).type; far=t==='plane'||t==='rocket'||t==='ufo'?10:t==='heli'?9:7.5; h=1.4; }
+  else if(g&&g.id==='race'&&g.car){ far=8; h=1.2; }
+  else if(g&&g.kart){ far=6.5; h=1.3; }
+  return {x:P.x,y:P.y+h*0.5,z:P.z,yaw:P.yaw||0,far}; }
+/* ce qu'on peut viser : copains, animaux, monstres, adversaires… (moins de 30 m) */
+function phFind(){ const out=[], g=G, v3=new THREE.Vector3();
+  const add=(x,y,z,n,o)=>{ if(![x,y,z].every(Number.isFinite)) return; const d=Math.hypot(x-P.x,z-P.z); if(d<1.3||d>30||Math.abs(y-P.y)>14) return; out.push({x,y,z,n,o,d}); };
+  if(typeof NET!=='undefined') NET.players.forEach(p=>{ if(p.A&&p.A.root.visible&&p.A.root.parent){ const q=p.A.root.position; add(q.x,q.y+0.9,q.z,'🧑 '+p.name,p); } });
+  if(g) for(const k of Object.keys(PH_EMO)){ const a=g[k]; if(!Array.isArray(a)||!a.length||a.length>300) continue;
+    for(const e of a){ if(!e||typeof e!=='object'||e.dead||e.alive===false||e.out||e.isPlayer) continue;
+      const o=e.m&&e.m.isObject3D?e.m:e.A&&e.A.root?e.A.root:e.g&&e.g.isObject3D?e.g:e.mesh&&e.mesh.isObject3D?e.mesh:null;
+      if(o&&!o.visible) continue; let x=e.x, y=e.y, z=e.z; if(o){ o.getWorldPosition(v3); x=v3.x; y=v3.y; z=v3.z; }
+      if(!Number.isFinite(z)) z=P.z; if(!Number.isFinite(y)) y=P.y;
+      const nm=PH_KIND[e.kind]||(k==='ais'&&e.n?'🏎️ '+String(e.n).slice(0,14):PH_EMO[k]);
+      add(x,y+0.8,z,nm,e); } }
+  out.sort((a,b)=>a.d-b.d); return out.slice(0,8); }
+/* angle dégagé : rien entre la caméra et le sujet */
+function phClear(F,yaw,pitch,dist){ const cp=Math.cos(pitch), dx=Math.sin(yaw)*cp, dy=Math.sin(pitch), dz=Math.cos(yaw)*cp; return camCollide(F.x,F.y,F.z,dx,dy,dz,dist); }
+function phAim(dt,snap){
+  const s=phSubject(); let F={x:s.x,y:s.y,z:s.z}, yaw=PH.yaw, pitch=PH.pitch, dist=s.far;
+  const t=PH.tg; if(t&&t.o&&t.o.A&&t.o.A.root){ const q=t.o.A.root.position; t.x=q.x; t.y=q.y+0.9; t.z=q.z; }
+  if(t){ const sep=Math.hypot(t.x-s.x,t.z-s.z), th=Math.tan(Math.min(camera.fov*Math.PI/360*Math.max(0.35,camera.aspect),1.2)); F={x:(s.x+t.x)/2,y:(s.y+t.y)/2,z:(s.z+t.z)/2};
+    /* assez loin pour que les deux tiennent dans la largeur (écran en hauteur : champ étroit) */
+    dist=Math.min(60,Math.max(s.far,(sep/2+1.2)/th)); }
+  if(PH.auto){ let base;
+    if(t){ const a=Math.atan2(t.x-s.x,t.z-s.z), a1=a+Math.PI/2, a2=a-Math.PI/2, cy=Math.atan2(camera.position.x-F.x,camera.position.z-F.z);
+      base=Math.abs(Math.atan2(Math.sin(a1-cy),Math.cos(a1-cy)))<Math.abs(Math.atan2(Math.sin(a2-cy),Math.cos(a2-cy)))?a1:a2; }
+    else base=s.yaw+0.55;
+    let best=base, bc=-1; pitch=0.2;
+    for(const o of [0,0.5,-0.5,1.0,-1.0,1.6,-1.6,Math.PI]){ const c=phClear(F,base+o,0.2,dist*PH.zoom); if(c>=dist*PH.zoom*0.92){ best=base+o; bc=c; break; } if(c>bc){ bc=c; best=base+o; } }
+    if(bc<dist*PH.zoom*0.6){ pitch=0.55; }   /* tout est bouché : on regarde de plus haut */
+    yaw=best; }
+  const k=snap?1:Math.min(1,dt*4);
+  PH.yaw+=Math.atan2(Math.sin(yaw-PH.yaw),Math.cos(yaw-PH.yaw))*k; PH.pitch+=(pitch-PH.pitch)*k;
+  const kf=snap?1:Math.min(1,dt*12); if(!PH.F) PH.F={x:F.x,y:F.y,z:F.z}; PH.F.x+=(F.x-PH.F.x)*kf; PH.F.y+=(F.y-PH.F.y)*kf; PH.F.z+=(F.z-PH.F.z)*kf; PH.dist+=(dist-PH.dist)*k; }
+function phCam(dt){
+  phAim(dt,false); const F=PH.F, cp=Math.cos(PH.pitch), dx=Math.sin(PH.yaw)*cp, dy=Math.sin(PH.pitch), dz=Math.cos(PH.yaw)*cp;
+  const want=PH.dist*PH.zoom, d=Math.max(1.2,Math.min(want,camCollide(F.x,F.y,F.z,dx,dy,dz,want)));
+  cam.px=F.x+dx*d; cam.py=F.y+dy*d; cam.pz=F.z+dz*d; cam.fx=-dx; cam.fy=-dy; cam.fz=-dz;
+  camera.position.set(cam.px,cam.py,cam.pz); camera.lookAt(F.x,F.y,F.z); if(PA&&G.fp&&!G.camUpd) PA.root.visible=true;
+  if(camera.fov!==58){ camera.fov=58; camera.updateProjectionMatrix(); } }
+{ const uc=updateCam; updateCam=function(dt){ if(PH.on&&G){ phCam(dt); return; } return uc.apply(this,arguments); }; }
+/* ---------- l'écran du mode photo ---------- */
+function phBtn(par,txt,cls,fn,lab){ const b=el('button','ph-b'+(cls?' '+cls:'')); b.textContent=txt; if(lab) b.setAttribute('aria-label',lab); b.addEventListener('click',e=>{ e.stopPropagation(); sfx('click'); fn(b); }); par.appendChild(b); return b; }
+function phUI(){
+  if(PH.ui) return PH.ui; const u=el('div',''); u.id='phUI'; document.body.appendChild(u);
+  const top=el('div','ph-top'); u.appendChild(top);
+  phBtn(top,'✖️','ph-x',()=>phClose(),'Quitter le mode photo'); const t=el('b','ph-t'); t.textContent='📸 Mode photo'; top.appendChild(t);
+  phBtn(top,'🖼️','ph-x',()=>{ phClose(); photoAlbum(); },'Mes photos');
+  const tip=el('div','ph-tip'); tip.textContent='Glisse pour tourner autour · 🤳 cadre tout seul · 🎯 vise un copain ou un animal'; u.appendChild(tip);
+  const side=el('div','ph-side'); u.appendChild(side);
+  phBtn(side,'➕','',()=>{ PH.zoom=Math.max(0.45,PH.zoom*0.8); },'Zoomer'); phBtn(side,'➖','',()=>{ PH.zoom=Math.min(2.6,PH.zoom*1.25); },'Dézoomer');
+  phBtn(side,'👋','',()=>{ if(PA){ PA.waveT=1.4; PA.swing=0.28; } },'Faire coucou');
+  const bot=el('div','ph-bot'); u.appendChild(bot);
+  PH.bAuto=phBtn(bot,'','ph-pill',()=>{ PH.auto=!PH.auto; phSync(); });
+  phBtn(bot,'','ph-shot',()=>phShoot(),'Prendre la photo');
+  PH.bAim=phBtn(bot,'','ph-pill',()=>{ PH.cands=phFind(); PH.ti++; if(PH.ti>=PH.cands.length){ PH.ti=-1; PH.tg=null; if(!PH.cands.length) toast('🎯 Personne à viser près de toi'); } else { PH.tg=PH.cands[PH.ti]; PH.auto=true; } phSync(); });
+  /* glisser = tourner autour, deux doigts = zoom */
+  const pts=new Map();
+  u.addEventListener('pointerdown',e=>{ if(e.target!==u&&e.target!==tip) return; e.preventDefault(); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); try{ u.setPointerCapture(e.pointerId); }catch(_){} PH.pinch=null; });
+  u.addEventListener('pointermove',e=>{ const q=pts.get(e.pointerId); if(!q) return; const dx=e.clientX-q.x, dy=e.clientY-q.y; q.x=e.clientX; q.y=e.clientY;
+    if(pts.size>=2){ const a=[...pts.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); if(PH.pinch) PH.zoom=clamp(PH.zoom*PH.pinch/Math.max(20,d),0.45,2.6); PH.pinch=d; return; }
+    if(Math.abs(dx)+Math.abs(dy)>0){ if(PH.auto){ PH.auto=false; phSync(); } PH.yaw-=dx*0.0085; PH.pitch=clamp(PH.pitch+dy*0.006,-0.15,1.3); } });
+  const end=e=>{ pts.delete(e.pointerId); if(pts.size<2) PH.pinch=null; };
+  u.addEventListener('pointerup',end); u.addEventListener('pointercancel',end);
+  PH.ui=u; return u; }
+function phSync(){ if(PH.bAuto) { PH.bAuto.textContent=PH.auto?'🤳 Auto':'✋ Libre'; PH.bAuto.setAttribute('aria-label',PH.auto?'Cadrage automatique':'Cadrage libre'); PH.bAuto.classList.toggle('on',PH.auto); }
+  if(PH.bAim){ PH.bAim.textContent=PH.tg?'🎯 '+PH.tg.n:'🎯 Viser'; PH.bAim.classList.toggle('on',!!PH.tg); } }
+function phOpen(){
+  if(!G||mode!=='game'||PH.on) return; if(TU.on) tutoEnd(false);
+  PH.on=true; PAUSE++; PH.auto=true; PH.ti=-1; PH.tg=null; PH.zoom=1; PH.F=null; PH.fov0=camera.fov;
+  const s=phSubject(); PH.yaw=Math.atan2(camera.position.x-s.x,camera.position.z-s.z); PH.pitch=0.2; PH.dist=s.far;
+  document.body.classList.add('phOn'); phUI().classList.add('on'); phSync(); }
+function phClose(){ if(!PH.on) return; PH.on=false; PAUSE=Math.max(0,PAUSE-1); document.body.classList.remove('phOn'); if(PH.ui) PH.ui.classList.remove('on');
+  if(PH.fov0){ camera.fov=PH.fov0; camera.updateProjectionMatrix(); } if(G&&!G.camUpd) snapCam(); }
+function phShoot(){ if(!PH.on) return; photoTake('mode'); }
+/* ---------- aperçu après le déclic ---------- */
+function phPreview(i,big){
+  const all=photoAll(), p=all[i]; if(!p) return; let m=$('phPrev');
+  if(!m){ m=el('div',''); m.id='phPrev'; document.body.appendChild(m); }
+  m.innerHTML=''; const box=el('div','pp-box'), img=el('img',''), cap=el('p','pp-cap'), row=el('div','pp-row'); img.src=p.u; img.alt='Ta photo';
+  cap.textContent='📸 Photo gardée dans ton album'+(p.g?' · '+p.g:''); box.appendChild(img); box.appendChild(cap); box.appendChild(row); m.appendChild(box);
+  const wasPause=!PH.on; if(wasPause&&mode==='game') PAUSE++;
+  const close=()=>{ m.classList.remove('on'); if(wasPause&&mode==='game') PAUSE=Math.max(0,PAUSE-1); };
+  phBtn(row,'📤 Partager','',()=>photoShare(p));
+  phBtn(row,'🗑️ Effacer','red',()=>{ const a=photoAll(); const j=a.findIndex(q=>q.d===p.d&&q.u.length===p.u.length); if(j>=0){ a.splice(j,1); try{ localStorage.setItem(PHOTO.KEY,JSON.stringify(a)); }catch(e){} } close(); toast('🗑️ Photo effacée'); });
+  if(PH.on){ phBtn(row,'📸 Encore','',()=>close()); phBtn(row,'✅ Terminé','ok',()=>{ close(); phClose(); }); }
+  else phBtn(row,'✅ Fermer','ok',()=>close());
+  m.classList.add('on'); }
+function phThumb(){ const p=photoAll()[0]; if(!p) return; let t=$('phThumb');
+  if(!t){ t=el('button','ia'); t.id='phThumb'; t.setAttribute('aria-label','Voir la photo'); document.body.appendChild(t); t.addEventListener('click',e=>{ e.stopPropagation(); t.classList.remove('on'); phPreview(0,true); }); }
+  t.innerHTML=''; const im=el('img',''); im.src=p.u; t.appendChild(im); const s=el('span',''); s.textContent='📸 Voir'; t.appendChild(s);
+  t.classList.add('on'); clearTimeout(PH.thumbT); PH.thumbT=setTimeout(()=>t.classList.remove('on'),4500); }
+{ const pg=photoGrab; photoGrab=function(){ const n0=photoAll().length, d0=(photoAll()[0]||{}).d; const r=pg.apply(this,arguments);
+    const a=photoAll(); if(a.length&&(a.length!==n0||a[0].d!==d0)){ if(PH.on) phPreview(0,true); else phThumb(); } return r; }; }
+/* 🏠 → « 📸 Mode photo » (à la place de « Prendre une photo ») */
+{ const pm=pauseMenu; pauseMenu=function(){ pm.apply(this,arguments); const grid=document.querySelector('#choice.on .ch-grid'); if(!grid||!G) return;
+    for(const b of [...grid.children]){ if(/Prendre une photo/.test(b.textContent)){ const n=b.cloneNode(true); n.innerHTML='<span class="ic">📸</span><b>Mode photo</b><span class="d">Cadrage et visée auto</span>';
+        n.addEventListener('click',()=>{ sfx('click'); closeChoice(); PAUSE=Math.max(0,PAUSE-1); phOpen(); }); grid.replaceChild(n,b); } } }; }
+{ const eg=exitGame; exitGame=function(){ if(PH.on) phClose(); const m=$('phPrev'); if(m) m.classList.remove('on'); return eg.apply(this,arguments); }; }
+/* =========================================================
    Lancement / sortie d'un jeu
    ========================================================= */
 let resTimer=null;
@@ -11515,7 +11814,7 @@ function loop(now){
     if(inp.jumpHeld&&!P.fly) P.jumpBuf=Math.max(P.jumpBuf,0.05);
     if(!G.frozen){ const n=Math.ceil(dt/0.008), h=dt/n; for(let i=0;i<n;i++) stepPlayer(h); }
     if(G.update) G.update(dt);
-  } else { P.vx*=0.9; P.vz*=0.9; if(G.idle) G.idle(dt); }
+  } else { P.vx*=0.9; P.vz*=0.9; if(G.idle&&!PAUSE) G.idle(dt); }   /* en pause (menu 🏠, mode photo), tout est figé */
   if(!G) return;
   netTick(G,dt);
   PA.root.position.set(P.x,P.y,P.z); PA.root.rotation.y=P.yaw;

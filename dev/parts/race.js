@@ -402,7 +402,11 @@ GAMES.race={
   camUpd(dt){
     const c=this.car; let tx, ty, tz, lx, ly, lz;
     if(this.phase==='pick'||this.phase==='menu'){ const a=this.time*0.25; tx=c.x+Math.cos(a)*16; tz=c.z+Math.sin(a)*16; ty=c.y+6; lx=c.x; ly=c.y+1; lz=c.z; }
-    else { const fx=Math.sin(c.h), fz=Math.cos(c.h), d=8.6+Math.min(c.spd,36)*0.055+(this.kick||0)*1.5; tx=c.x-fx*d; tz=c.z-fz*d; ty=c.y+3.3+c.spd*0.02; lx=c.x+fx*6; ly=c.y+1.3; lz=c.z+fz*6; }
+    else { const fx=Math.sin(c.h), fz=Math.cos(c.h), d=8.6+Math.min(c.spd,36)*0.055+(this.kick||0)*1.5; tx=c.x-fx*d; tz=c.z-fz*d; ty=c.y+3.3+c.spd*0.02; lx=c.x+fx*6; ly=c.y+1.3; lz=c.z+fz*6;
+      /* dans les virages, la caméra regarde aussi où va la route (on voit le virage arriver) */
+      const T=this.T; if(T&&this.phase!=='done'){ const N=T.N, j=(c.i+14)%N, ta=Math.atan2(T.tx[c.i],T.tz[c.i]), he=Math.abs(((c.h-ta+Math.PI)%TAU+TAU)%TAU-Math.PI);
+        if(he<1.0){ const w=0.45*(1-he); lx+=(T.px[j]-lx)*w; lz+=(T.pz[j]-lz)*w; ly+=(T.py[j]+1.3-ly)*w*0.5; } }
+      if(!this._cp) this._la=null; const la=this._la||(this._la={x:lx,y:ly,z:lz}), kl=damp(6,dt); la.x=lerp(la.x,lx,kl); la.y=lerp(la.y,ly,kl); la.z=lerp(la.z,lz,kl); lx=la.x; ly=la.y; lz=la.z; }
     const k=this.phase==='pick'||this.phase==='menu'?1:damp(7,dt);
     if(!this._cp){ this._cp=new THREE.Vector3(tx,ty,tz); } const cp=this._cp; cp.x=lerp(cp.x,tx,k); cp.y=lerp(cp.y,ty,damp(5,dt)); cp.z=lerp(cp.z,tz,k);
     if(this.phase!=='pick'&&this.phase!=='menu'&&this.T){ const o=this._co||(this._co={i:c.i}), T=this.T; if(Math.abs(o.i-c.i)>40) o.i=c.i; this.trackAt(o,cp.x,cp.z); const lim=RC_HW+0.6;
