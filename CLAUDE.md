@@ -8,7 +8,7 @@ Appli de mini-jeux 3D pour enfant (un seul fichier HTML, three.js r128), en lign
 ## Règles
 - Toujours répondre en français, simplement : l'utilisateur est sur téléphone.
 - Tous les jeux et personnages sont ORIGINAUX (aucun personnage ou marque protégés).
-- Le Monde de Blocs reste en cubes ; les autres jeux ont des formes arrondies (`ROUND`, `box()` arrondie, `boxS()` à angles vifs).
+- Le Monde de Blocs reste en cubes et toujours en premier sur l'accueil ; les autres jeux ont des formes arrondies (`ROUND`, `box()` arrondie, `boxS()` à angles vifs).
 
 ## Méthode
 - Modifier `dev/index.master.html` (fichier de référence) et la copie dans `dev/parts/*.js|.css` correspondante.

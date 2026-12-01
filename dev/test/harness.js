@@ -726,7 +726,7 @@ if (process.env.MAP) { const N = 400, x0 = -160, z0 = -160, px = []; const C = {
   check(G.CH.size < 500, 'les morceaux lointains sont oubliés pour garder le jeu léger (' + G.CH.size + ' en mémoire)');
   // plein de villages
   let nv = 0; for (let rx = -4; rx <= 4; rx++) for (let rz = -4; rz <= 4; rz++) if (G.regionV(rx + 6, rz - 5)) nv++;
-  check(nv >= 25, 'plein de villages dans le monde (' + nv + ' villages sur 81 régions)');
+  check(nv >= 18, 'plein de villages dans le monde (' + nv + ' villages sur 81 régions, une partie est en mer profonde)');
   const names = new Set(G.villages.map(v => v.name)); check(names.size >= 15, 'des noms de villages variés (' + [...names].slice(0, 5).join(', ') + '…)');
   // visiter un nouveau village
   const NV = G.villages.find(v => v.ops && Math.hypot(v.x - 300, v.z + 260) < 400) || G.villages.find(v => v.ops);

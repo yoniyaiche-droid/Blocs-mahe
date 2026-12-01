@@ -121,7 +121,7 @@ T.exitGame(); T.startGame('plat'); G = T.getG(); frames(3); T.heroUse(G, T.HEROE
 const mv = G.movers[0]; frames(5); place(mv.x + 1.5, mv.y + 1.5, 0); P.vy = -1; frames(30); const rx = P.x - mv.x; frames(60);
 check(G.onMover === mv && Math.abs((P.x - mv.x) - rx) < 0.05, 'la plateforme mobile transporte le héros');
 // le bot court et saute jusqu'à la montgolfière
-for (let w = 0; w < 4; w++) {
+for (let w = 0; w < 6; w++) {
   T.exitGame(); T.startGame('plat'); G = T.getG(); frames(3); T.heroUse(G, T.HEROES.find(h => h.id === 'biscotte')); G.build(w); frames(10);
   T.joy.x = 1; let fr = 0, mx = 0, deaths = 0, lastH = G.hearts, stuckX = 0, stuckT = 0;
   const bot = () => { const ax = P.x + 0.75, gA = G.solid(Math.floor(ax), Math.floor(P.y - 0.5)) || G.oneway(Math.floor(ax), Math.floor(P.y - 0.5)), wA = G.solid(Math.floor(ax), Math.floor(P.y + 0.5)) || G.solid(Math.floor(ax), Math.floor(P.y + 1.2));

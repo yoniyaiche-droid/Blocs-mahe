@@ -1,5 +1,5 @@
 /* =========================================================
-   21. Royaume Saute-Nuage : plateformes vue de côté, 4 mondes,
+   21. Royaume Saute-Nuage : plateformes vue de côté, 6 mondes,
        boîtes cadeaux, biscuits, ennemis inventés, bonus
        (bulle, feuille-boomerang, chaussures à ressort),
        arrivée en montgolfière
@@ -36,7 +36,13 @@ const PWORLDS=[
     lights:{hemi:['#9b8cff','#1a1030',0.5],sun:['#c8b8ff',0.45]},top:'#7a6aa8',dirt:'#4a3a6a',plat:'#5fd8ff',far:['#2a1a50','#20143e'],prop:'crystal',amb:{kind:'fireflies',color:'#9ffcff',size:0.22,n:70,glow:true,rel:true}},
   {n:'Château des Nuages',ic:'☁️',e:'f',E:'h',lv:'S Q W C X K2 L J K W F Z Q G',bg:'linear-gradient(140deg,#ff9ecf,#7b8cff)',
     sky:{top:'#5a5cd8',mid:'#c89ae8',bot:'#ffd6e8',sun:{u:0.7,el:10,r:24,c:'#fff0f8',glow:'rgba(255,200,230,.85)',gl:7},near:60,far:170},
-    lights:{hemi:['#fff0ff','#8a7ab8',0.68],sun:['#ffe8f4',0.72]},top:'#fff4fb',dirt:'#b9a6ea',plat:'#ff9ecf',far:['#e8dcff','#d6c4ff'],prop:'cloud',cloudy:1,amb:{kind:'dust',color:'#ffffff',size:0.2,n:80,rel:true}}];
+    lights:{hemi:['#fff0ff','#8a7ab8',0.68],sun:['#ffe8f4',0.72]},top:'#fff4fb',dirt:'#b9a6ea',plat:'#ff9ecf',far:['#e8dcff','#d6c4ff'],prop:'cloud',cloudy:1,amb:{kind:'dust',color:'#ffffff',size:0.2,n:80,rel:true}},
+  {n:'Forêt d\'Automne',ic:'🍁',e:'a',E:'h',lv:'S A Q H J K2 R C F W Z L X K G',bg:'linear-gradient(140deg,#ff9a3c,#b3541e)',
+    sky:{top:'#5a8ad8',mid:'#ffc48a',bot:'#ffe6c8',sun:{u:0.4,el:16,r:24,c:'#fff0d0',glow:'rgba(255,170,100,.85)',gl:7},hills:[['#e08a3a',20,0,0.012],['#b9602a',11,0,0.02]],near:55,far:165},
+    lights:{hemi:['#fff0dc','#8a5a3a',0.64],sun:['#ffd8a8',0.8]},top:'#e0782a',dirt:'#8a4a2a',plat:'#c0602a',far:['#e8a060','#d07a3a'],prop:'tree',amb:{kind:'petals',color:'#ff9a3c',size:0.2,n:110,rel:true}},
+  {n:'Île Tropicale',ic:'🏝️',e:'k',E:'f',lv:'S H J A R K2 W C Q F L Z X K G',bg:'linear-gradient(140deg,#2ec4b6,#ffd23f)',
+    sky:{top:'#2f8cff',mid:'#8fd8ff',bot:'#e8fbff',sun:{u:0.3,el:40,r:20,c:'#fffbe8',glow:'rgba(255,250,220,.8)',gl:7},hills:[['#5fd0b0',16,0,0.01],['#2ec4b6',9,0,0.018]],near:60,far:170},
+    lights:{hemi:['#fffbe8','#4a8a9a',0.7],sun:['#fff6e0',0.82]},top:'#f3dc8a',dirt:'#c8a060',plat:'#4fd0c0',far:['#7fd8c8','#4fb8a8'],prop:'tree',amb:{kind:'dust',color:'#ffffff',size:0.16,n:70,rel:true}}];
 const PL={g:38,jv:16.6,run:7.6,acc:46,air:28,fric:34,fall:22,coy:0.1,w:0.34,h:1.45};
 const PE={a:{n:'Glandouille',w:0.9,h:0.95,sp:1.6,col:'#a0703c'},s:{n:'Escargouille',w:1.0,h:0.9,sp:0.9,col:'#ff8fc7'},k:{n:'Crabouille',w:1.1,h:0.8,sp:2.4,col:'#ff5a3c'},
   h:{n:'Piquou',w:0.95,h:0.9,sp:1.4,spiky:1,col:'#8a6a5a'},f:{n:'Bzzou',w:0.9,h:0.8,fly:1,col:'#ffd23f'}};
@@ -314,5 +320,5 @@ GAMES.plat={
   stop(){ $('hud').classList.remove('plLeaf'); }
 };
 SONGS.plat={bpm:144,root:62,scale:[0,2,4,5,7,9,11],lead:'square',bass:'triangle',prog:[0,3,4,0],mel:[4,null,4,2,4,null,7,null, 5,null,4,2,0,null,null,null, 2,null,2,4,5,null,4,2, 4,null,null,2,0,null,null,null],drum:'k.h.s.hhk.k.s.h.',vol:0.6,pluck:true};
-GAME_EXTRA.push({id:'plat',ic:'🎈',t:'Royaume Saute-Nuage',d:'Cours et saute à travers 4 mondes : boîtes cadeaux, bonus magiques et 3 étoiles cachées par monde !',bg:'linear-gradient(140deg,#5fcf5a,#ff8fc7)',
-  best:()=>{ const n=(S.plat.st||[]).reduce((a,v)=>a+(v&1)+(v>>1&1)+(v>>2&1),0); return n||S.plat.lv?'🗺️ '+Math.min(4,(S.plat.lv||0)+1)+'/4 mondes · ⭐ '+n+'/12':'Nouveau !'; }});
+GAME_EXTRA.push({id:'plat',ic:'🎈',t:'Royaume Saute-Nuage',d:'Cours et saute à travers 6 mondes : boîtes cadeaux, bonus magiques et 3 étoiles cachées par monde !',bg:'linear-gradient(140deg,#5fcf5a,#ff8fc7)',
+  best:()=>{ const n=(S.plat.st||[]).reduce((a,v)=>a+(v&1)+(v>>1&1)+(v>>2&1),0); return n||S.plat.lv?'🗺️ '+Math.min(PWORLDS.length,(S.plat.lv||0)+1)+'/'+PWORLDS.length+' mondes · ⭐ '+n+'/'+PWORLDS.length*3:'Nouveau !'; }});

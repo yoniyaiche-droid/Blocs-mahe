@@ -34,7 +34,13 @@ const JLV=[
    lights:{hemi:['#ffe0c8','#5a5a7a',0.6],sun:['#ffc890',0.85]},top:'#7ccf5a',side:'#9a6a3a',wall:'#7a6a58',leaf:'#3a9a58',water:1,amb:{kind:'dust',color:'#ffe8b0',size:0.15,n:60,rel:true}},
   {n:'Temple des Lucioles',ic:'🏮',lv:'S X R P2 K SW V L C K SW Br H l W G',bg:'linear-gradient(140deg,#1d1846,#6d3fd6)',dark:1,
    sky:{top:'#05051a',mid:'#141040',bot:'#2a2060',stars:400,moon:{u:0.3,el:30,r:10},near:22,far:95},
-   lights:{hemi:['#8a9aff','#1a1030',0.45],sun:['#b8c8ff',0.5]},top:'#5a7a6a',side:'#4a4058',wall:'#5a5070',leaf:'#2a6a48',lantern:1,amb:{kind:'fireflies',color:'#d8ff8a',size:0.2,n:90,glow:true,rel:true}}];
+   lights:{hemi:['#8a9aff','#1a1030',0.45],sun:['#b8c8ff',0.5]},top:'#5a7a6a',side:'#4a4058',wall:'#5a5070',leaf:'#2a6a48',lantern:1,amb:{kind:'fireflies',color:'#d8ff8a',size:0.2,n:90,glow:true,rel:true}},
+  {n:'Canyon des Singes',ic:'🐒',lv:'S R C U H P K X Br V L C SW P2 K PL G',bg:'linear-gradient(140deg,#ff9e5e,#a8603a)',
+   sky:{top:'#ff8a4a',mid:'#ffc07a',bot:'#ffe6c0',sun:{u:0.6,el:12,r:26,c:'#fff0c4',glow:'rgba(255,170,90,.9)',gl:8},hills:[['#c0703a',30,0,0.01],['#a0582a',16,0,0.018]],near:30,far:120},
+   lights:{hemi:['#ffe8d0','#7a4a2a',0.62],sun:['#ffc890',0.85]},top:'#d98a4e',side:'#a8603a',wall:'#8a5a3a',leaf:'#6aa84a',amb:{kind:'dust',color:'#ffe0b0',size:0.16,n:70,rel:true}},
+  {n:'Glacier Glissant',ic:'❄️',lv:'S C U X R P K W Br V L C SW P2 C G',bg:'linear-gradient(140deg,#7fc8ff,#e8f6ff)',
+   sky:{top:'#4a8ae8',mid:'#a8d8ff',bot:'#f0f8ff',sun:{u:0.3,el:24,r:18},hills:[['#dfeefc',32,0,0.01],['#c0d8f0',18,0,0.018]],near:30,far:120},
+   lights:{hemi:['#f0f8ff','#7a90b8',0.72],sun:['#ffffff',0.75]},top:'#e8f4ff',side:'#9cc8f0',wall:'#7aa0c8',leaf:'#3a8a6a',amb:{kind:'snow',color:'#ffffff',size:0.2,n:200,rel:true}}];
 const JCS=1.5, JW=7;
 function jgFoe(k){
   const g=new THREE.Group(), add=(geo,mat,x,y,z,par)=>{ const m=mk(geo,mat); m.position.set(x,y,z); (par||g).add(m); return m; };
@@ -221,7 +227,7 @@ GAMES.jungle={
   win(){
     this.won=true; this.winT=0; sfx('win'); confetti(this.scene,P.x,P.y+2,P.z); if(PA) PA.waveT=5; P.yaw=0;
     const li=this.li, tm=this.time-this.t0, gem=this.crGot>=this.crTot, coins=20+Math.floor(this.berry/3)+(gem?25:0);
-    addCoins(coins); if(gem) S.jungle.gem[li]=1; if(!S.jungle.best[li]||tm<S.jungle.best[li]) S.jungle.best[li]=tm; if(li>=(S.jungle.lv||0)&&li<2) S.jungle.lv=li+1; save();
+    addCoins(coins); if(gem) S.jungle.gem[li]=1; if(!S.jungle.best[li]||tm<S.jungle.best[li]) S.jungle.best[li]=tm; if(li>=(S.jungle.lv||0)&&li<JLV.length-1) S.jungle.lv=li+1; save();
     showResult({icon:gem?'💎':'☀️',title:JLV[li].n+' terminé !',sub:gem?'Toutes les caisses cassées : gemme gagnée !':'Il reste des caisses à casser pour la gemme.',stats:[['Caisses',this.crGot+' / '+this.crTot],['Baies',this.berry],['Chutes',this.deaths],['Temps',fmtTime(tm)],['Pièces gagnées','+'+coins]]});
   },
   camUpd(dt){
@@ -237,4 +243,4 @@ GAMES.jungle={
 };
 SONGS.jungle={bpm:132,root:57,scale:[0,3,5,7,10],lead:'triangle',bass:'square',prog:[0,0,3,4],mel:[0,null,2,3,null,2,0,null, 4,null,3,2,null,0,null,null, 0,2,3,null,4,null,3,2, 0,null,null,null,2,null,0,null],drum:'k..hk.s.k.hhk.s.',vol:0.6,pluck:true};
 GAME_EXTRA.push({id:'jungle',ic:'🌀',t:'Course de la Jungle',d:'Fonce dans la jungle, casse les caisses, fais la toupie et évite les troncs qui roulent !',bg:'linear-gradient(140deg,#2fbf71,#ffb020)',
-  best:()=>{ const g=(S.jungle.gem||[]).reduce((a,v)=>a+(v?1:0),0); return S.jungle.lv||g?'🌿 '+Math.min(3,(S.jungle.lv||0)+1)+'/3 niveaux · 💎 '+g+'/3':'Nouveau !'; }});
+  best:()=>{ const g=(S.jungle.gem||[]).reduce((a,v)=>a+(v?1:0),0); return S.jungle.lv||g?'🌿 '+Math.min(JLV.length,(S.jungle.lv||0)+1)+'/'+JLV.length+' niveaux · 💎 '+g+'/'+JLV.length:'Nouveau !'; }});

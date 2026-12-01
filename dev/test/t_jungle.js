@@ -125,7 +125,7 @@ place(G.goal.x, 0, G.goal.z + 0.5); frames(10); check(G.won, 'toucher la pierre-
 frames(60); T.exitGame();
 check(S.jungle.lv >= 1, 'niveau suivant débloqué');
 // robot coureur sur les 3 niveaux
-for (let li = 0; li < 3; li++) {
+for (let li = 0; li < 5; li++) {
   T.startGame('jungle'); G = T.getG(); frames(3); T.heroUse(G, T.HEROES.find(h => h.id === 'rako')); G.build(li); frames(10);
   const solidAt = (x, z) => G.query(x - 0.3, x + 0.3, -0.6, 0.1, z - 0.3, z + 0.3).some(b => b !== G.ground && (b.gnd || b.pad || b.crate));
   let fr = 0, mz = 0, deaths0 = G.deaths;
