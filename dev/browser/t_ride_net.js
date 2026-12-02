@@ -74,6 +74,10 @@ const FAKE=fs.readFileSync(__dirname+'/run2.js','utf8').split('const FAKE=`')[1]
   const zs=await ev(Z,()=>{ const h=__t.NET.players.get('h'), l=__t.NET.players.get('p1'); return {sit:!!(h&&h.A&&h.A.sit),hp:h&&h.A&&[h.A.root.position.x,h.A.root.position.z],vp:l&&l.vp&&[l.vp.x,l.vp.z]}; });
   ok(zs.sit&&zs.hp&&zs.vp&&Math.hypot(zs.hp[0]-zs.vp[0],zs.hp[1]-zs.vp[1])<2.5,'Zoé voit Mahé assise dans la voiture de Léo');
   await H.bringToFront(); await wait(300); await ev(H,()=>__shot('rd1_passagere'));
+  const lv2=await ev(L,()=>{ const v=__t.getG().ride, P=__t.P, h=__t.NET.players.get('h'), c=Math.cos(v.yaw), s=Math.sin(v.yaw), loc=(x,z)=>(x-v.x)*c-(z-v.z)*s;
+    return {me:loc(P.x,P.z),her:h&&h.A?loc(h.A.root.position.x,h.A.root.position.z):null,gh:!!(h&&h.A&&h.A._gh)}; });
+  ok(lv2.her!==null&&Math.abs(lv2.me-0.36)<0.08&&Math.abs(lv2.her+0.36)<0.15&&!lv2.gh,'dans la voiture, Mahé est assise À CÔTÉ de Léo (côtés '+lv2.me.toFixed(2)+' / '+(lv2.her===null?'?':lv2.her.toFixed(2))+') : elle ne lui cache plus la route');
+  await L.bringToFront(); await ev(L,()=>{ __t.cam.yaw=__t.getG().ride.yaw+Math.PI; }); await wait(1200); await ev(L,()=>__shot('rd1b_conducteur'));
   await ev(Z,b=>{ const P=__t.P, l=__t.NET.players.get('p1'); if(l&&l.vp){ P.x=l.vp.x-5; P.z=l.vp.z+2; P.y=b[1]+0.2; } __t.cam.yaw=-Math.PI/2+0.3; },base); await Z.bringToFront(); await wait(1500); await ev(Z,()=>__shot('rd2_zoe_voit'));
   // Mahé tire
   const sh=await ev(H,()=>{ const G=__t.getG(), n0=G.projs?G.projs.length:0; G.onAction(); return [n0,G.projs?G.projs.length:0]; });
@@ -92,6 +96,9 @@ const FAKE=fs.readFileSync(__dirname+'/run2.js','utf8').split('const FAKE=`')[1]
   const la=await ev(L,()=>{ const v=__t.getG().ride; return {air:v.air,y:v.y}; }), zy=await ev(Z,()=>[__t.P.y,!!__t.getG().pass]);
   ok(la.air&&zy[1]&&zy[0]>base[1]+3&&Math.abs(zy[0]-la.y)<3,'Léo décolle : Zoé vole avec lui (avion à '+(la.y-base[1]).toFixed(1)+' m, Zoé à '+(zy[0]-base[1]).toFixed(1)+' m)');
   await Z.bringToFront(); await wait(300); await ev(Z,()=>__shot('rd3_avion'));
+  const zg=await ev(L,()=>{ const z=__t.NET.players.get('p2'); return !!(z&&z.A&&z.A._gh); });
+  ok(zg,'dans l\'avion, Léo (le pilote) voit Zoé en transparence derrière lui : elle ne lui bouche pas la vue');
+  await L.bringToFront(); await wait(1200); await ev(L,()=>__shot('rd3b_pilote'));
   // Zoé descend avec 🚪 (en créatif, elle vole)
   await ev(Z,()=>document.getElementById('mcExitV').click()); await wait(500);
   ok(await ev(Z,()=>!__t.getG().pass&&!__t.getG().frozen),'Zoé touche 🚪 : elle descend');

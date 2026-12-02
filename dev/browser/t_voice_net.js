@@ -68,6 +68,8 @@ const FAKE=fs.readFileSync(__dirname+'/run2.js','utf8').split('const FAKE=`')[1]
   ok(z1.got>=12&&z1.played>=z1.got*0.9-1&&z1.lv>0.02,'Zoé entend Léo aussi, relayé par Mahé ('+z1.got+' reçus, '+z1.played+' morceaux, volume '+z1.lv.toFixed(3)+')');
   ok(h1.spk.includes('p1')&&/Léo/.test(h1.pill)&&/Léo/.test(z1.pill),'on voit qui parle : « '+h1.pill+' »');
   ok(l1.got===0,'Léo ne s\'entend pas lui-même');
+  const wk=await ev(H,()=>{ const ps=[...__t.VC.peers.values()]; return {n:ps.length,wk:ps.every(p=>!!p.wk),st:ps.map(p=>p.st)}; });
+  ok(wk.n>=1&&wk.wk,'la voix est lue en continu par le fil audio (file : '+JSON.stringify(wk.st.map(x=>x&&{file_ms:Math.round(x.tgt/16),coupures:x.under}))+')');
   const tag=await ev(H,()=>{ const p=__t.NET.players.get('p1'); return !!(p&&p.A&&p.A.vtag&&p.A.vtag.visible); });
   ok(tag,'🔊 au-dessus de la tête de Léo chez Mahé');
   await H.bringToFront(); await wait(300); await ev(H,()=>__shot('v1_hote_entend_leo'));
@@ -88,6 +90,8 @@ const FAKE=fs.readFileSync(__dirname+'/run2.js','utf8').split('const FAKE=`')[1]
   ok(z3.sent-zs>=10&&h3.got-hg>=8&&l3.played>=8,'Mahé et Léo entendent Zoé pendant qu\'elle appuie ('+[z3.sent-zs,h3.got-hg,l3.played]+')');
   // 4. Mahé coupe le son des copains (fenêtre 👥)
   await ev(H,()=>{ __t.netOpenPanel(); const btn=[...document.querySelectorAll('#netPanel .net-btn')].find(b=>/J'entends/.test(b.textContent)); if(btn) btn.click(); });
+  const lk=await ev(H,()=>[...document.querySelectorAll('#netPanel .vc-box .net-small')].map(e=>e.textContent).join(' '));
+  ok(/Connexion/.test(lk),'la fenêtre 👥 dit le type de connexion : « '+(lk.match(/(📶|🌐|⏳)[^:.]*/)||[''])[0]+' »');
   await wait(200); await H.bringToFront(); await ev(H,()=>{ const b=document.querySelector('#netPanel .mcp-b'); if(b) b.scrollTop=9999; }); await wait(200); await ev(H,()=>__shot('v4_fenetre_hote'));
   const hp4=(await st(H)).played, zp4=(await st(Z)).played;
   await tap(L); await wait(RT==='relay'?3500:1800); const h4=await st(H), z4=await st(Z);

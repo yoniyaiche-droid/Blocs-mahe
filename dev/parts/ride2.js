@@ -12,8 +12,21 @@
    - Les véhicules des copains bougent en douceur (lissage),
      plus de petits sauts 10 fois par seconde.
    ========================================================= */
-const SEAT2={car:[0,0.95,-1.05],moto:[0,1.0,-0.62],plane:[0,1.47,-0.95],boat:[0,0.72,-1.25],sub:[0,0.3,-0.3],ufo:[0.8,0.42,-0.1],heli:[0,0.85,-0.5],rocket:[0.6,1.2,0]};
-function seatAt(pose,k){ const b=SEAT2[pose.type]||[0,0.9,-1], sx=b[0]+(k===1?0.7:k===2?-0.7:0)*(b[0]?-1:1), sy=b[1]-0.62, sz=b[2]-(k?0.25:0);
+/* places des passagers (x : côté, y : hauteur, z : avant/arrière). Voiture, bateau, sous-marin : le 1er passager
+   s'assoit À CÔTÉ du conducteur (qui se décale de DSHIFT) : il ne cache plus la route au conducteur.
+   Moto, avion, hélico : derrière, mais le conducteur le voit en transparence (PGHOST). */
+const SEATS={car:[[-0.36,0.9,-0.3],[0.36,0.95,-1.05],[-0.36,0.95,-1.05]],moto:[[0,1.0,-0.62],[0,1.0,-1.05],[0,1.0,-1.45]],plane:[[0,1.47,-0.95],[0,1.47,-1.6],[0,1.47,-2.2]],
+  boat:[[-0.42,0.72,-0.45],[0.42,0.72,-1.25],[-0.42,0.72,-1.25]],sub:[[-0.32,0.3,0.55],[0.32,0.3,-0.3],[-0.32,0.3,-0.3]],ufo:[[0.8,0.42,-0.1],[-0.8,0.42,-0.1],[0,0.42,-0.9]],
+  heli:[[0,0.85,-0.5],[0.45,0.85,-0.5],[-0.45,0.85,-0.5]],rocket:[[0.6,1.2,0],[-0.6,1.2,0],[0,1.2,-0.6]]};
+const DSHIFT={car:0.36,boat:0.42,sub:0.32}, PGHOST={moto:1,plane:1,heli:1,car:2,boat:2,sub:2};
+/* combien de copains sont passagers de ce conducteur ? (moi compris) */
+function passOf(id){ let n=0; NET.players.forEach(o=>{ if(o.s&&typeof o.s[6]==='string'&&o.s[6].indexOf('@'+id+':')===0) n++; }); const g=G; if(g&&g.pass&&g.pass.id===id) n++; return n; }
+/* passager vu en transparence (matériaux copiés : les autres avatars ne changent pas) */
+function avGhost(A,on){ if(!A||!!A._gh===on) return; A._gh=on; A.root.traverse(o=>{ if(!o.isMesh) return;
+    const cl=m=>{ if(!m||!m.clone) return m; const c=m.clone(); c.transparent=true; c.opacity=0.28; c.depthWrite=false; return c; };
+    if(on){ o.userData.m0=o.material; o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material); }
+    else if(o.userData.m0){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(m&&m.dispose) m.dispose(); }); o.material=o.userData.m0; o.userData.m0=null; } }); }
+function seatAt(pose,k){ const b=(SEATS[pose.type]||SEATS.car)[k|0]||SEATS.car[0], sx=b[0], sy=b[1]-0.62, sz=b[2];
   const c=Math.cos(pose.yaw), s=Math.sin(pose.yaw); return {x:pose.x+sx*c+sz*s, y:pose.y+sy, z:pose.z-sx*s+sz*c}; }
 /* position d'un véhicule de copain, sans à-coups : on garde les dernières positions reçues avec leur heure
    d'envoi (s[12], en millisecondes) et on affiche celle d'il y a un petit moment (retard adapté au réseau),
@@ -40,12 +53,16 @@ function vehInterp(p,s){ const now=performance.now();
 { const f=netDrawPlayer; netDrawPlayer=function(g,p,dt){ const r=f.apply(this,arguments); const s=p.s; if(!s) return r;
     if(p.veh&&s.length>=12&&VEH[s[6]]){ const q=vehInterp(p,s); p.veh.g.position.set(q.x,q.y,q.z); p.veh.g.rotation.y=q.yaw;
       /* le conducteur reste collé à son siège (même pose que le véhicule) */
-      if(p.A){ const K=VEH[q.type], c=Math.cos(q.yaw), sn=Math.sin(q.yaw), sx=K.seat[0], sz=K.seat[2]; p.x=q.x+sx*c+sz*sn; p.y=q.y+K.seat[1]-0.62; p.z=q.z-sx*sn+sz*c; p.yaw=q.yaw; p.A.root.position.set(p.x,p.y,p.z); p.A.root.rotation.y=q.yaw; }
+      if(p.A){ const K=VEH[q.type], c=Math.cos(q.yaw), sn=Math.sin(q.yaw), sx=K.seat[0]+(DSHIFT[q.type]&&passOf(p.id)?DSHIFT[q.type]:0), sz=K.seat[2]; p.x=q.x+sx*c+sz*sn; p.y=q.y+K.seat[1]-0.62; p.z=q.z-sx*sn+sz*c; p.yaw=q.yaw; p.A.root.position.set(p.x,p.y,p.z); p.A.root.rotation.y=q.yaw; }
       /* moi, passager de ce véhicule : collé au siège à la même image (pas de décalage) */
       if(g.pass&&g.pass.id===p.id){ const st=seatAt(q,g.pass.k); P.x=st.x; P.y=st.y; P.z=st.z; P.yaw=q.yaw; } }
     else { p.vp=null; p.vb=null; }
     if(p.A&&typeof s[6]==='string'&&s[6][0]==='@'&&g.passPose){ const m=/^@([a-z0-9]{1,8}):([0-2])$/.exec(s[6]); const pose=m&&g.passPose(m[1]);
-      if(pose){ const st=seatAt(pose,+m[2]); p.x=st.x; p.y=st.y; p.z=st.z; p.yaw=pose.yaw; p.A.root.position.set(st.x,st.y,st.z); p.A.root.rotation.y=pose.yaw; p.A.sit=true; } }
+      if(pose){ const k=+m[2], st=seatAt(pose,k); p.x=st.x; p.y=st.y; p.z=st.z; p.yaw=pose.yaw; p.A.root.position.set(st.x,st.y,st.z); p.A.root.rotation.y=pose.yaw; p.A.sit=true;
+        /* je conduis : le passager assis derrière moi ne me bouche pas la vue */
+        const gh=m[1]===NET.myId&&!G.fp&&(PGHOST[pose.type]===1||(PGHOST[pose.type]===2&&k>0)); avGhost(p.A,gh); }
+      else avGhost(p.A,false); }
+    else if(p.A&&p.A._gh) avGhost(p.A,false);
     return r; }; }
 { const M=GAMES.mc;
   /* où est le véhicule de ce joueur (moi ou un copain) ? */
@@ -76,6 +93,8 @@ function vehInterp(p,s){ const now=performance.now();
   M.passFire=function(){ const ps=this.pass; if(!ps||ps.cd>0||!this.shoot) return false; const pose=this.passPose(ps.id); if(!pose) return false;
     const A=VARM[pose.type]||VARM.car, W=A.gun; ps.cd=W.cd*1.3; const d=this.screenDir(innerWidth/2,innerHeight/2), ox=P.x+d[0]*0.8, oy=P.y+1.25, oz=P.z+d[2]*0.8;
     const a=this.vAim?this.vAim(ox,oy,oz,d[0],d[1],d[2],60,0.9):d; this.shoot(W,ox,oy,oz,a[0],a[1],a[2],'p'); burst(this.scene,ox+a[0]*0.3,oy,oz+a[2]*0.3,'#fff2a0',2,1.2,true); if(typeof VSFX!=='undefined'&&VSFX.gun) VSFX.gun(); return true; };
+  { const sp=M.seatPlayer; M.seatPlayer=function(v){ const r=sp.apply(this,arguments); const d=DSHIFT[v.type];
+      if(d&&netLive()&&passOf(NET.myId)){ P.x+=d*Math.cos(v.yaw); P.z-=d*Math.sin(v.yaw); } return r; }; }
   { const up=M.update; M.update=function(dt){ const r=up.apply(this,arguments); try{ this.passTick(dt); }catch(e){ console.warn(e); } return r; }; }
   { const ns=M.netState; M.netState=function(){ const s=ns.apply(this,arguments); if(!Array.isArray(s)) return s;
       if(this.pass&&s.length===6){ s[5]|=4; s.push('@'+this.pass.id+':'+this.pass.k); }
