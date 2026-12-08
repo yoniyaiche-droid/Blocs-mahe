@@ -33,7 +33,7 @@ const FAR_CS=8, FAR_M=64, FAR_RAD={normal:280,far:380};
       return r; }; }
   /* bouton qui apparaît quand beaucoup de véhicules sont garés autour */
   M.storeTick=function(dt){ this.stT=(this.stT||0)-dt; if(this.stT>0) return; this.stT=0.4; const b=$('mcStoreAll'); if(!b) return;
-    let n=0; if(!this.ride&&!this.pass&&!this.panel&&!this.drone) for(const v of this.vehicles) if(Math.hypot(v.x-P.x,v.z-P.z)<40) n++;
+    let n=0; if(!this.ride&&!this.pass&&!this.panel&&!(this.dr&&this.dr.state==='fly')) for(const v of this.vehicles) if(Math.hypot(v.x-P.x,v.z-P.z)<40) n++;
     const bd=$('mcBoard'), busy=bd&&bd.style.display!=='none'; if(n>=4&&!busy){ const t='🧰 Tout ranger ('+this.vehicles.length+')'; if(b.textContent!==t) b.textContent=t; b.style.display=''; } else if(b.style.display!=='none') b.style.display='none'; };
   /* ---------------- horizon lointain ---------------- */
   M.farOn=function(){ return (S.mc.view||'normal')!=='short'&&!!THREE.DataTexture; };

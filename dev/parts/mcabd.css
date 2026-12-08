@@ -1,0 +1,8 @@
+/* extraterrestres farceurs (section 40) */
+#hud .ab-pill{position:absolute;top:206px;left:50%;transform:translateX(-50%);background:rgba(76,29,149,.88);color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;font-size:15px;white-space:nowrap;margin-top:var(--hd,0px);z-index:4;pointer-events:none;box-shadow:0 0 0 3px rgba(157,255,122,.55);animation:rcPulse 1s ease-in-out infinite}
+#hud .ab-pill .ab-arr{display:inline-block;margin-left:8px;color:#9dff7a}
+#hud .ab-ship{position:absolute;top:160px;left:50%;transform:translateX(-50%);background:#ff2d2d;color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px;white-space:nowrap;margin-top:var(--hd,0px);z-index:4;pointer-events:none}
+#abdEsc{position:absolute;left:50%;bottom:calc(var(--sab,0px) + 150px);transform:translateX(-50%);border:0;border-radius:22px;padding:16px 22px 22px;background:#22c55e;color:#fff;font:inherit;font-weight:900;font-size:20px;box-shadow:0 6px 0 #15803d;z-index:6;white-space:nowrap;touch-action:none;animation:rcPulse .6s ease-in-out infinite}
+#abdEsc:active{transform:translateX(-50%) translateY(4px);box-shadow:0 2px 0 #15803d}
+#abdEsc b{position:absolute;left:16px;right:16px;bottom:8px;height:6px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
+#abdEsc i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .1s}
