@@ -126,7 +126,7 @@ function defMesh(k){ const g=new THREE.Group(), A=(geo,c,x,y,z,par)=>{ const m=m
   M.escUI=function(on){ const b=$('abdEsc'); if(!b) return; if(on&&b.style.display==='none'){ b.style.display=''; this.escN=0; if(this.abUI) this.abUI.bar.style.width='0%'; } else if(!on&&b.style.display!=='none') b.style.display='none'; };
   M.escTap=function(){ const R=this.raid; if(!R||R.tg.kind!=='me'||R.ph!=='beam') return; this.escN=(this.escN||0)+1; sfx('click'); vib(15); if(this.abUI) this.abUI.bar.style.width=Math.min(100,this.escN*10)+'%';
     if(this.escN>=10){ this.raidDrop(); R.ph='leave'; banner('💪 Tu t\'es échappé ! Les farceurs repartent bredouilles'); this.addCash(10); } };
-  M.raidHud=function(){ const b=$('abdPill'); if(!b) return; const R=this.raid; if(!R||R.ph==='leave'||R.ph==='flee'){ if(b.style.display!=='none') b.style.display='none'; return; }
+  M.raidHud=function(){ const b=$('abdPill'); if(!b) return; const R=this.raid; if(!R||R.ph==='leave'||R.ph==='flee'||this.panel){ if(b.style.display!=='none') b.style.display='none'; return; }
     const dx=R.x-P.x, dz=R.z-P.z, d=Math.hypot(dx,dz), a=Math.atan2(dx,dz)-Math.atan2(cam.fx,cam.fz), hp=Math.max(0,Math.min(5,Math.ceil(R.hp/ABD.HP*5)));
     b.style.display=''; const t='🛸 '+Math.round(d)+' m · '+'⚡'.repeat(hp), U=this.abUI; if(U&&b._t!==t){ b._t=t; U.tx.textContent=t; } if(U) U.ar.style.transform='rotate('+(-a)+'rad)'; };
   /* visée auto : les armes des véhicules, des drones et à pied visent la soucoupe */

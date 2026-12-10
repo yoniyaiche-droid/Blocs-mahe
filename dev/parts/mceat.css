@@ -1,0 +1,18 @@
+/* le Grand Glouton : dans son ventre (section 41) */
+#hud .eat-belly{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 58%,#ffb3be 0%,#ef6f86 30%,#b8304f 62%,#5c0f2a 100%);animation:ebPulse 1.3s ease-in-out infinite}
+#hud .eat-belly.tk{animation:ebTk .16s ease-in-out}
+@keyframes ebPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes ebTk{0%,100%{transform:translateX(0)}30%{transform:translateX(-7px) rotate(-.6deg)}70%{transform:translateX(7px) rotate(.6deg)}}
+#hud .eat-belly .eb-fold{position:absolute;left:-15%;right:-15%;height:7%;border-radius:50%;border-bottom:6px solid rgba(110,15,45,.38);animation:ebFold 2.4s ease-in-out infinite}
+#hud .eat-belly .eb-fold:nth-child(2n){animation-delay:-1.2s}
+@keyframes ebFold{0%,100%{transform:scaleX(1) translateY(0)}50%{transform:scaleX(1.08) translateY(6px)}}
+#hud .eat-belly .eb-bub{position:absolute;bottom:-40px;border-radius:50%;background:rgba(175,255,140,.6);box-shadow:inset -4px -4px 0 rgba(40,140,40,.35);animation:ebBub 3s linear infinite}
+@keyframes ebBub{to{transform:translateY(-115vh)}}
+#hud .eat-belly .eb-junk{position:absolute;top:62%;font-size:34px;animation:ebJunk 6.5s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(60,0,20,.35))}
+@keyframes ebJunk{0%,100%{transform:translate(0,0) rotate(-12deg)}25%{transform:translate(10px,-22px) rotate(14deg)}50%{transform:translate(-6px,-8px) rotate(-4deg)}75%{transform:translate(8px,14px) rotate(20deg)}}
+#hud .eat-belly .eb-t{position:absolute;top:calc(var(--hd,0px) + 120px);left:0;right:0;text-align:center;color:#fff;font-weight:900;font-size:24px;line-height:1.25;text-shadow:0 3px 0 #5c0f2a;padding:0 22px}
+#hud .eat-belly .eb-s{position:absolute;top:calc(var(--hd,0px) + 210px);left:0;right:0;text-align:center;color:#ffe8ee;font-weight:800;font-size:18px;text-shadow:0 2px 0 #5c0f2a;padding:0 22px}
+#eatTick{position:absolute;left:50%;bottom:calc(var(--sab,0px) + 150px);transform:translateX(-50%);border:0;border-radius:24px;padding:18px 26px 26px;background:#ffd23f;color:#5c0f2a;font:inherit;font-weight:900;font-size:22px;box-shadow:0 7px 0 #c99700;white-space:nowrap;touch-action:none;pointer-events:auto;animation:rcPulse .6s ease-in-out infinite}
+#eatTick:active{transform:translateX(-50%) translateY(4px);box-shadow:0 3px 0 #c99700}
+#eatTick b{position:absolute;left:18px;right:18px;bottom:9px;height:7px;border-radius:4px;background:rgba(92,15,42,.25);overflow:hidden}
+#eatTick i{display:block;height:100%;width:0;background:#5c0f2a;border-radius:4px;transition:width .1s}
