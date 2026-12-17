@@ -4,7 +4,7 @@ Jeu fait pour le fils de Yaiche, en français, sur téléphone. Tous les noms et
 
 - Jeu en ligne : **https://blocs-mahe.vercel.app/** (Vercel, projet `blocs-mahe`, se met à jour tout seul à chaque `git push` ; c'est l'adresse du bouton Partager, `SHARE_URL`). L'ancienne adresse GitHub Pages https://yoniyaiche-droid.github.io/Blocs-mahe/ (contient le nom de l'utilisateur, à ne plus partager) reste active seulement pour le déménagement : le script `<script id="move">` en tête de page y emballe la progression (clés `cubiverse-*`/`blocsmahe-*`, compressées) et renvoie vers la nouvelle adresse `#transfert=…`, qui l'importe (sans écraser une sauvegarde plus grosse) puis recharge. Ne pas désactiver GitHub Pages tant que des téléphones utilisent l'ancienne adresse. Test : `node t_move.js`.
 - Aperçu Claude (artefact) : slug `7aabf7c8-6b16-4642-9b02-0fc58bc9dbae`
-- Un seul fichier HTML, three.js r128 (cdnjs), tout le code dans une seule fonction `(function(){ … })()`.
+- Un seul fichier HTML, three.js r128 (copie dans le dépôt : `three.min.js`, secours cdnjs), tout le code dans une seule fonction `(function(){ … })()`.
 
 ## Fichiers
 
@@ -12,9 +12,10 @@ Jeu fait pour le fils de Yaiche, en français, sur téléphone. Tous les noms et
 |---|---|
 | `dev/index.master.html` | **Source principale** à modifier (sans les balises PWA). |
 | `index.html` (racine) | Version publiée = source + balises PWA + mise à jour automatique + service worker. Générée par `deploy.py`, ne pas modifier à la main. |
-| `deploy.py` | `python3 deploy.py chemin/vers/index.master.html "message"` : ajoute les balises PWA, numérote la version (`<meta name="build">`), change le cache de `sw.js`, commit et push. |
+| `deploy.py` | `python3 deploy.py chemin/vers/index.master.html "message"` : ajoute les balises PWA, numérote la version (`<meta name="build">`), change le cache de `sw.js`, commit et push. Options : `BRANCH=nom` (pousser ailleurs que sur `main`, qui est le site en ligne), `NOPUSH=1` (commit sans push), `BUILDONLY=1` (seulement préparer `index.html` + `sw.js`), `CLAUDE_SESSION=lien` (ligne `Claude-Session` du commit). |
+| `three.min.js`, `baloo2.woff2` (+ `baloo2-OFL.txt`) | three.js r128 et la police Baloo 2 (licence libre SIL OFL) hébergés avec l'appli : plus besoin d'Internet pour la lancer, gardés en cache par `sw.js` et un an par Vercel (`vercel.json`). |
 | `sw.js`, `manifest.webmanifest`, icônes | PWA (hors connexion, mise à jour auto au menu seulement, jamais en pleine partie). |
-| `dev/parts/*.js`, `*.css` | Morceaux ajoutés récemment, **déjà intégrés** dans `index.master.html` (gardés pour référence ; les derniers : `drive.js` (36), `ride2.js` + `ride2.css` (37), `photo2.js` + `photo2.css` (38), `mcinf.js` + `mcinf.css` (39)). |
+| `dev/parts/*.js`, `*.css` | Morceaux ajoutés récemment, **déjà intégrés** dans `index.master.html` (gardés pour référence ; les derniers : `mcfarm.js` (42), `mcdrag.js` (43), `power.js` (44), `tower.js` + `tower.css` (45)). |
 | `dev/test/` | Tests simulés sous Node (faux DOM, faux three.js). |
 | `dev/browser/` | Tests dans un vrai Chrome sans écran (puppeteer). |
 
@@ -187,6 +188,19 @@ Bloc CSS « Adaptation à chaque téléphone » (fin du premier `<style>`) + `fi
 - **Dragon rouge** : véhicule `VEH.dragon` (`dragonMesh` : corps, cou, tête à cornes et mâchoire, ailes en 2 parties qui battent ou se replient, 4 pattes, queue en 6 morceaux, selle cachée `parts.saddle`). `VARM.dragon` (🔥 souffle `dfire` vitesse 15, durée 0,62 s ; ☄️ boule de feu `DBALL` explosive), sons `VSND`, bruit d'ailes (`engineStart('dragon')`), `SEATS.dragon` (2 passagers). Adoption boutique (250 🪙, gratuit en créatif) → œuf `dragonEgg` 4,6 s → `S.mc.drg={n,saddle,stay,sc}`. Toucher : jus → `drgHappy` 40 s (×1,3) ; sans selle → câlin + conseil ; selle possédée → selle mise ; sellé → monter. En selle : `driveDragon`/`drgMove` (comme l'hélico, par rapport à la caméra ; marche au sol, ▲ décolle, monte tout seul au-dessus des collines, ▼ se pose, traverse les feuilles), descendre en vol en survie = parachute (`paraOn`). Seul (`drgAI`) : suit le joueur (vole si loin / joueur en l'air, revient s'il est à plus de 150 m, ne se pose pas sur les arbres ni sur l'eau), crache du feu sur les zombies et le Grand Glouton à moins de 10 m. Pas rangé par « Tout ranger » ni l'appui long. Boutique : Appeler, Reste ici / Suis-moi, changer de nom. Sauvegarde : avec les véhicules + `S.mc.drg` (nettoyé), recréé près du joueur s'il manque. Sur les planètes il est caché.
 - Le petit « Dragon de compagnie » (mod 🧩, `updDragon`) est toujours là, c'est autre chose.
 - Tests : `test/t_mcfarm.js` (graines 1-7), captures `browser/t_farm_look.js` (aplatit un terrain pour les photos, `mk.py` exporte `getPA`).
+
+## Déc. 2026 (13) : économie d'énergie, appli hors ligne, Tour des Nuages (sections 44 `power.js`, 45 `tower.js` + `tower.css`)
+
+- **Mesure** : sur téléphone, la plupart des dessins par image servaient aux **ombres** (Monde de Blocs : 77 %). Dessins par image avant → après : Monde de Blocs 1233 → 714, Île au Trésor 756 → 298, Bestioles 458 → 290, Brainrot 405 → 322.
+- **Ombres** (`pwrShadowDiet`, toutes les secondes) : les tout petits morceaux (rayon < 0,12, hors enfants directs de la scène) ne font plus d'ombre ; marque `userData.sd`.
+- **`staticMerge(groupe)`** : fusionne les décors immobiles par matériau (position, normale, uv, couleurs), géométrie marquée `own`. Utilisé par `palmMesh` (Île : ~820 → ~370 objets), les nuages de la Tour, les étages de la Tour.
+- **Rythme des images** (`pwrSkip` dans `loop`) : 60 images/s au plus (écrans 90/120 Hz), 12 en pause, 30 en mode 🔋, 30 après 45 s sans toucher au menu (120 s en jeu). Jamais d'image sautée sur un téléphone lent. `PWR.test=1` coupe le ralenti d'inactivité dans les tests.
+- **Mode 🔋 Économie d'énergie** (⭐ Plus, réglage `S.eco` : auto / on / off) : en auto, s'allume tout seul sous 20 % de batterie sans charge (API Battery quand elle existe). Niveau graphique `GFXL.eco` (finesse 1, ombres 1024, post-traitement léger `post:2` sans MSAA).
+- **Son** : `AudioContext` mis en pause quand l'appli passe en arrière-plan, repris au retour.
+- **Mémoire** : le canevas est créé avec `antialias:false` (le lissage est déjà fait dans la cible MSAA du post-traitement) → moins de mémoire vidéo, moins de rechargements sur iPhone.
+- **Hors ligne** : `three.min.js` et `baloo2.woff2` hébergés (préchargés dans `<head>`, `@font-face` en ligne), plus de Google Fonts ; repli cdnjs si `three.min.js` manque (ex. ouvrir `dev/index.master.html` directement).
+- **Tour des Nuages 🏢** (jeu 15, `GAMES.tower`, carte d'accueil via `GAME_EXTRA`, `TUTO.tower`, `SONGS.tower`, record `S.best.tower`) : un bloc glisse (axe x puis z), toucher / espace le lâche ; ce qui dépasse est coupé et tombe. Parfait (écart ≤ 0,1, 0,17 en mode aide `S.ez.aim`) : +2 🪙, 3 de suite : le côté le plus petit regrandit (+0,14). +5 🪙 tous les 10 blocs. 🎈 un ballon de secours sauve d'un raté complet. 6 étages de ciel (`TW.ST` : le parc, les nuages, le coucher de soleil, la nuit étoilée, l'espace, près des planètes), étoiles puis planète à anneaux (≥ 50). Le héros est dans une montgolfière derrière la tour. Les étages du bas sont fusionnés par 12 (`batch`) : 62 blocs = 89 objets.
+- Tests : `test/t_power.js`, `test/t_tower.js` (Node) ; `browser/t_power.js` (lancer avec `node run.js http://127.0.0.1:8767/game_t.html p.png t_power.js`), `browser/t_tower_look.js` (robot 62 blocs + captures `tw0`…`tw5`). `browser/t_tuto.js` se lance avec `game_t.html?tuto=1&ez=1` (sinon la visée auto de la Bataille Royale est coupée par `mk.py`). `harness.js` a quelques vérifications au hasard qui échouent parfois (déjà le cas avant) : relancer.
 
 ## Tester (les scripts lisent `/home/claude/blocs-mahe/dev/index.master.html` et travaillent dans `/home/claude/test` et `/home/claude/browser` : copier `dev/test/*` et `dev/browser/*` dans ces dossiers)
 

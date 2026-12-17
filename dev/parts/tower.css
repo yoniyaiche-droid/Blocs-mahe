@@ -1,0 +1,10 @@
+/* 45. Tour des Nuages : on touche l'écran (pas de joystick ni de bouton de saut) */
+body.touch #hud[data-g="tower"] #joy,body.touch #hud[data-g="tower"] #bJump,body.touch #hud[data-g="tower"] #bAct{display:none!important}
+#hud[data-g="tower"] .hud-top .pill{background:rgba(255,255,255,.92)}
+.twPop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;white-space:nowrap;font-weight:800;font-size:clamp(20px,6vw,30px);color:#fff;text-shadow:0 3px 0 #7b4ff0,0 0 18px rgba(255,230,120,.9)}
+.twPop.show{animation:twPop 1.1s ease-out forwards}
+@keyframes twPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
+.twTip{position:absolute;left:50%;bottom:calc(40px + var(--sab,0px));transform:translateX(-50%);pointer-events:none;background:rgba(29,24,70,.78);color:#fff;font-weight:700;padding:10px 18px;border-radius:999px;font-size:16px;white-space:nowrap;animation:twTip 1.6s ease-in-out infinite;transition:opacity .4s}
+.twTip.off{opacity:0;animation:none}
+@keyframes twTip{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.twTip{animation:none}}

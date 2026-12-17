@@ -34,7 +34,8 @@ ok(__t.getPause()===0&&__t.getMode()==='game','« Continuer » reprend le jeu');
 document.getElementById('bHome').click(); await wait(300); [...document.querySelectorAll('#choice.on .ch-it')].find(b=>/accueil/.test(b.textContent)).click(); await wait(500);
 ok(__t.getMode()==='menu'&&__t.getPause()===0,'« Retour à l\'accueil » quitte le jeu');
 __t.startGame('arena'); await wait(1500); localStorage.removeItem('blocsmahe-photos-v1'); document.getElementById('bHome').click(); await wait(300); [...document.querySelectorAll('#choice.on .ch-it')].find(b=>/photo/.test(b.textContent)).click(); await wait(600);
-ok(JSON.parse(localStorage.getItem('blocsmahe-photos-v1')||'[]').length===1&&__t.getPause()===0,'📸 Prendre une photo depuis la pause'); __t.exitGame(); await wait(300);
+{ const sh=document.querySelector('#phUI .ph-shot'); ok(!!sh,'🏠 → 📸 Mode photo s\'ouvre'); if(sh){ sh.click(); await wait(900); } const x=document.querySelector('#phUI .ph-x'); if(x) x.click(); await wait(400); }
+ok(JSON.parse(localStorage.getItem('blocsmahe-photos-v1')||'[]').length===1&&__t.getPause()===0,'📸 Prendre une photo depuis le mode photo, puis reprendre le jeu'); __t.exitGame(); await wait(300);
 // Bataille Royale : visée et tir automatiques
 __t.startGame('royale'); await wait(1500); await pickAll(); await wait(500);
 let G=__t.getG(); for(let k=0;k<40&&!G.pEnt.landed;k++){ __t.P.jumpBuf=0.2; await wait(400); }

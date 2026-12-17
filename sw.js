@@ -1,9 +1,9 @@
 // Blocs Mahé : permet de rejouer même sans connexion après la première visite
-const CACHE='blocs-mahe-1797276523';
-const LOCAL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
-const THREE_JS='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+// (three.js et la police sont hébergés avec le jeu : tout marche sans internet)
+const CACHE='blocs-mahe-1797473748';
+const LOCAL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./three.min.js','./baloo2.woff2'];
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(LOCAL).then(()=>c.add(THREE_JS).catch(()=>{}))).then(()=>self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(LOCAL)).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
   e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
