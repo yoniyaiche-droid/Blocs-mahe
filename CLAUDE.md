@@ -22,4 +22,4 @@ Appli de mini-jeux 3D pour enfant (un seul fichier HTML, three.js r128), en lign
 
 ## Points ouverts
 - Pas encore confirmé avec deux vrais téléphones que le jeu en ligne marche (ni la voix en direct 🎙️, section 35, ni le passager dans les véhicules, section 37).
-- Pas encore confirmé par l'utilisateur que l'adresse blocs-mahe.vercel.app s'ouvre bien.
+- L'adresse blocs-mahe.vercel.app s'ouvre bien (vérifié dans Chrome le 22 déc. 2026) ; pas encore confirmé par l'utilisateur sur son téléphone.
