@@ -1,8 +1,10 @@
 const wait=ms=>new Promise(r=>setTimeout(r,ms)), log=[]; let fails=0; const ok=(c,t)=>{ log.push((c?'✔ ':'✘ ')+t); if(!c) fails++; };
-const pickAll=async()=>{ for(let k=0;k<4;k++){ const it=[...document.querySelectorAll('#choice.on .ch-it')].filter(e=>!e.classList.contains('lock')); if(!it.length) break; it[0].click(); await wait(700); } };
+const pickAll=async()=>{ for(let k=0;k<4;k++){ const it=[...document.querySelectorAll('#choice.on .ch-it')].filter(e=>!e.classList.contains('lock')); if(!it.length) break; (it.find(e=>/Au clair/.test(e.textContent))||it[0]).click(); await wait(700); } };
 const S=__t.getS(); S.tuto={}; S.coins=500;
 const shots=['build','royale','race','mc','beast','pirates'];
-for(const g of Object.keys(__t.GAMES)){
+/* découpage pour aller plus vite : …?tuto=1&ez=1&part=0 (ou 1, 2) fait un tiers des jeux, part=fin fait la suite ; sans « part » : tout */
+const PART=new URLSearchParams(location.search).get('part'), GL=Object.keys(__t.GAMES);
+for(const g of PART===null?GL:PART==='fin'?[]:GL.filter((x,i)=>i%3===+PART)){
   __t.startGame(g); await wait(1300); await pickAll();
   if(g==='mc'){ const b=[...document.querySelectorAll('#mcPanel button')].find(x=>/Survie/.test(x.textContent)); if(b) b.click(); }
   let n=0; while(!__t.TU.on&&n<70){ await wait(100); n++; if(n%10===0) await pickAll(); }
@@ -21,6 +23,8 @@ for(const g of Object.keys(__t.GAMES)){
   }
   __t.exitGame(); await wait(300);
 }
+if(PART!==null&&PART!=='fin'){ log.push(fails?'ÉCHECS : '+fails:'TOUT EST OK'); return log.join('\n'); }
+for(const g of GL) S.tuto[g]=1;
 // menu pause
 __t.startGame('arena'); await wait(1500);
 document.getElementById('bHome').click(); await wait(400);

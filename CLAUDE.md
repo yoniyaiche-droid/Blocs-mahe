@@ -12,7 +12,8 @@ Appli de mini-jeux 3D pour enfant (un seul fichier HTML, three.js r128), en lign
 
 ## Méthode
 - Modifier `dev/index.master.html` (fichier de référence) et la copie dans `dev/parts/*.js|.css` correspondante.
-- Nouveau morceau : `dev/parts/x.js` + `x.css`, intégré avant le repère « Lancement / sortie d'un jeu » (voir NOTES).
+- Nouveau morceau : `dev/parts/x.js` + `x.css`, intégré avant le repère « Lancement / sortie d'un jeu » (voir NOTES). Les morceaux 44 à 51 (de `power.js` à `famille.js`) se modifient dans `dev/parts` puis `python3 dev/integre.py` les recopie.
+- Nouveau jeu : catégorie dans `HTAG` (`accueil.js`) et vraie image avec `dev/browser/images.js`.
 - Tester : Node (`dev/test`, `python3 mkapp.py` puis `SEED=1 node t_xxx.js`, `node harness.js`) et Chrome (`dev/browser`, `python3 mk.py`, serveur `python3 -m http.server 8767`, `node run.js …`, `node run2.js`, `node run3.js`, `RT=p2p node run3.js`).
 - Publier : `python3 deploy.py dev/index.master.html "message"` (commit + push).
 

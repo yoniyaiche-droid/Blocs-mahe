@@ -23,19 +23,10 @@ document.querySelector('#drUI .drX').click(); await wait(200);
 ok(!G.piloting&&G.dr&&G.dr.state==='home','✋ Arrêter : le drone revient');
 for(let k=0;k<30&&G.dr;k++) await wait(200);
 ok(!G.dr,'le drone est revenu dans l\'inventaire');
-// Planète Rouge
-const P=__t.P; P.x=520; P.z=-380; P.y=301; P.vx=P.vy=P.vz=0; await wait(1500);
-ok(Math.abs(P.y-300)<0.2&&Math.abs(G.grav-0.5)<0.01,'on marche sur la Planète Rouge (y '+P.y.toFixed(2)+', gravité '+G.grav+')');
-const c=G.spCr.find(q=>q.b.id==='mars'); const cash0=S.mc.cash; P.x=c.x; P.z=c.z; await wait(700);
-ok(S.mc.cash===cash0+30&&(S.mc.st.cr_mars&1<<c.i),'💎 cristal d\'étoile ramassé (+30 🪙)');
-const nav=document.getElementById('spNav'); ok(nav&&getComputedStyle(nav).display!=='none','boussole spatiale : '+(nav?nav.textContent:''));
-P.x=520; P.z=-372; await wait(900); await window.__shot('mc3_mars');
-// fusée qui atterrit sur la Planète Glacée
-const rk=G.addVehicle('rocket','#f4f4f4',-540,318,320,0); G.enterVehicle(rk); rk.air=true; rk.cd=0; rk.vy=0;
-window.__t.keys.add('ShiftLeft'); for(let k=0;k<40&&rk.air;k++) await wait(200); window.__t.keys.delete('ShiftLeft');
-ok(!rk.air&&Math.abs(rk.y-300)<0.3&&S.mc.st.v_ice===1,'la fusée se pose sur la Planète Glacée (« '+(document.getElementById('banner')||{}).textContent+' »)');
-G.exitVehicle(true); await wait(400); ok(Math.abs(P.y-300)<0.5,'on descend sur la Planète Glacée');
-await wait(600); await window.__shot('mc3_glace');
+// Planètes : ce sont de vrais mondes à part (détails : t_planet_look.js et le test Node t_mcplanet.js)
+const P=__t.P;
+for(const [id,nm] of [['mars','Planète Rouge'],['ice','Planète Glacée']]){ G.enterPlanet(id); await wait(500); P.x=30.5; P.z=30.5; P.y=G.colTop(30,30)+0.3; P.vx=P.vy=P.vz=0; await wait(1800); const y0=G.colTop(30,30);
+  ok(G.dim===id&&G.grav>0&&G.grav<1&&Math.abs(P.y-y0)<1.3,'on marche sur la '+nm+' (y '+P.y.toFixed(2)+', gravité '+G.grav+')'); await window.__shot('mc3_'+id); G.leavePlanet(true); await wait(700); ok(G.dim!==id,'retour depuis la '+nm); }
 // station + anneau de retour
 P.x=200-12+0.2; P.z=430+8; P.y=331; await wait(800); await window.__shot('mc3_station');
 const pad=G.spPads.find(q=>q.b.id==='station'); P.x=pad.x; P.z=pad.z; P.y=330.2; await wait(2600);
@@ -47,6 +38,6 @@ document.getElementById('pane-play').scrollTop=0; await wait(300); await window.
 const mb=[...document.querySelectorAll('.morebtn')]; ok(mb.length===2,'boutons 📸 Mes photos et ⭐ Plus');
 mb[0].click(); await wait(500); ok(document.querySelectorAll('#album .al-it').length===1,'album : la photo du drone y est'); await window.__shot('mc3_album');
 document.querySelector('#album .al-x').click(); await wait(200); mb[1].click(); await wait(400);
-ok(document.querySelectorAll('#choice.on .ch-it').length===6,'menu ⭐ Plus : '+[...document.querySelectorAll('#choice.on .ch-it b')].map(b=>b.textContent).join(' / '));
+ok(document.querySelectorAll('#choice.on .ch-it').length===7,'menu ⭐ Plus : '+[...document.querySelectorAll('#choice.on .ch-it b')].map(b=>b.textContent).join(' / '));
 await window.__shot('mc3_plus');
 log.push(fails?'ÉCHECS : '+fails:'TOUT EST OK'); return log.join('\n');

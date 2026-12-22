@@ -38,7 +38,7 @@ const FT={GZ:11, GW:3.5, GH:2.55,
     {n:'Les Rocailles',ic:'🪨',o:{c:'#8f9ab5',c2:'#d9e0ee',ex:'pics',eyes:1,w:1.22,gl:'#ff4f8b'}},
     {n:'Les Comètes',  ic:'🟣',o:{c:'#9b5de5',c2:'#ecd9ff',ex:'cornes',eyes:3,h:1.35,gl:'#2ee6c5'}}],
   /* par tour : chance de lire le tir, réaction, vitesse du gardien ; durée du tir adverse, moment où l'anneau apparaît */
-  LV:[{rd:0.22,re:0.34,v:4.4,T:1.5,sh:0},{rd:0.38,re:0.28,v:5.2,T:1.3,sh:0.08},{rd:0.5,re:0.24,v:6,T:1.15,sh:0.18},{rd:0.62,re:0.2,v:6.8,T:1.02,sh:0.28}]};
+  LV:[{rd:0.22,re:0.34,v:4.4,T:1.5,sh:0},{rd:0.38,re:0.28,v:5.2,T:1.3,sh:0.08},{rd:0.46,re:0.25,v:5.8,T:1.15,sh:0.18},{rd:0.53,re:0.23,v:6.2,T:1.02,sh:0.28}]};
 let FT_AUTO=null;   /* « Match suivant » relance sans repasser par le menu */
 function footS(){ const d=S.foot&&typeof S.foot==='object'?S.foot:{}, n=(k,m)=>Number.isFinite(d[k])?Math.max(0,Math.min(m,Math.floor(d[k]))):0;
   return S.foot={r:n('r',3),cups:n('cups',9999),serie:n('serie',9999),goals:n('goals',1e6),saves:n('saves',1e6)}; }
@@ -238,8 +238,10 @@ GAMES.foot={
     else if(this.mode){ const row=a=>{ let s=''; const n=Math.max(5,this.me.length,this.op.length); for(let i=Math.max(0,n-5);i<n;i++) s+=a[i]===undefined?'⚪':a[i]?'🟢':'🔴'; return s; }; h='<span>Toi</span><i>'+row(this.me)+'</i><b>'+this.sum(this.me)+' – '+this.sum(this.op)+'</b><i>'+row(this.op)+'</i><span>'+FT.TEAMS[this.lv].ic+'</span>'; }
     if(this._bh!==h){ this._bh=h; e.innerHTML=h; e.style.display=h?'':'none'; }
   },
+  /* en ligne : les copains encouragent à côté du but (chacun joue son match) */
+  netDraw(p,dt){ netDrawDefault(this,p,dt); const i=[...NET.players.values()].indexOf(p), r=p.A.root; r.position.set((i%2?1:-1)*(FT.GW+0.95+(i>>1)*1.1),Math.abs(Math.sin(this.t*7+i))*0.55*Math.min(1,Math.max(0,this.cheer||0)),-FT.GZ+0.5); r.rotation.set(0,(i%2?-1:1)*0.35,0); },
   netScore(){ return this.mode==='serie'?'⚽ '+this.pts+' pts':'⚽ '+this.sum(this.me)+' – '+this.sum(this.op); },
-  stop(){ this.fadeFn=null; this.dr=null; if(PA) PA.body.rotation.set(0,0,0); }
+  stop(){ if(this.mode==='serie'&&!this.over&&this.pts>0){ const F=footS(); F.serie=Math.max(F.serie,this.pts); saveSoon(); } this.fadeFn=null; this.dr=null; if(PA) PA.body.rotation.set(0,0,0); }
 };
 GAME_EXTRA.unshift({id:'foot',ic:'⚽',t:'Coupe des Tirs',d:'Tire au but, plonge comme un vrai gardien et gagne la coupe contre 4 équipes de créatures !',bg:'linear-gradient(140deg,#22c55e,#4f7bff)',
   best:()=>{ const F=footS(); return F.cups?'🏆 '+F.cups+' coupe'+(F.cups>1?'s':''):F.r?'🏆 '+FT.RN[F.r]:F.serie?'🔥 Record : '+F.serie+' pts':'Nouveau !'; }});

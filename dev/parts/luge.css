@@ -2,3 +2,4 @@
 body.touch #hud[data-g="luge"] #joy,body.touch #hud[data-g="luge"] #bJump,body.touch #hud[data-g="luge"] #bAct{display:none!important}
 .lgPow{position:absolute;top:64px;margin-top:var(--hd,0px);left:50%;transform:translateX(-50%);font-size:24px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(29,24,70,.5);pointer-events:none;white-space:nowrap}
 #lgPop{top:34%}
+#gx #lgTip{max-width:calc(100vw - 20px);box-sizing:border-box;font-size:clamp(12.5px,3.9vw,17px);padding-left:12px;padding-right:12px}

@@ -204,6 +204,7 @@ GAMES.tower={
   onAction(){ this.drop(); },
   onKey(code){ if(code==='Space') this.drop(); },
   hud(){ setText('twN',this.n); setText('twC','✨ ×'+this.combo); setText('twB','🎈 '+this.bal); setText('twR',Math.max(S.best.tower||0,this.n)); },
+  netHide(){ return true; },   /* en ligne : chacun chez soi, on compare les scores */
   netScore(){ return '🏢 '+this.n; },
   stop(){ this.cur=null; this.falls=[]; }
 };

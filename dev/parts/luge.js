@@ -173,8 +173,11 @@ GAMES.luge={
   onUp(){ this.dr=null; },
   onTap(){ this.jump(); }, onAction(){ this.jump(); }, onKey(c){ if(c==='Space'||c==='ArrowUp') this.jump(); },
   hud(){ setText('lgD',this.dist()+' m'); setText('lgH','❤️'.repeat(Math.max(0,this.hp))+'🤍'.repeat(3-Math.max(0,this.hp))); setText('lgG','🚩 '+this.gates); setText('lgPow',(this.mag>0?'🧲 '+Math.ceil(this.mag)+' ':'')+(this.boost>0?'🚀 ':'')+(this.shield?'🛡️':'')); },
+  /* en ligne : le copain descend sur sa luge ; caché quand il passe entre la caméra et moi */
+  netDraw(p,dt){ netDrawDefault(this,p,dt); const A=p.A; if(!A.lgS){ A.lgS=this.sl.children[0].clone(); A.lgS.position.y=0.22; A.root.add(A.lgS); } const d=p.z-P.z; if(d>0.7&&d<14) A.root.position.y-=90; },
   netScore(){ return '🛷 '+this.dist()+' m'; },
-  stop(){ this.ventStop(); if(PA){ PA.sit=false; PA.root.rotation.x=PA.root.rotation.z=0; } }
+  /* quitter en pleine descente garde aussi le record */
+  stop(){ if(!this.over&&this.t>0){ const F=lugeS(); F.best=Math.max(F.best,this.dist()); F.gates=Math.max(F.gates,this.gates); saveSoon(); } this.ventStop(); if(PA){ PA.sit=false; PA.root.rotation.x=PA.root.rotation.z=0; } }
 };
 GAME_EXTRA.unshift({id:'luge',ic:'🛷',t:'Luge des Cimes',d:'Dévale la montagne : portes, tremplins, bonhommes de neige… jusqu\'aux aurores boréales !',bg:'linear-gradient(140deg,#38bdf8,#6366f1)',
   best:()=>{ const F=lugeS(); return F.best?'🏆 Record : '+F.best+' m':'Nouveau !'; }});

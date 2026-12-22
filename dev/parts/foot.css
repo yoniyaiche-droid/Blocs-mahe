@@ -6,3 +6,5 @@ body.touch #hud[data-g="foot"] #joy,body.touch #hud[data-g="foot"] #bJump,body.t
 .ftFade{position:fixed;inset:0;background:#1d1846;opacity:0;pointer-events:none}.ftFade.on{animation:ftFade .5s ease-in-out}
 @keyframes ftFade{0%{opacity:0}38%,52%{opacity:1}100%{opacity:0}}
 @media (orientation:landscape) and (max-height:500px){.ftBoard{top:56px}}
+/* téléphone couché : le conseil se range en bas à droite, le ballon reste visible */
+@media (orientation:landscape) and (max-height:520px){#gx #ftTip,#gx #lgTip{left:auto;right:14px;bottom:12px;transform:none;animation:none}}

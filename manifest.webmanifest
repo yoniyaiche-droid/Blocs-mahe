@@ -1,7 +1,7 @@
 {
-  "name": "Blocs Mahé",
+  "name": "Blocs Mahé : 19 jeux 3D",
   "short_name": "Blocs Mahé",
-  "description": "Jeux de blocs : mondes infinis, villages, pyramides, véhicules et mini-jeux.",
+  "description": "19 mini-jeux 3D gratuits pour enfants, sans pub ni achat : Monde de Blocs, courses, foot, luge, musique, pizzeria… seul ou avec des copains.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
@@ -25,6 +25,99 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "categories": [
+    "games",
+    "kids",
+    "entertainment"
+  ],
+  "shortcuts": [
+    {
+      "name": "Monde de Blocs",
+      "short_name": "Monde de Blocs",
+      "url": "./?jeu=mc",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Coupe des Tirs",
+      "short_name": "Coupe des Tirs",
+      "url": "./?jeu=foot",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Luge des Cimes",
+      "short_name": "Luge des Cimes",
+      "url": "./?jeu=luge",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pizzeria des Monstres",
+      "short_name": "Pizzeria des Monstres",
+      "url": "./?jeu=pizza",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/ecran-1.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "19 jeux à choisir"
+    },
+    {
+      "src": "img/ecran-2.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "La Coupe des Tirs"
+    },
+    {
+      "src": "img/ecran-3.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "La Luge des Cimes"
+    },
+    {
+      "src": "img/ecran-4.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "La Pizzeria des Monstres"
+    },
+    {
+      "src": "img/large.webp",
+      "sizes": "1200x630",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Blocs Mahé"
     }
   ]
 }

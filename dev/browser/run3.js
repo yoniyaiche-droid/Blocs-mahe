@@ -62,6 +62,14 @@ const FAKE=`
   await J.bringToFront(); await ev(J,()=>__shot('m0_salon_invite'));
   await ev(J,()=>{ const c=[...document.querySelectorAll('#pane-play .card')]; c[2].click(); }); await wait(800);
   ok(await ev(J,()=>__t.getMode())==='menu','toucher un jeu chez l\'invité ne le lance pas tout seul');
+  // JEUX=foot,luge,zik,pizza,tower : seulement ces jeux, à deux, avec captures nt_<jeu>_h/j.png
+  if(process.env.JEUX){ for(const g of process.env.JEUX.split(',')){
+      await ev(H,g=>{ __t.getS().tuto[g]=1; __t.netClosePanel(); __t.startGame(g); },g); await wait(2200);
+      for(const p of [H,J]) if(await ev(p,()=>!!document.querySelector('#choice.on .ch-it'))) await pick(p,g==='zik'?2:0);
+      await wait(4200); const r=await Promise.all([H,J].map(p=>ev(p,()=>{ const G=__t.getG(); return {g:G&&G.id,n:__t.netPeers().length,b:document.getElementById('netBoard').textContent,t:G&&G.time}; })));
+      ok(r[1].g===g&&r[0].g===g&&r[0].n===1&&r[1].n===1,g+' : les deux joueurs jouent en même temps'); ok(/Léo/.test(r[0].b)&&/Mahé/.test(r[1].b),g+' : scores des deux : « '+r[0].b+' »');
+      await H.bringToFront(); await wait(400); await ev(H,g=>__shot('nt_'+g),g); }
+    await ev(H,()=>{ __t.exitGame(); __t.netLeave(); }); await wait(1500); console.log(fails?'\nÉCHECS : '+fails:'\nTOUT EST OK'); await b.close(); process.exit(fails?1:0); }
   // 2. Île au Trésor : monde au hasard mais identique
   await ev(H,()=>{ __t.netClosePanel(); __t.startGame('island'); }); await wait(2500);
   const isl=await Promise.all([H,J].map(p=>ev(p,()=>{ const G=__t.getG(); return {g:G&&G.id,h:G&&G.H?Array.from(G.H).join(''):'',r:G&&G.netR}; })));

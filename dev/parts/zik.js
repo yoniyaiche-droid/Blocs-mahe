@@ -130,6 +130,8 @@ GAMES.zik={
   camUpd(dt){ if(PA){ const s=1.5; PA.root.scale.setScalar(s); const a=PA.arms; if(a&&a[0]&&a[1]){ a[0].rotation.x=-2.3-Math.sin(this.t*6.4)*0.55; a[1].rotation.x=-2.3+Math.sin(this.t*6.4)*0.55; } }
     const land=innerWidth>innerHeight, pn=this.ph==='piano'||this.ph==='menu'||this.ph==='fin'; camera.position.set(0,pn?(land?4.2:5.2):6.1,pn?(land?-4.5:2):7.9); camera.lookAt(0,pn?(land?2.4:1.2):land?0.9:0.4,pn?-16:-4.6); },
   hud(){ setText('zkP',this.pts); setText('zkC','🔥 '+this.combo+' · ×'+this.mul()); },
+  /* en ligne : les copains jouent dans le même groupe, à côté de moi */
+  netDraw(p,dt){ netDrawDefault(this,p,dt); const i=[...NET.players.values()].indexOf(p), r=p.A.root; r.position.set((i%2?1:-1)*(1.9+(i>>1)*0.9),P.y+Math.abs(Math.sin(this.t*3.2+i))*0.12,P.z-0.8-(i>>1)); r.rotation.y=P.yaw; r.scale.setScalar(1.3); },
   netScore(){ return this.ph==='piano'?'🎹 Piano':'⭐ '+this.pts; },
   stop(){ $('hud').classList.remove('zkPl'); if(PA) PA.root.scale.setScalar(1); const g=this.g; this.g=null; this.pb=this.rec=null; if(g&&AC){ try{ g.gain.setTargetAtTime(0,AC.currentTime,0.08); setTimeout(()=>{ try{ g.disconnect(); }catch(e){} },700); }catch(e){} } }
 };

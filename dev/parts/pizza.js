@@ -143,6 +143,7 @@ GAMES.pizza={
   onBtn(k,on){ if(!on||PAUSE) return; if(k.startsWith('t-')){ this.tool=k.slice(2); sfx('click'); this.ui(); } else if(k==='undo'&&this.ph==='prep'){ const i=this.its.pop(); if(i){ this.tp.remove(i.g); sfx('click'); } else { this.clearPz(); sfx('click'); } this.ui(); } else if(k==='oven') this.bake(); else if(k==='out') this.out(); },
   onKey(c){ if(c==='Space'||c==='Enter'){ if(this.ph==='prep') this.bake(); else this.out(); } },
   hud(){ setText('pzD',this.D===99?'🎨':S.piz.day); setText('pzN',this.free?'🎨 Atelier':'👥 '+Math.min(this.i+1||1,this.n||1)+'/'+(this.n||1)); },
+  netHide(){ return true; },   /* en ligne : chacun chez soi, on compare les scores */
   netScore(){ return '🍕 '+this.done.length+' servis'; },
   stop(){ this.dr=false; }
 };

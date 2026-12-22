@@ -745,10 +745,13 @@ body.touch #hud[data-g="foot"] #joy,body.touch #hud[data-g="foot"] #bJump,body.t
 .ftFade{position:fixed;inset:0;background:#1d1846;opacity:0;pointer-events:none}.ftFade.on{animation:ftFade .5s ease-in-out}
 @keyframes ftFade{0%{opacity:0}38%,52%{opacity:1}100%{opacity:0}}
 @media (orientation:landscape) and (max-height:500px){.ftBoard{top:56px}}
+/* téléphone couché : le conseil se range en bas à droite, le ballon reste visible */
+@media (orientation:landscape) and (max-height:520px){#gx #ftTip,#gx #lgTip{left:auto;right:14px;bottom:12px;transform:none;animation:none}}
 /* 47. Luge des Cimes */
 body.touch #hud[data-g="luge"] #joy,body.touch #hud[data-g="luge"] #bJump,body.touch #hud[data-g="luge"] #bAct{display:none!important}
 .lgPow{position:absolute;top:64px;margin-top:var(--hd,0px);left:50%;transform:translateX(-50%);font-size:24px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(29,24,70,.5);pointer-events:none;white-space:nowrap}
 #lgPop{top:34%}
+#gx #lgTip{max-width:calc(100vw - 20px);box-sizing:border-box;font-size:clamp(12.5px,3.9vw,17px);padding-left:12px;padding-right:12px}
 /* 48. Étoiles en Musique */
 body.touch #hud[data-g="zik"] #joy,body.touch #hud[data-g="zik"] #bJump,body.touch #hud[data-g="zik"] #bAct{display:none!important}
 .zkPad{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:33%;display:flex;pointer-events:none}
@@ -781,6 +784,33 @@ body.touch #hud[data-g="pizza"] #joy,body.touch #hud[data-g="pizza"] #bJump,body
 #gx .pzF button{width:100%;height:64px;font-size:22px;background:linear-gradient(180deg,#3ad17a,#1f9d55);color:#fff}
 #pzPop{top:36%}
 @media (orientation:landscape) and (max-height:500px){.pzO{top:6px;left:auto;right:8px;transform:none;margin-top:52px}.pzB{right:auto;width:44%;left:max(8px,env(safe-area-inset-left))}.pzT span{display:none}.pzT img{width:32px;height:32px}.pzT{grid-template-columns:repeat(auto-fit,minmax(50px,1fr))}#gx .pzA button{height:42px;font-size:16px}#gx .pzF button{height:48px}.pzF{bottom:12px}}
+/* 50. Nouvel accueil */
+.gc{position:relative;display:flex}.gc .card{width:100%;min-height:158px;padding:0;justify-content:flex-end}.gc .card.pic::after{display:none}
+.card .th{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.gc .card .ic{position:absolute;left:12px;top:12px}.gc .card.pic .ic{font-size:20px;left:8px;top:8px;width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.94);display:grid;place-items:center;filter:none}
+.gc .ct{position:relative;padding:34px 11px 9px;background:linear-gradient(180deg,rgba(29,24,70,0),rgba(29,24,70,.62) 45%,rgba(29,24,70,.86))}.gc .card:not(.pic) .ct{background:none}
+.gc .ct h3{margin:0;font-size:17px;text-shadow:0 2px 0 rgba(0,0,0,.28)}.gc .ct .best{display:block;margin:0;padding:3px 0 0;font-size:12px;line-height:1.2;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc.big{margin-bottom:12px}.gc.big .card{min-height:0;aspect-ratio:16/9;max-height:270px}.gc.big .ct{padding:50px 14px 12px}.gc.big h3{font-size:25px}.gc.big p{margin:1px 0 0;font-size:14px;font-weight:700}.gc.big .play{top:auto;right:12px;bottom:13px;font-size:17px;padding:5px 16px}.gc.big .ct p,.gc.big .ct .best{max-width:calc(100% - 118px)}
+.favb{position:absolute;right:7px;top:7px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.9);font-size:17px;display:grid;place-items:center;padding:0;border:0}.favb:active{transform:scale(.85)}
+.nw{position:absolute;left:48px;top:13px;background:#ff2e63;color:#fff;font-weight:900;font-size:11px;letter-spacing:.3px;border-radius:999px;padding:2px 9px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.qk{display:flex;gap:8px;margin:0 0 12px}.qt{position:relative;flex:1;min-width:0;border:0;border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--line);padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;font-family:inherit;color:var(--ink)}.qt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.qt .qi{font-size:25px;line-height:1.1}.qt b{font-size:12.5px;font-weight:800;white-space:nowrap}.qt em{position:absolute;right:3px;top:3px;font-style:normal;font-weight:800;font-size:10.5px;background:#7b4ff0;color:#fff;border-radius:99px;padding:0 6px;line-height:1.5}
+.daily.hid{display:none}
+.resume{display:flex;align-items:center;gap:11px;width:100%;border:0;border-radius:18px;padding:6px 14px 6px 6px;color:#fff;text-align:left;font-family:inherit;box-shadow:0 4px 0 rgba(29,24,70,.2);margin-bottom:12px;min-height:58px}.resume img{width:66px;height:48px;object-fit:cover;border-radius:13px}.resume span{flex:1;min-width:0}.resume small{display:block;font-weight:700;font-size:12px;opacity:.95;line-height:1.1}.resume b{font-size:17px;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.2)}.resume i{font-style:normal;background:#fff;color:var(--ink);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:15px}
+.chips{display:flex;gap:7px;overflow-x:auto;margin:0 -14px 12px;padding:0 14px 4px;scrollbar-width:none;touch-action:pan-x pan-y}.chips::-webkit-scrollbar{display:none}.chip{flex:0 0 auto;border:0;border-radius:999px;background:#fff;box-shadow:0 3px 0 var(--line);padding:8px 14px;font-family:inherit;font-weight:800;font-size:14.5px;color:var(--ink)}.chip.on{background:var(--ink);color:#fff}
+.morerow{flex-wrap:wrap}
+@media (max-width:340px){.qt b{font-size:11px}.gc .card{min-height:170px}}
+/* 51. Trophées, espace parents, voix */
+.modal.on#famBox{display:flex;z-index:70}
+.box.fam{width:min(460px,100%);padding:0;text-align:left;max-height:100%;display:flex;flex-direction:column;overflow:hidden!important}.famh{display:flex;align-items:center;gap:8px;padding:13px 14px 9px 18px}.famh b{flex:1;font-size:21px;font-weight:800;line-height:1.1}.famh span{font-weight:800;font-size:14px;color:var(--muted)}.famc{overflow-y:auto;padding:2px 16px 18px;touch-action:pan-y;-webkit-overflow-scrolling:touch}.famc h4{margin:16px 0 7px;font-size:16px}
+.trg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tr{border-radius:18px;background:#f3f1fa;padding:10px 10px 9px;text-align:center;display:flex;flex-direction:column;align-items:center}.tr span{font-size:32px;line-height:1.15;filter:grayscale(1);opacity:.45}.tr b{font-size:15px;line-height:1.15}.tr p{margin:2px 0 6px;font-size:12px;line-height:1.2;font-weight:600;color:var(--muted)}.tr u,.parw i{display:block}.tr u{width:100%;height:8px;border-radius:9px;background:#e0dcf0;overflow:hidden;margin-top:auto}.tr u i{display:block;height:100%;background:#7b4ff0;border-radius:9px}.tr small{font-weight:800;font-size:11.5px;color:var(--muted);margin-top:3px}
+.tr.on{background:linear-gradient(160deg,#fff3c4,#ffd76a);box-shadow:0 4px 0 #e8b32e}.tr.on span{filter:none;opacity:1}.tr.on p{color:#6b4c00}.tr em{margin-top:auto;font-style:normal;font-weight:800;font-size:13px;color:#8a5b00}
+.parq{font-size:23px;font-weight:800;text-align:center;margin:8px 0 14px;line-height:1.2}.parn{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.parn button{height:58px;border:0;border-radius:16px;background:#ece7ff;color:var(--ink);font:800 23px/1 inherit;font-family:inherit;box-shadow:0 4px 0 #cfc5f5}
+.parT{font-size:17px;font-weight:800;margin:2px 0 8px;line-height:1.3}.parS{font-size:13px;font-weight:600;color:var(--muted);margin:6px 0 0;line-height:1.3}.parw{display:flex;gap:8px;align-items:flex-end;height:104px;border-bottom:2px solid var(--line)}.parw div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.parw small{font-size:11px;font-weight:800;color:var(--muted);line-height:1.2}.parw i{width:70%;max-width:32px;border-radius:7px 7px 0 0;background:#b9a7f7}.parw i.on{background:#7b4ff0}.parw b{font-size:12px;line-height:1.5}
+.parc{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.parc button{height:44px;border:0;border-radius:13px;background:#f0edfa;font-family:inherit;font-weight:800;font-size:14.5px;color:var(--ink)}.parc button.on{background:#7b4ff0;color:#fff}
+.parr{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:16px;background:#f7f5ff;padding:10px 12px;margin-bottom:8px;text-align:left;font-family:inherit;color:var(--ink)}.parr span{flex:1}.parr b{display:block;font-size:15px;line-height:1.2}.parr small{font-size:12px;font-weight:600;color:var(--muted);line-height:1.2;display:block}.parr i{flex:0 0 auto;width:50px;height:30px;border-radius:99px;background:#cfcbe0;position:relative;transition:background .15s}.parr i:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}.parr.on i{background:#22b573}.parr.on i:after{left:23px}
+.parbtn{flex:1 0 100%;height:46px;border:0;border-radius:16px;background:#ece9f7;color:var(--ink);font-family:inherit;font-weight:800;font-size:15px}
+.tuSay{border:0;width:42px;height:42px;border-radius:50%;background:#fff;font-size:20px;box-shadow:0 3px 0 rgba(29,24,70,.25);pointer-events:auto;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -13130,6 +13160,7 @@ GAMES.tower={
   onAction(){ this.drop(); },
   onKey(code){ if(code==='Space') this.drop(); },
   hud(){ setText('twN',this.n); setText('twC','✨ ×'+this.combo); setText('twB','🎈 '+this.bal); setText('twR',Math.max(S.best.tower||0,this.n)); },
+  netHide(){ return true; },   /* en ligne : chacun chez soi, on compare les scores */
   netScore(){ return '🏢 '+this.n; },
   stop(){ this.cur=null; this.falls=[]; }
 };
@@ -13181,7 +13212,7 @@ const FT={GZ:11, GW:3.5, GH:2.55,
     {n:'Les Rocailles',ic:'🪨',o:{c:'#8f9ab5',c2:'#d9e0ee',ex:'pics',eyes:1,w:1.22,gl:'#ff4f8b'}},
     {n:'Les Comètes',  ic:'🟣',o:{c:'#9b5de5',c2:'#ecd9ff',ex:'cornes',eyes:3,h:1.35,gl:'#2ee6c5'}}],
   /* par tour : chance de lire le tir, réaction, vitesse du gardien ; durée du tir adverse, moment où l'anneau apparaît */
-  LV:[{rd:0.22,re:0.34,v:4.4,T:1.5,sh:0},{rd:0.38,re:0.28,v:5.2,T:1.3,sh:0.08},{rd:0.5,re:0.24,v:6,T:1.15,sh:0.18},{rd:0.62,re:0.2,v:6.8,T:1.02,sh:0.28}]};
+  LV:[{rd:0.22,re:0.34,v:4.4,T:1.5,sh:0},{rd:0.38,re:0.28,v:5.2,T:1.3,sh:0.08},{rd:0.46,re:0.25,v:5.8,T:1.15,sh:0.18},{rd:0.53,re:0.23,v:6.2,T:1.02,sh:0.28}]};
 let FT_AUTO=null;   /* « Match suivant » relance sans repasser par le menu */
 function footS(){ const d=S.foot&&typeof S.foot==='object'?S.foot:{}, n=(k,m)=>Number.isFinite(d[k])?Math.max(0,Math.min(m,Math.floor(d[k]))):0;
   return S.foot={r:n('r',3),cups:n('cups',9999),serie:n('serie',9999),goals:n('goals',1e6),saves:n('saves',1e6)}; }
@@ -13381,8 +13412,10 @@ GAMES.foot={
     else if(this.mode){ const row=a=>{ let s=''; const n=Math.max(5,this.me.length,this.op.length); for(let i=Math.max(0,n-5);i<n;i++) s+=a[i]===undefined?'⚪':a[i]?'🟢':'🔴'; return s; }; h='<span>Toi</span><i>'+row(this.me)+'</i><b>'+this.sum(this.me)+' – '+this.sum(this.op)+'</b><i>'+row(this.op)+'</i><span>'+FT.TEAMS[this.lv].ic+'</span>'; }
     if(this._bh!==h){ this._bh=h; e.innerHTML=h; e.style.display=h?'':'none'; }
   },
+  /* en ligne : les copains encouragent à côté du but (chacun joue son match) */
+  netDraw(p,dt){ netDrawDefault(this,p,dt); const i=[...NET.players.values()].indexOf(p), r=p.A.root; r.position.set((i%2?1:-1)*(FT.GW+0.95+(i>>1)*1.1),Math.abs(Math.sin(this.t*7+i))*0.55*Math.min(1,Math.max(0,this.cheer||0)),-FT.GZ+0.5); r.rotation.set(0,(i%2?-1:1)*0.35,0); },
   netScore(){ return this.mode==='serie'?'⚽ '+this.pts+' pts':'⚽ '+this.sum(this.me)+' – '+this.sum(this.op); },
-  stop(){ this.fadeFn=null; this.dr=null; if(PA) PA.body.rotation.set(0,0,0); }
+  stop(){ if(this.mode==='serie'&&!this.over&&this.pts>0){ const F=footS(); F.serie=Math.max(F.serie,this.pts); saveSoon(); } this.fadeFn=null; this.dr=null; if(PA) PA.body.rotation.set(0,0,0); }
 };
 GAME_EXTRA.unshift({id:'foot',ic:'⚽',t:'Coupe des Tirs',d:'Tire au but, plonge comme un vrai gardien et gagne la coupe contre 4 équipes de créatures !',bg:'linear-gradient(140deg,#22c55e,#4f7bff)',
   best:()=>{ const F=footS(); return F.cups?'🏆 '+F.cups+' coupe'+(F.cups>1?'s':''):F.r?'🏆 '+FT.RN[F.r]:F.serie?'🔥 Record : '+F.serie+' pts':'Nouveau !'; }});
@@ -13567,8 +13600,11 @@ GAMES.luge={
   onUp(){ this.dr=null; },
   onTap(){ this.jump(); }, onAction(){ this.jump(); }, onKey(c){ if(c==='Space'||c==='ArrowUp') this.jump(); },
   hud(){ setText('lgD',this.dist()+' m'); setText('lgH','❤️'.repeat(Math.max(0,this.hp))+'🤍'.repeat(3-Math.max(0,this.hp))); setText('lgG','🚩 '+this.gates); setText('lgPow',(this.mag>0?'🧲 '+Math.ceil(this.mag)+' ':'')+(this.boost>0?'🚀 ':'')+(this.shield?'🛡️':'')); },
+  /* en ligne : le copain descend sur sa luge ; caché quand il passe entre la caméra et moi */
+  netDraw(p,dt){ netDrawDefault(this,p,dt); const A=p.A; if(!A.lgS){ A.lgS=this.sl.children[0].clone(); A.lgS.position.y=0.22; A.root.add(A.lgS); } const d=p.z-P.z; if(d>0.7&&d<14) A.root.position.y-=90; },
   netScore(){ return '🛷 '+this.dist()+' m'; },
-  stop(){ this.ventStop(); if(PA){ PA.sit=false; PA.root.rotation.x=PA.root.rotation.z=0; } }
+  /* quitter en pleine descente garde aussi le record */
+  stop(){ if(!this.over&&this.t>0){ const F=lugeS(); F.best=Math.max(F.best,this.dist()); F.gates=Math.max(F.gates,this.gates); saveSoon(); } this.ventStop(); if(PA){ PA.sit=false; PA.root.rotation.x=PA.root.rotation.z=0; } }
 };
 GAME_EXTRA.unshift({id:'luge',ic:'🛷',t:'Luge des Cimes',d:'Dévale la montagne : portes, tremplins, bonhommes de neige… jusqu\'aux aurores boréales !',bg:'linear-gradient(140deg,#38bdf8,#6366f1)',
   best:()=>{ const F=lugeS(); return F.best?'🏆 Record : '+F.best+' m':'Nouveau !'; }});
@@ -13708,6 +13744,8 @@ GAMES.zik={
   camUpd(dt){ if(PA){ const s=1.5; PA.root.scale.setScalar(s); const a=PA.arms; if(a&&a[0]&&a[1]){ a[0].rotation.x=-2.3-Math.sin(this.t*6.4)*0.55; a[1].rotation.x=-2.3+Math.sin(this.t*6.4)*0.55; } }
     const land=innerWidth>innerHeight, pn=this.ph==='piano'||this.ph==='menu'||this.ph==='fin'; camera.position.set(0,pn?(land?4.2:5.2):6.1,pn?(land?-4.5:2):7.9); camera.lookAt(0,pn?(land?2.4:1.2):land?0.9:0.4,pn?-16:-4.6); },
   hud(){ setText('zkP',this.pts); setText('zkC','🔥 '+this.combo+' · ×'+this.mul()); },
+  /* en ligne : les copains jouent dans le même groupe, à côté de moi */
+  netDraw(p,dt){ netDrawDefault(this,p,dt); const i=[...NET.players.values()].indexOf(p), r=p.A.root; r.position.set((i%2?1:-1)*(1.9+(i>>1)*0.9),P.y+Math.abs(Math.sin(this.t*3.2+i))*0.12,P.z-0.8-(i>>1)); r.rotation.y=P.yaw; r.scale.setScalar(1.3); },
   netScore(){ return this.ph==='piano'?'🎹 Piano':'⭐ '+this.pts; },
   stop(){ $('hud').classList.remove('zkPl'); if(PA) PA.root.scale.setScalar(1); const g=this.g; this.g=null; this.pb=this.rec=null; if(g&&AC){ try{ g.gain.setTargetAtTime(0,AC.currentTime,0.08); setTimeout(()=>{ try{ g.disconnect(); }catch(e){} },700); }catch(e){} } }
 };
@@ -13862,6 +13900,7 @@ GAMES.pizza={
   onBtn(k,on){ if(!on||PAUSE) return; if(k.startsWith('t-')){ this.tool=k.slice(2); sfx('click'); this.ui(); } else if(k==='undo'&&this.ph==='prep'){ const i=this.its.pop(); if(i){ this.tp.remove(i.g); sfx('click'); } else { this.clearPz(); sfx('click'); } this.ui(); } else if(k==='oven') this.bake(); else if(k==='out') this.out(); },
   onKey(c){ if(c==='Space'||c==='Enter'){ if(this.ph==='prep') this.bake(); else this.out(); } },
   hud(){ setText('pzD',this.D===99?'🎨':S.piz.day); setText('pzN',this.free?'🎨 Atelier':'👥 '+Math.min(this.i+1||1,this.n||1)+'/'+(this.n||1)); },
+  netHide(){ return true; },   /* en ligne : chacun chez soi, on compare les scores */
   netScore(){ return '🍕 '+this.done.length+' servis'; },
   stop(){ this.dr=false; }
 };
@@ -13871,6 +13910,150 @@ GAME_EXTRA.unshift({id:'pizza',ic:'🍕',t:'Pizzeria des Monstres',d:'Prépare l
 TUTO.pizza=[{g:'none',t:'🍕 Pizzeria des Monstres : prépare ce que demande chaque client !'},{g:'swipe',at:{x:0.5,y:0.55},t:'Frotte la pizza avec ton doigt pour étaler la sauce, puis le fromage.'},
   {g:'tap',at:{x:0.5,y:0.55},t:'Choisis une garniture en bas, puis touche la pizza pour la poser. Compte bien !'},{g:'none',t:'🔥 Au four : sors la pizza quand la flèche est dans la zone dorée. Bon appétit !'}];
 SONGS.pizza={bpm:116,root:65,scale:[0,2,4,5,7,9,11],lead:'triangle',bass:'triangle',prog:[0,4,0,3],mel:[4,null,4,5,4,null,2,null, 3,null,3,4,3,null,1,null, 2,null,4,null,7,null,5,4, 3,null,2,1,0,null,null,null],drum:'k.h.s.h.k.h.s.h.',vol:0.65,pluck:true};
+
+/* =========================================================
+   50. Nouvel accueil : le Monde de Blocs en grand, tuiles rapides
+       (copains, défis, trophées, surprise, partager), « Reprendre »,
+       catégories, favoris et vraies images des jeux (img/<id>.webp,
+       prises par dev/browser/images.js ; sans image : dégradé + emoji).
+       renderPlay() de la section « Interface de l'accueil » appelle
+       homeDraw(). openGame(id) lance un jeu depuis l'accueil.
+   ========================================================= */
+const HCAT=[['all','🎮','Tous'],['fav','❤️','Favoris'],['new','✨','Nouveaux'],['act','⚡','Action'],['adr','🎯','Adresse'],['ave','🗺️','Aventure'],['cre','🎨','Création']];
+const HTAG={mc:'cre ave',royale:'act',brainrot:'act',eggs:'ave',obby:'adr',arena:'act',island:'ave',build:'cre',pirates:'ave',race:'act',plat:'adr ave',jungle:'act adr',temple:'ave',beast:'ave',tower:'adr',foot:'adr act',luge:'act adr',zik:'cre adr',pizza:'cre'};
+const HNEW=['pizza','zik','luge','foot'];
+const HM={cat:'all',daily:false,bad:{}};
+function homeS(){ const d=S.home&&typeof S.home==='object'?S.home:{}, ok=k=>typeof k==='string'&&!!GAMES[k], n={}; if(d.n&&typeof d.n==='object') for(const k in d.n) if(ok(k)&&Number.isFinite(d.n[k])&&d.n[k]>0) n[k]=Math.min(1e6,Math.floor(d.n[k]));
+  return HM.s=S.home={fav:Array.isArray(d.fav)?[...new Set(d.fav.filter(ok))].slice(0,40):[],last:ok(d.last)?d.last:'',n}; }
+const homeD=()=>HM.s&&S.home===HM.s?HM.s:homeS();
+{ const sg=startGame; startGame=function(id){ const r=sg.apply(this,arguments); try{ if(G&&G.id===id||mode==='game'){ const H=homeD(); H.last=id; H.n[id]=(H.n[id]||0)+1; saveSoon(); } }catch(e){} return r; }; }
+function openGame(id){ sfx('click'); if(NET.role==='guest'){ netSuggest(id); return; } startGame(id); }
+/* image d'un jeu ; en cas d'absence (fichier seul, hors ligne) l'emoji sur le dégradé reste */
+function homeImg(b,g){ if(HM.bad[g.id]) return; const im=el('img','th'); im.alt=''; im.decoding='async'; im.loading='lazy'; im.draggable=false; im.addEventListener('error',()=>{ HM.bad[g.id]=1; b.classList.remove('pic'); if(im.remove) im.remove(); }); im.src='img/'+g.id+'.webp'; b.classList.add('pic'); b.appendChild(im); }
+function gameCard(g,big){
+  const H=homeD(), w=el('div','gc'+(big?' big':'')), b=el('button','card'+(big?' hero':'')); b.style.background=g.bg; b.setAttribute('aria-label',g.t+' : '+g.d); homeImg(b,g);
+  const ic=el('span','ic'); ic.textContent=g.ic; b.appendChild(ic); const tx=el('div','ct'), h=el('h3'); h.textContent=g.t; tx.appendChild(h); if(big){ const p=el('p'); p.textContent='Mine, construis et explore !'; tx.appendChild(p); } const bs=el('span','best'); const bt=g.best(); bs.textContent=bt==='Nouveau !'?'👉 À découvrir':bt; tx.appendChild(bs); b.appendChild(tx);
+  if(big){ const pl=el('span','play'); pl.textContent='▶ Jouer'; b.appendChild(pl); } else if(HNEW.includes(g.id)&&!H.n[g.id]){ const nw=el('span','nw'); nw.textContent='NOUVEAU'; b.appendChild(nw); }
+  b.addEventListener('click',()=>openGame(g.id)); w.appendChild(b);
+  const f=el('button','favb'+(H.fav.includes(g.id)?' on':'')); f.textContent=H.fav.includes(g.id)?'❤️':'🤍'; f.setAttribute('aria-label','Favori : '+g.t); f.addEventListener('click',()=>{ const i=H.fav.indexOf(g.id); if(i>=0) H.fav.splice(i,1); else H.fav.push(g.id); sfx(i>=0?'click':'coin'); saveSoon(); if(HM.cat==='fav') rerender('pane-play',renderPlay); else { f.textContent=i>=0?'🤍':'❤️'; f.classList.toggle('on',i<0); } }); w.appendChild(f);
+  return w;
+}
+const homeQ=(p,s)=>p.querySelector?p.querySelector(s):null;   /* les tests Node n'ont pas de vraie page */
+function homeSurprise(){ const H=homeD(), L=GAME_LIST.filter(g=>g.id!==H.last), nv=L.filter(g=>!H.n[g.id]), P_=nv.length&&Math.random()<0.6?nv:L, g=P_[Math.floor(Math.random()*P_.length)]; if(!g) return; toast('🎲 '+g.ic+' '+g.t+' !'); openGame(g.id); }
+function homeDraw(p){
+  const H=homeD(), hi=el('div','hi'); hi.appendChild(document.createTextNode('Salut ')); const nm=el('span'); nm.textContent=S.name; hi.appendChild(nm); hi.appendChild(document.createTextNode(' ! À quoi on joue ?')); p.appendChild(hi);
+  if(HM.cat==='fav'&&!H.fav.length) HM.cat='all';
+  const live=NET.role==='host'||NET.role==='guest'; if(live) netCard(p);   /* en ligne : la grande carte avec le code */
+  const mc=GAME_LIST[0], all=HM.cat==='all'; if(all) p.appendChild(gameCard(mc,true));
+  /* tuiles rapides */
+  const q=el('div','qk'), tile=(ic,t,bdg,fn,id)=>{ const b=el('button','qt'), i=el('span','qi'), s=el('b'); i.textContent=ic; s.textContent=t; b.appendChild(i); b.appendChild(s); if(bdg){ const e=el('em'); e.textContent=bdg; b.appendChild(e); } if(id) b.id=id; b.addEventListener('click',fn); q.appendChild(b); return b; };
+  const D=dailyEnsure(), nd=D.list.filter((c,i)=>D.done[i]).length, netOk=!(S.par&&S.par.net===false);
+  if(!live&&netOk){ const b=tile('👥','Copains','',()=>{ sfx('click'); netOpenPanel(); }); b.classList.add('netcard2'); b.setAttribute('aria-label','Jouer avec des copains'); }
+  tile('🎯','Défis',nd+'/'+D.list.length,()=>{ sfx('click'); HM.daily=!HM.daily; const c=homeQ(p,'.daily'); if(c) c.classList.toggle('hid',!HM.daily); }).setAttribute('aria-label','Défis du jour');
+  tile('🏆','Trophées',typeof troCount==='function'?troCount()+'/'+TROS.length:'',()=>{ sfx('click'); troPanel(); });
+  tile('🎲','Surprise','',homeSurprise).setAttribute('aria-label','Jeu surprise'); const sh=tile('📤','Partager','',shareApp,'bShare'); sh.setAttribute('aria-label','Partager Blocs Mahé'); p.appendChild(q);
+  dailyCard(p); { const c=homeQ(p,'.daily'); if(c) c.classList.toggle('hid',!HM.daily); }
+  const lg=H.last&&H.last!=='mc'?GAME_LIST.find(g=>g.id===H.last):null;
+  if(lg&&all){ const b=el('button','resume'); b.style.background=lg.bg; if(!HM.bad[lg.id]){ const im=el('img'); im.alt=''; im.src='img/'+lg.id+'.webp'; im.addEventListener('error',()=>{ if(im.remove) im.remove(); }); b.appendChild(im); } const t=el('span'), a=el('small'), n=el('b'), go=el('i'); a.textContent='Reprendre'; n.textContent=lg.ic+' '+lg.t; go.textContent='▶'; t.appendChild(a); t.appendChild(n); b.appendChild(t); b.appendChild(go); b.addEventListener('click',()=>openGame(lg.id)); p.appendChild(b); }
+  /* catégories */
+  const c=el('div','chips'); for(const [k,ic,t] of HCAT){ if(k==='fav'&&!H.fav.length) continue; const b=el('button','chip'+(HM.cat===k?' on':'')); b.textContent=ic+' '+t; b.addEventListener('click',()=>{ sfx('click'); HM.cat=k; HM.cx=c.scrollLeft; rerender('pane-play',renderPlay); }); c.appendChild(b); } p.appendChild(c); if(HM.cx) c.scrollLeft=HM.cx;
+  const wrap=el('div','cards'); p.appendChild(wrap); const L=GAME_LIST.filter(g=>all?g!==mc:HM.cat==='fav'?H.fav.includes(g.id):HM.cat==='new'?HNEW.includes(g.id):(HTAG[g.id]||'').split(' ').includes(HM.cat)); for(const g of L) wrap.appendChild(gameCard(g));
+  moreCard(p);
+}
+/* lien direct ou raccourci d'installation : ?jeu=pizza ; attend que tout le code soit chargé */
+setTimeout(()=>{ try{ const id=new URLSearchParams(location.search||'').get('jeu'); if(id&&GAMES[id]&&mode==='menu'&&NET.role!=='guest'){ if(history.replaceState) history.replaceState(null,'',location.pathname+(location.hash||'')); startGame(id); } }catch(e){} },350);
+
+/* =========================================================
+   51. Trophées 🏆, espace parents 👨‍👩‍👧 et voix qui lit 🔊
+       TROS : trophées calculés à partir de la sauvegarde (v = où on en
+       est, n = but, c = pièces). S.tro.g = trophées déjà reçus.
+       S.par = {d:{jour:secondes}, g:{jeu:secondes}, lim:minutes par
+       jour (0 = libre), xd/xm : rallonge du jour, net:jeu en ligne,
+       lect:lecture automatique des tutoriels}. Les réglages restent sur
+       le téléphone, rien n'est envoyé.
+   ========================================================= */
+const _hn=()=>homeD().n, _sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const TROS=[
+  {id:'t1',ic:'👣',t:'Premiers pas',d:'Joue à un jeu',n:1,c:20,v:()=>_sum(_hn())},
+  {id:'t5',ic:'🧭',t:'Curieux',d:'Essaie 5 jeux différents',n:5,c:40,v:()=>Object.keys(_hn()).length},
+  {id:'t12',ic:'🗺️',t:'Explorateur',d:'Essaie 12 jeux différents',n:12,c:80,v:()=>Object.keys(_hn()).length},
+  {id:'tall',ic:'🌍',t:'Tour du monde',d:'Essaie tous les jeux',n:0,c:150,v:()=>Object.keys(_hn()).length},
+  {id:'j3',ic:'🔥',t:'Fidèle',d:'Reviens 3 jours de suite',n:3,c:50,v:()=>S.daily.streak||0},
+  {id:'j7',ic:'☄️',t:'Super fidèle',d:'Reviens 7 jours de suite',n:7,c:120,v:()=>S.daily.streak||0},
+  {id:'c5',ic:'🐷',t:'Tirelire',d:'Aie 500 pièces d\'un coup',n:500,c:30,v:()=>S.coins},
+  {id:'c30',ic:'💎',t:'Coffre-fort',d:'Aie 3000 pièces d\'un coup',n:3000,c:100,v:()=>S.coins},
+  {id:'ph',ic:'📸',t:'Photographe',d:'Prends une photo dans un jeu',n:1,c:30,v:()=>photoAll().length},
+  {id:'net',ic:'🤝',t:'Meilleurs copains',d:'Joue avec un copain',n:1,c:80,v:()=>troS().net},
+  {id:'av',ic:'🎩',t:'Grand style',d:'Aie 6 accessoires',n:6,c:50,v:()=>S.owned.hat.length+S.owned.face.length+S.owned.acc.length-5},
+  {id:'bu',ic:'🧱',t:'Architecte',d:'Pose 60 blocs au Bâtisseur',n:60,c:50,v:()=>S.build.length},
+  {id:'fo1',ic:'🏆',t:'Champion',d:'Gagne la Coupe des Tirs',n:1,c:100,v:()=>footS().cups},
+  {id:'fo2',ic:'⚽',t:'Buteur en or',d:'15 points aux Tirs en folie',n:15,c:70,v:()=>footS().serie},
+  {id:'lu1',ic:'🛷',t:'Roi de la glisse',d:'Descends 1000 m en luge',n:1000,c:60,v:()=>lugeS().best},
+  {id:'lu2',ic:'🌌',t:'Sous les aurores',d:'Descends 1700 m en luge',n:1700,c:120,v:()=>lugeS().best},
+  {id:'zi1',ic:'🎵',t:'Musicien',d:'Gagne 10 étoiles en musique',n:10,c:60,v:()=>zikStars()},
+  {id:'zi2',ic:'🎼',t:'Maestro',d:'5 étoiles en Normal ou Expert',n:1,c:120,v:()=>{ zikStars(); return Object.values(S.zik.st).some(a=>a[1]===5||a[2]===5)?1:0; }},
+  {id:'pi1',ic:'🍕',t:'Pizzaïolo',d:'Sers 10 pizzas',n:10,c:50,v:()=>pizS().served},
+  {id:'pi2',ic:'👨‍🍳',t:'Grand chef',d:'Réussis 15 pizzas parfaites',n:15,c:110,v:()=>pizS().perf},
+  {id:'to',ic:'🏢',t:'Gratte-ciel',d:'Empile 30 blocs dans la Tour',n:30,c:60,v:()=>S.best.tower||0},
+  {id:'ar',ic:'⚔️',t:'Gladiateur',d:'Atteins la vague 6 de l\'Arène',n:6,c:60,v:()=>S.best.arena||0},
+  {id:'ob',ic:'🌈',t:'Sauteur',d:'Finis un monde du Parcours',n:1,c:60,v:()=>S.ob.done.filter(Boolean).length},
+  {id:'ro',ic:'👑',t:'Dernier debout',d:'Gagne une Bataille Royale',n:1,c:120,v:()=>S.best.royaleWins||0},
+  {id:'ra',ic:'🏎️',t:'Pilote',d:'Gagne une course',n:1,c:70,v:()=>S.race.wins||0},
+  {id:'eg',ic:'🐣',t:'Éleveur',d:'Aie 4 animaux dans ta base',n:4,c:50,v:()=>(S.egg.slots||[]).filter(s=>s&&s.k==='pet').length},
+  {id:'pr',ic:'🏴‍☠️',t:'Grand pirate',d:'Trouve le trésor de l\'Océan',n:1,c:120,v:()=>S.pir.wins||0}];
+const TRO={ok:null,t:0};
+function troS(){ if(TRO.ok&&S.tro===TRO.ok) return TRO.ok; const d=S.tro&&typeof S.tro==='object'?S.tro:{}, g={}; if(d.g&&typeof d.g==='object') for(const t of TROS) if(d.g[t.id]) g[t.id]=1; return TRO.ok=S.tro={g,net:d.net?1:0}; }
+const troN=t=>t.n||GAME_LIST.length, troCount=()=>Object.keys(troS().g).length;
+function troCheck(){ const T=troS(), got=[]; for(const t of TROS){ if(T.g[t.id]) continue; let v=0; try{ v=t.v(); }catch(e){} if(v>=troN(t)){ T.g[t.id]=1; got.push(t); } } if(!got.length) return 0;
+  const c=got.reduce((a,t)=>a+t.c,0); S.coins+=c; updateCoinsUI(true); save(); sfx('win'); const m=got.length===1?'🏆 Trophée : '+got[0].ic+' '+got[0].t+' ! +'+c+' 🪙':'🏆 '+got.length+' trophées gagnés ! +'+c+' 🪙'; toast(m); if(mode==='game'&&G&&!G.over) banner(m); else if(mode==='menu') celebrateLobby(); return got.length; }
+function troPanel(){ const o=famBox('🏆 Mes trophées',troCount()+' sur '+TROS.length); const g=el('div','trg'); o.appendChild(g); const T=troS().g;
+  for(const t of TROS.slice().sort((a,b)=>(T[b.id]?1:0)-(T[a.id]?1:0))){ const on=!!T[t.id], n=troN(t); let v=0; try{ v=Math.min(n,t.v()); }catch(e){} const c=el('div','tr'+(on?' on':'')), i=el('span'), b=el('b'), d=el('p'); i.textContent=t.ic; b.textContent=t.t; d.textContent=t.d; c.appendChild(i); c.appendChild(b); c.appendChild(d); if(on){ const e=el('em'); e.textContent='✔ +'+t.c+' 🪙'; c.appendChild(e); } else { const u=el('u'), f=el('i'); f.style.width=Math.round(v/n*100)+'%'; u.appendChild(f); c.appendChild(u); const e=el('small'); e.textContent=Math.floor(v)+' / '+n; c.appendChild(e); } g.appendChild(c); } }
+/* fenêtre toute simple, réutilisée par les trophées et l'espace parents */
+function famBox(title,sub){ let m=$('famBox'); if(!m){ m=el('div','modal'); m.id='famBox'; document.body.appendChild(m); m.addEventListener('click',e=>{ if(e.target===m) famClose(); }); } m.innerHTML=''; m.classList.add('on'); const b=el('div','box fam'), h=el('div','famh'), t=el('b'), x=el('button','iconbtn'); t.textContent=title; x.textContent='✖️'; x.setAttribute('aria-label','Fermer'); x.addEventListener('click',()=>{ sfx('click'); famClose(); }); h.appendChild(t); if(sub){ const s=el('span'); s.textContent=sub; h.appendChild(s); } h.appendChild(x); b.appendChild(h); const c=el('div','famc'); b.appendChild(c); m.appendChild(b); return c; }
+function famClose(){ const m=$('famBox'); if(m){ m.classList.remove('on'); m.innerHTML=''; } if(FAM.back){ const f=FAM.back; FAM.back=null; f(); } }
+/* ---------- espace parents ---------- */
+const FAM={ok:null,t:0,wrong:0,till:0,warn:'',back:null,stop:false};
+function parS(){ if(FAM.ok&&S.par===FAM.ok) return FAM.ok; const d=S.par&&typeof S.par==='object'?S.par:{}, o={}, g={}, n=v=>Number.isFinite(v)&&v>0?Math.min(1e7,Math.round(v)):0; if(d.d&&typeof d.d==='object') Object.keys(d.d).filter(k=>/^\d{4}-\d{1,2}-\d{1,2}$/.test(k)).slice(-14).forEach(k=>{ if(n(d.d[k])) o[k]=n(d.d[k]); }); if(d.g&&typeof d.g==='object') for(const k in d.g) if(GAMES[k]&&n(d.g[k])) g[k]=n(d.g[k]);
+  return FAM.ok=S.par={d:o,g,lim:[15,20,30,45,60,90,120].includes(d.lim)?d.lim:0,xd:typeof d.xd==='string'?d.xd.slice(0,12):'',xm:n(d.xm),net:d.net!==false,lect:d.lect===true}; }
+const parLeft=()=>{ const P_=parS(), k=dayKey(); return P_.lim?P_.lim*60+(P_.xd===k?P_.xm*60:0)-(P_.d[k]||0):1e9; };
+/* question pour les grands : fn si c'est juste, fail si c'est faux ou fermé */
+function parGate(fn,fail){ const now=Date.now(); if(now<FAM.till){ toast('🔒 Trop d\'erreurs : attends '+Math.ceil((FAM.till-now)/1000)+' s'); sfx('nope'); return; } const a=6+Math.floor(Math.random()*4), b=6+Math.floor(Math.random()*4), r=a*b, L=new Set([r]); while(L.size<6) L.add(Math.max(12,r+Math.round((Math.random()-0.5)*24))); const V=[...L].sort((x,y)=>x-y);
+  const c=famBox('🔒 Réservé aux parents'); FAM.back=fail||null; const p=el('p','parq'); p.textContent='Combien font '+a+' × '+b+' ?'; c.appendChild(p); const g=el('div','parn'); c.appendChild(g); for(const v of V){ const q=el('button'); q.textContent=v; q.addEventListener('click',()=>{ if(v===r){ sfx('click'); FAM.wrong=0; FAM.back=null; famClose(); fn(); } else { sfx('nope'); FAM.wrong++; if(FAM.wrong>=3){ FAM.wrong=0; FAM.till=Date.now()+60000; } toast('Ce n\'est pas ça !'); famClose(); } }); g.appendChild(q); } }
+const parMin=s=>{ const m=Math.round(s/60); return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'); };
+function parPanel(){
+  const P_=parS(), c=famBox('👨‍👩‍👧 Espace parents'), sec=t=>{ const h=el('h4'); h.textContent=t; c.appendChild(h); }, k=dayKey();
+  const p=el('p','parT'); p.textContent='Aujourd\'hui : '+parMin(P_.d[k]||0)+' de jeu'; c.appendChild(p);
+  const w=el('div','parw'), days=[]; for(let i=6;i>=0;i--){ const t=Date.now()-i*86400000; days.push([dayKey(t),['D','L','M','M','J','V','S'][new Date(t).getDay()]]); } const mx=Math.max(1800,...days.map(d=>P_.d[d[0]]||0)); for(const [d,l] of days){ const x=el('div'), s=el('small'), b=el('i'), n=el('b'), v=P_.d[d]||0; s.textContent=v?Math.round(v/60):''; b.style.height=Math.round(4+v/mx*64)+'px'; if(d===k) b.className='on'; n.textContent=l; x.appendChild(s); x.appendChild(b); x.appendChild(n); w.appendChild(x); } c.appendChild(w); const cap=el('p','parS'); cap.textContent='Minutes de jeu par jour (7 derniers jours)'; c.appendChild(cap);
+  const top=Object.entries(P_.g).sort((a,b)=>b[1]-a[1]).slice(0,3); if(top.length){ const q=el('p','parS'); q.textContent='Jeux préférés : '+top.map(([i,s])=>{ const g=GAME_LIST.find(x=>x.id===i); return (g?g.ic+' '+g.t:i)+' ('+parMin(s)+')'; }).join(' · '); c.appendChild(q); }
+  sec('Temps de jeu par jour'); const g=el('div','parc'); c.appendChild(g); for(const m of [0,15,20,30,45,60,90,120]){ const b=el('button',P_.lim===m?'on':''); b.textContent=m?m<60?m+' min':parMin(m*60).replace(' h 00',' h'):'Libre'; b.addEventListener('click',()=>{ sfx('click'); P_.lim=m; FAM.warn=''; save(); parPanel(); }); g.appendChild(b); } const e=el('p','parS'); e.textContent=P_.lim?'5 minutes avant la fin, l\'enfant est prévenu. Ensuite un écran l\'invite à faire une pause ; sa partie est sauvegardée.':'Aucune limite pour le moment.'; c.appendChild(e);
+  sec('Réglages'); const row=(t,d,on,fn)=>{ const b=el('button','parr'+(on?' on':'')), x=el('span'), y=el('b'), z=el('small'), s=el('i'); y.textContent=t; z.textContent=d; x.appendChild(y); x.appendChild(z); b.appendChild(x); b.appendChild(s); b.setAttribute('aria-pressed',on?'true':'false'); b.addEventListener('click',()=>{ sfx('click'); fn(); save(); parPanel(); renderPlay(); }); c.appendChild(b); };
+  row('👥 Jeu en ligne avec des copains','Il faut un code pour se rejoindre, pas de liste publique',P_.net,()=>{ P_.net=!P_.net; if(!P_.net&&NET.role) netLeave(true); });
+  row('🔊 Lire les tutoriels à voix haute','Pour les enfants qui ne lisent pas encore',P_.lect,()=>{ P_.lect=!P_.lect; if(P_.lect) say('Les tutoriels seront lus à voix haute.'); });
+  const n=el('p','parS'); n.textContent='Blocs Mahé n\'a ni publicité, ni achat, ni compte. Ces informations restent sur ce téléphone.'; c.appendChild(n);
+}
+/* écran de pause quand le temps du jour est écoulé (en jeu : la partie est figée, puis retour à l'accueil) */
+function parStop(inGame){ if(FAM.stop) return; FAM.stop=true; if(inGame) PAUSE++;
+  const end=more=>{ FAM.stop=false; FAM.back=null; if(inGame&&mode==='game'){ if(more) PAUSE=Math.max(0,PAUSE-1); else exitGame(); } };
+  const show=()=>{ const c=famBox('🌙 C\'est l\'heure de la pause !'); FAM.back=()=>end(false); const p=el('p','parq'); p.textContent='Bravo, tu as bien joué aujourd\'hui !'; c.appendChild(p); const q=el('p','parT'); q.textContent='Ta partie est sauvegardée. Va bouger, dessiner ou lire un livre : on se retrouve demain ! 👋'; c.appendChild(q);
+    const a=el('button','net-btn'); a.textContent='🏠 D\'accord !'; a.addEventListener('click',()=>{ sfx('click'); famClose(); }); c.appendChild(a);
+    const b=el('button','net-btn gray'); b.textContent='👨‍👩‍👧 Parents : + 15 minutes'; b.addEventListener('click',()=>{ sfx('click'); parGate(()=>{ const P_=parS(), k=dayKey(); P_.xm=(P_.xd===k?P_.xm:0)+15; P_.xd=k; FAM.warn=''; save(); end(true); toast('⏰ 15 minutes de plus !'); },show); }); c.appendChild(b); };
+  show(); }
+{ const dt0=dailyTick; dailyTick=function(dt){ dt0(dt); if(mode!=='game'||PAUSE) return; FAM.t+=dt; if(FAM.t<5) return; const P_=parS(), k=dayKey(), s=FAM.t; FAM.t=0; P_.d[k]=(P_.d[k]||0)+s; if(G&&G.id) P_.g[G.id]=(P_.g[G.id]||0)+s; TRO.t+=s; if(TRO.t>=20){ TRO.t=0; troCheck(); } saveSoon();
+    const l=parLeft(); if(l<=0) parStop(true); else if(l<=300&&FAM.warn!==k+P_.xm){ FAM.warn=k+P_.xm; banner('⏰ Encore '+Math.max(1,Math.round(l/60))+' minutes de jeu !'); sfx('cp'); } }; }
+{ const sg=startGame; startGame=function(id){ if(mode==='menu'&&parLeft()<=0){ parStop(false); return; } return sg.apply(this,arguments); }; }
+{ const eg=exitGame; exitGame=function(){ sayStop(); const r=eg.apply(this,arguments); try{ troCheck(); }catch(e){} return r; }; }
+{ const sr=showResult; showResult=function(){ const r=sr.apply(this,arguments); try{ if(NET.players&&NET.players.size&&netLive()) troS().net=1; troCheck(); }catch(e){} return r; }; }
+/* jeu en ligne coupé par les parents */
+{ const no=()=>{ toast('👨‍👩‍👧 Le jeu en ligne est coupé dans l\'espace parents'); sfx('nope'); }; const a=netOpenPanel; netOpenPanel=function(){ if(!parS().net) return no(); return a.apply(this,arguments); }; const h=netHost; netHost=function(){ if(!parS().net){ no(); return Promise.resolve(false); } return h.apply(this,arguments); }; const j=netJoin; netJoin=function(){ if(!parS().net){ no(); return Promise.resolve(false); } return j.apply(this,arguments); }; }
+/* ---------- voix du téléphone ---------- */
+const sayOk=()=>typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';
+function sayStop(){ try{ if(sayOk()) speechSynthesis.cancel(); }catch(e){} }
+function say(t){ if(!sayOk()) return false; try{ speechSynthesis.cancel(); const x=t.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\u{FE0F}\u{200D}]/gu,' ').replace(/[«»]/g,'').replace(/\s+/g,' ').trim(), u=new SpeechSynthesisUtterance(x), v=speechSynthesis.getVoices().filter(q=>/^fr/i.test(q.lang)); u.lang='fr-FR'; if(v.length) u.voice=v.find(q=>q.localService&&/fr[-_]FR/i.test(q.lang))||v.find(q=>/fr[-_]FR/i.test(q.lang))||v[0]; u.rate=0.95; u.pitch=1.1; speechSynthesis.speak(u); return true; }catch(e){ return false; } }
+{ const ts=tutoStart; tutoStart=function(){ const r=ts.apply(this,arguments); if(TU.on&&TU.el&&sayOk()&&!TU.el.querySelector('.tuSay')){ const b=el('button','tuSay'); b.textContent='🔊'; b.setAttribute('aria-label','Écouter'); b.addEventListener('click',e=>{ e.stopPropagation(); const s=TU.steps[TU.i]; if(s) say(s.t); }); const q=TU.el.querySelector('.tuBar'); if(q) q.insertBefore(b,q.querySelector('.tuSkip')); } return r; }; }
+{ const tn=tutoNext; tutoNext=function(){ const r=tn.apply(this,arguments); if(TU.on&&parS().lect&&S.sound){ const s=TU.steps[TU.i]; if(s) say(s.t); } return r; }; }
+{ const te=tutoEnd; tutoEnd=function(){ sayStop(); return te.apply(this,arguments); }; }
+/* bouton parents à côté de « Mes photos » et « Plus » */
+{ const mc=moreCard; moreCard=function(p){ mc(p); const w=homeQ(p,'.morerow')||p, b=el('button','parbtn'); b.textContent='👨‍👩‍👧 Espace parents'; b.addEventListener('click',()=>{ sfx('click'); parGate(parPanel); }); w.appendChild(b); }; }
 
 /* =========================================================
    Lancement / sortie d'un jeu
@@ -13948,7 +14131,7 @@ function menuCam(){
   camera.fov=35; let regionH;
   if(land){ const sw=Math.min(520,w*0.52); document.documentElement.style.setProperty('--sw',sw+'px');
     camera.setViewOffset(w,h,sw/2,-h*0.02,w,h); regionH=h-120; }
-  else { const top=Math.round(h*0.38); document.documentElement.style.setProperty('--top',top+'px');
+  else { const top=Math.round(h*0.33); document.documentElement.style.setProperty('--top',top+'px');
     const c=(68+top)/2; camera.setViewOffset(w,h,0,h/2-c,w,h); regionH=top-82; }
   regionH=Math.max(regionH,110);
   const visH=2.8/(regionH/h);
@@ -13981,16 +14164,7 @@ GAME_LIST.unshift(...GAME_EXTRA);
 /* le Monde de Blocs est toujours le premier jeu de l'accueil */
 { const k=GAME_LIST.findIndex(g=>g.id==='mc'); if(k>0) GAME_LIST.unshift(GAME_LIST.splice(k,1)[0]); }
 function el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
-function renderPlay(){
-  const p=$('pane-play'); p.innerHTML='';
-  const hi=el('div','hi'); hi.appendChild(document.createTextNode('Salut ')); const nm=el('span'); nm.textContent=S.name; hi.appendChild(nm); hi.appendChild(document.createTextNode(' ! À quoi on joue ?')); p.appendChild(hi); netCard(p); shareCard(p); dailyCard(p);
-  const wrap=el('div','cards'); p.appendChild(wrap);
-  for(const g of GAME_LIST){
-    const b=el('button','card',`<span class="play">▶ Jouer</span><span class="ic">${g.ic}</span><h3>${g.t}</h3><p>${g.d}</p><span class="best">${g.best()}</span>`);
-    b.style.background=g.bg; b.addEventListener('click',()=>{ sfx('click'); if(NET.role==='guest'){ netSuggest(g.id); return; } startGame(g.id); }); wrap.appendChild(b);
-  }
-  moreCard(p);
-}
+function renderPlay(){ const p=$('pane-play'); p.innerHTML=''; homeDraw(p); }   /* section 50 */
 function rerender(id,fn){ const p=$(id), st=p.scrollTop; fn(); p.scrollTop=st; }
 function renderAvatar(){
   const p=$('pane-avatar'); p.innerHTML='';
