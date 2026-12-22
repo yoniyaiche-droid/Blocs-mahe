@@ -168,7 +168,8 @@ function tutoTick(dt){
   TU.t+=dt; const d=s.d||(s.g==='none'?3:3.6); if(TU.t>d){ tutoNext(); return; }
   const hand=o.querySelector('.tuHand'), ring=o.querySelector('.tuRing'), rip=o.querySelector('.tuRip'), cap=o.querySelector('.tuCap');
   const or=o.getBoundingClientRect(), W=or.width, H=or.height; let tg=null, hx=0, hy=0, press=false, show=true;
-  if(s.g==='swipe'){ const ph=(TU.t*0.9)%2, u=ph<1?ph:2-ph; hx=W*(0.56+0.3*u); hy=H*0.46; press=true; }
+  if(s.g==='swipe'&&s.dir==='up'){ const u=Math.min(1,(TU.t*0.8)%1.35); hx=W*(0.5+0.12*u); hy=H*(0.7-0.3*u); press=u<1; }
+  else if(s.g==='swipe'){ const ph=(TU.t*0.9)%2, u=ph<1?ph:2-ph; hx=W*(0.56+0.3*u); hy=H*0.46; press=true; }
   else if(s.g!=='none'){ tg=tutoTarget(s.at); if(!tg) show=false; }
   if(tg){
     if(s.g==='drag'){ const r=Math.max(18,tg.w*0.3), a=TU.t*2.4; let ox, oy;

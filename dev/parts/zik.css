@@ -1,0 +1,14 @@
+/* 48. Étoiles en Musique */
+body.touch #hud[data-g="zik"] #joy,body.touch #hud[data-g="zik"] #bJump,body.touch #hud[data-g="zik"] #bAct{display:none!important}
+.zkPad{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:33%;display:flex;pointer-events:none}
+#gx .zkPad button{flex:1;border:0;border-radius:18px 18px 0 0;background:linear-gradient(180deg,transparent 0,transparent 42%,var(--c) 130%);opacity:.6;pointer-events:auto;touch-action:none;padding:0;box-shadow:none}
+#gx .zkPad button.down{opacity:1;background:linear-gradient(180deg,transparent 0,var(--c) 100%)}
+.zkMsg{position:absolute;top:33%;left:50%;transform:translateX(-50%);font-size:30px;font-weight:900;text-shadow:0 3px 0 rgba(20,10,60,.55);opacity:0;white-space:nowrap;pointer-events:none}
+.zkMsg.show{animation:zkMsg .75s ease-out}@keyframes zkMsg{0%{opacity:0;transform:translateX(-50%) scale(.6)}18%{opacity:1;transform:translateX(-50%) scale(1.12)}60%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-22px)}}
+.zkBar{position:absolute;top:64px;margin-top:var(--hd,0px);left:50%;transform:translateX(-50%);width:min(72vw,360px);height:8px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden;pointer-events:none}.zkBar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ffd23f,#ff4f8b)}
+.zkKeys{position:absolute;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:620px;margin:0 auto;pointer-events:none}
+#gx .zkKeys button{pointer-events:auto;touch-action:none;border:0;border-radius:18px;height:min(15vh,104px);background:var(--c);color:#fff;font-size:21px;font-weight:900;font-family:inherit;box-shadow:0 6px 0 rgba(0,0,0,.28),inset 0 3px 0 rgba(255,255,255,.35);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#gx .zkKeys button.down{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.28);filter:brightness(1.25)}
+.zkTools{position:absolute;top:64px;margin-top:var(--hd,0px);left:8px;right:8px;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;pointer-events:none}
+#gx .zkTools button{pointer-events:auto;border:0;border-radius:999px;padding:9px 14px;background:rgba(255,255,255,.94);color:#1d1846;font-weight:800;font-size:14px;font-family:inherit;box-shadow:0 4px 0 rgba(20,10,60,.35)}
+@media (orientation:landscape) and (max-height:500px){.zkKeys{grid-template-columns:repeat(8,1fr);max-width:none}#gx .zkKeys button{height:26vh}.zkMsg{top:24%}.zkBar,.zkTools{top:54px}.zkTools button{padding:6px 11px}}

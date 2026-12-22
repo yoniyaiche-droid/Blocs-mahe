@@ -1,0 +1,18 @@
+/* 49. Pizzeria des Monstres */
+body.touch #hud[data-g="pizza"] #joy,body.touch #hud[data-g="pizza"] #bJump,body.touch #hud[data-g="pizza"] #bAct{display:none!important}
+.pzO{position:absolute;top:62px;margin-top:var(--hd,0px);left:50%;transform:translateX(-50%);background:#fff;color:#1d1846;border-radius:20px;padding:7px 14px 9px;box-shadow:0 5px 0 rgba(29,24,70,.2);pointer-events:none;max-width:calc(100vw - 20px)}
+.pzO b{display:block;text-align:center;font-size:14px;font-weight:800;line-height:1.25}.pzO div{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}.pzO span{display:flex;align-items:center;gap:3px;font-weight:900;font-size:17px;background:#f3f0fb;border-radius:12px;padding:2px 8px 2px 4px}.pzO span.ok{background:#d6f8e0;color:#15803d}.pzO img{width:30px;height:30px}.pzO em{align-self:center;font-style:normal;font-weight:800;font-size:12px;color:#dc2626}
+.pzO u{display:block;height:7px;border-radius:9px;background:#e9e4f5;margin-top:6px;overflow:hidden}.pzO u i{display:block;height:100%;width:100%;background:#3ad17a;transition:width .25s}
+.pzB{position:absolute;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;pointer-events:none}
+.pzT{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px}
+#gx .pzT button{pointer-events:auto;border:0;border-radius:16px;background:rgba(255,255,255,.95);box-shadow:0 4px 0 rgba(29,24,70,.22);padding:4px 2px 5px;font-family:inherit;color:#1d1846;display:flex;flex-direction:column;align-items:center;min-width:0}
+#gx .pzT button.on{background:#ffe08a;box-shadow:0 0 0 3px #ff8a1f,0 4px 0 3px rgba(29,24,70,.22)}.pzT img{width:38px;height:38px}.pzT span{font-size:11px;font-weight:800;white-space:nowrap}
+.pzT.many{grid-template-columns:repeat(6,1fr);gap:5px}.pzT.many img{width:32px;height:32px}.pzT.many span{font-size:9.5px;letter-spacing:-.2px}
+.pzA{display:flex;gap:8px;margin-top:9px}
+#gx .pzA button,#gx .pzF button{pointer-events:auto;border:0;border-radius:18px;height:52px;font-family:inherit;font-weight:900;font-size:19px;color:#1d1846;background:#fff;box-shadow:0 5px 0 rgba(29,24,70,.25);padding:0 18px}
+#gx .pzA #pzGo{flex:1;background:#ffb27a;color:#5a2410}#gx .pzA #pzGo.rdy{background:linear-gradient(180deg,#ff7a3d,#f0402a);color:#fff;animation:pzR .8s ease-in-out infinite alternate}@keyframes pzR{to{transform:scale(1.03)}}
+.pzF{position:absolute;left:14px;right:14px;bottom:calc(26px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;display:none;pointer-events:none}.pzF.on{display:block}
+.pzG{position:relative;height:34px;border-radius:17px;background:linear-gradient(90deg,#fff1d8,#f3cf8f 40%,#b8743a 78%,#3f2414);box-shadow:0 0 0 4px #fff;margin-bottom:16px}.pzG u{position:absolute;top:-3px;bottom:-3px;border-radius:12px;background:rgba(255,210,40,.72);box-shadow:0 0 0 3px #ff8a1f,0 0 18px #ffd23f}.pzG i{position:absolute;left:0;top:-14px;width:0;height:0;border:12px solid transparent;border-top:18px solid #e11d48;margin-left:-12px}.pzG i:after{content:"";position:absolute;left:-2px;top:-8px;width:4px;height:44px;border-radius:4px;background:#e11d48}
+#gx .pzF button{width:100%;height:64px;font-size:22px;background:linear-gradient(180deg,#3ad17a,#1f9d55);color:#fff}
+#pzPop{top:36%}
+@media (orientation:landscape) and (max-height:500px){.pzO{top:6px;left:auto;right:8px;transform:none;margin-top:52px}.pzB{right:auto;width:44%;left:max(8px,env(safe-area-inset-left))}.pzT span{display:none}.pzT img{width:32px;height:32px}.pzT{grid-template-columns:repeat(auto-fit,minmax(50px,1fr))}#gx .pzA button{height:42px;font-size:16px}#gx .pzF button{height:48px}.pzF{bottom:12px}}

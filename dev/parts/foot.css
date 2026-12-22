@@ -1,0 +1,8 @@
+/* 46. Coupe des Tirs */
+body.touch #hud[data-g="foot"] #joy,body.touch #hud[data-g="foot"] #bJump,body.touch #hud[data-g="foot"] #bAct{display:none!important}
+.ftBoard{position:absolute;top:64px;margin-top:var(--hd,0px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;background:rgba(29,24,70,.82);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px;white-space:nowrap;pointer-events:none}
+.ftBoard i{font-style:normal;font-size:12px;letter-spacing:1px}.ftBoard b{font-size:21px;line-height:1}
+.ftPop{top:46%}
+.ftFade{position:fixed;inset:0;background:#1d1846;opacity:0;pointer-events:none}.ftFade.on{animation:ftFade .5s ease-in-out}
+@keyframes ftFade{0%{opacity:0}38%,52%{opacity:1}100%{opacity:0}}
+@media (orientation:landscape) and (max-height:500px){.ftBoard{top:56px}}
