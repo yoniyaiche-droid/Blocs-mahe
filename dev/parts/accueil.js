@@ -7,8 +7,8 @@
        homeDraw(). openGame(id) lance un jeu depuis l'accueil.
    ========================================================= */
 const HCAT=[['all','🎮','Tous'],['fav','❤️','Favoris'],['new','✨','Nouveaux'],['act','⚡','Action'],['adr','🎯','Adresse'],['ave','🗺️','Aventure'],['cre','🎨','Création']];
-const HTAG={mc:'cre ave',royale:'act',brainrot:'act',eggs:'ave',obby:'adr',arena:'act',island:'ave',build:'cre',pirates:'ave',race:'act',plat:'adr ave',jungle:'act adr',temple:'ave',beast:'ave',tower:'adr',foot:'adr act',luge:'act adr',zik:'cre adr',pizza:'cre'};
-const HNEW=['pizza','zik','luge','foot'];
+const HTAG={mc:'cre ave',royale:'act',brainrot:'act',eggs:'ave',obby:'adr',arena:'act',island:'ave',build:'cre',pirates:'ave',race:'act',plat:'adr ave',jungle:'act adr',temple:'ave',beast:'ave',tower:'adr',foot:'adr act',luge:'act adr',zik:'cre adr',pizza:'cre',duo:'adr act'};
+const HNEW=['duo','pizza','zik','luge','foot'];
 const HM={cat:'all',daily:false,bad:{}};
 function homeS(){ const d=S.home&&typeof S.home==='object'?S.home:{}, ok=k=>typeof k==='string'&&!!GAMES[k], n={}; if(d.n&&typeof d.n==='object') for(const k in d.n) if(ok(k)&&Number.isFinite(d.n[k])&&d.n[k]>0) n[k]=Math.min(1e6,Math.floor(d.n[k]));
   return HM.s=S.home={fav:Array.isArray(d.fav)?[...new Set(d.fav.filter(ok))].slice(0,40):[],last:ok(d.last)?d.last:'',n}; }
