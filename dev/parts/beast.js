@@ -87,7 +87,7 @@ function bsMesh(s){
 }
 GAMES.beast={
   hint:'ZQSD / WASD : marcher · Glisser : tourner la caméra · touche une bestiole pour l\'affronter · 🐾 équipe · 📖 album',
-  hudHTML:'<div class="pill">🫙 <b id="bsJar">0</b></div><div class="pill">🍓 <b id="bsBer">0</b></div><div class="pill">📖 <b id="bsDex">0/19</b></div><div class="pill" id="bsBadge">🏅</div>',
+  hudHTML:'<div class="pill">🫙 <b id="bsJar">0</b></div><div class="pill">🍓 <b id="bsBer">0</b></div><div class="pill">📖 <b id="bsDex">0/32</b></div><div class="pill" id="bsBadge">🏅</div>',
   far:260, bloom:0.45, bloomTh:0.82,
   solid:GAMES.royale.solid, gridAdd:GAMES.royale.gridAdd, gridRemove:GAMES.royale.gridRemove, query:GAMES.royale.query,
   vhouse(cx,cz,door,col,roof){ const H=3.6, T=0.4, hw=4, wm=tmat(col);
@@ -105,10 +105,11 @@ GAMES.beast={
       items:['brasou','goutelin','pousson'].map(s=>({ic:BS_T[BS_SP[s].t].ic,t:BS_SP[s].n,d:BS_T[BS_SP[s].t].n+' · '+BS_SP[s].d,cb:()=>{ S.beast.team=[bsNew(s,5)]; S.beast.box=[]; S.beast.jars=5; S.beast.ber=3; S.beast.seen=[s]; S.beast.caught=[s]; saveSoon(); this.build(); }}))});
   },
   build(){
-    const sc=this.scene, W=this.W={};
-    addSky(this,{top:'#3d94ff',mid:'#9ad8ff',bot:'#eaf8ff',sun:{u:0.35,el:38,r:20},hills:[['#8fd47e',10,0,0.012]],near:80,far:230});
+    const sc=this.scene, W=this.W={}, I=this.bi=BS_ISL[this.isl=nivNet(nivS('bs').l,BS_ISL.length)];
+    addSky(this,I.sky||{top:'#3d94ff',mid:'#9ad8ff',bot:'#eaf8ff',sun:{u:0.35,el:38,r:20},hills:[['#8fd47e',10,0,0.012]],near:80,far:230});
     setLights(this,{hemi:['#ffffff','#7a9a5a',0.66],sun:['#fff4dc',0.8],dir:[18,32,12]});
     const mtx=new THREE.Matrix4(), v=new THREE.Vector3(), q=new THREE.Quaternion(), s=new THREE.Vector3(), rnd=mulberry32(4242);
+    if(I.land) I.land(this,rnd); else {
     // île, plage, mer
     const gm=texMat('grass','#bfe6a0',60,60), gr=new THREE.Mesh(new THREE.CircleGeometry(74,48),gm); gr.geometry.userData.own=true; gr.rotation.x=-Math.PI/2; gr.receiveShadow=true; sc.add(gr);
     const sm=texMat('sand','#ffe7b8',30,30), sd=new THREE.Mesh(new THREE.RingGeometry(70,84,48),sm); sd.geometry.userData.own=true; sd.rotation.x=-Math.PI/2; sd.position.y=-0.04; sc.add(sd);
@@ -136,6 +137,7 @@ GAMES.beast={
       const lv=mk(cyl(1.6,1.6,0.3,12),new THREE.MeshBasicMaterial({color:'#ff6a1a'})); lv.material.userData.own=true; lv.position.y=9.7; g.add(lv); this.solid(z.x-21,0,z.z-11,z.x-7,9,z.z+3,null,{noCam:true}); this.volcano=g;
       const rk=[]; for(let i=0;i<14;i++){ const a=rnd()*TAU, r=3+rnd()*z.r; rk.push([z.x+Math.cos(a)*r,z.z+Math.sin(a)*r,0.6+rnd()*1.2]); }
       const ri=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),texC('stone','#7a6a5e'),rk.length); ri.geometry.userData.own=true; rk.forEach(([x,zz,k],n)=>{ mtx.compose(v.set(x,k*0.5,zz),q,s.set(k,k*0.8,k)); ri.setMatrixAt(n,mtx); this.solid(x-k*0.7,0,zz-k*0.7,x+k*0.7,k*0.8,zz+k*0.7,null,{}); }); ri.instanceMatrix.needsUpdate=true; ri.castShadow=true; ri.frustumCulled=false; sc.add(ri); }
+    }
     // village : maisons, fontaine de soin, boutique
     this.vhouse(-15,-12,0,'#ffd6a5','#e63946'); this.vhouse(15,-12,0,'#cde7ff','#3b82f6'); this.vhouse(-15,13,1,'#e0c3fc','#9b5de5'); this.vhouse(15,13,1,'#d0f4de','#2a9d8f');
     { const g=new THREE.Group(); sc.add(g); const st=texC('stone','#e6e0f0'); const b=mk(cyl(2.2,2.4,0.7,20),st); b.position.y=0.35; g.add(b); const wM=new THREE.MeshLambertMaterial({color:'#ff9ecf',emissive:'#c0307a',emissiveIntensity:0.5}); wM.userData.own=true;
@@ -152,11 +154,11 @@ GAMES.beast={
     { const ax=36, az=-38, st=texC('stone','#cfc6e0'); const p=mk(cyl(8,8.4,0.5,28),st); p.position.set(ax,0.25,az); sc.add(p); this.solid(ax-6,0,az-6,ax+6,0.5,az+6,null,{});
       for(let i=0;i<8;i++){ const a=i/8*TAU, x=ax+Math.cos(a)*8.6, z=az+Math.sin(a)*8.6; const c=mk(box(0.8,4,0.8),st); c.position.set(x,2,z); sc.add(c); this.solid(x-0.4,0,z-0.4,x+0.4,4,z+0.4,null,{});
         const f=mk(box(0.06,1.2,0.9),lam(i%2?'#5f6bff':'#ffd23f')); f.position.set(x,4.6,z); f.rotation.y=-a; sc.add(f); }
-      this.champA=npc('Capitaine Orage',{skin:'#8d5524',shirt:'#3a3f8f',pants:'#ffd23f',shoes:'#2b2d42',face:'cool',hat:'helmet',hatC:'#5f6bff',acc:'cape',accC:'#ffd23f'},ax,az-3,0); this.champ={x:ax,z:az-3}; }
+      this.champA=npc(I.boss,I.av,ax,az-3,0); this.champ={x:ax,z:az-3}; }
     addClouds(this,12,[40,120],[30,45],[-120,120]);
     addAmb(this,{kind:'petals',color:'#ffe0f0',size:0.18,n:90,rel:true});
     // bestioles sauvages qui se promènent
-    this.roam=[]; for(const z of BS_ZONES) for(let i=0;i<4;i++) this.roam.push(this.spawnRoam(z,i));
+    this.roam=[]; for(const z of I.zones) for(let i=0;i<4;i++) this.roam.push(this.spawnRoam(z,i));
     this.mkBattleScene();
     // départ
     P.x=0; P.y=0; P.z=4.5; P.vx=P.vy=P.vz=0; P.yaw=0; cam.yaw=Math.PI; snapCam(); this.fp=false; this.frozen=false; this.ready=true; this.inB=null;
@@ -177,7 +179,7 @@ GAMES.beast={
     if(!this.inB){ if(k==='team') this.teamMenu(); else if(k==='dex') this.dexMenu(); return; }
     const B=this.inB; if(B.state!=='choose') return;
     if(k[0]==='m'){ const mv=bsMoves(this.me())[+k.slice(1)]; if(mv) this.turn({k:'move',mv}); }
-    else if(k==='jar'){ if(B.champ){ this.say('On ne capture pas les bestioles du Capitaine !'); return; } if(S.beast.jars<=0){ this.say('Plus de bocaux ! Achète-en à la boutique du village.'); return; } this.turn({k:'jar'}); }
+    else if(k==='jar'){ if(B.champ){ this.say('On ne capture pas les bestioles d\'un champion !'); return; } if(S.beast.jars<=0){ this.say('Plus de bocaux ! Achète-en à la boutique du village.'); return; } this.turn({k:'jar'}); }
     else if(k==='berry'){ if(S.beast.ber<=0){ this.say('Plus de baies de soin.'); return; } this.turn({k:'berry'}); }
     else if(k==='swap'){ const al=S.beast.team.map((c,i)=>[c,i]).filter(([c,i])=>i!==B.mi&&c.hp>0); if(!al.length){ this.say('Personne d\'autre ne peut se battre.'); return; }
       openChoice({title:'Qui envoyer ?',close:true,items:al.map(([c,i])=>({ic:BS_T[BS_SP[c.s].t].ic,t:BS_SP[c.s].n+' Nv '+c.lv,d:'❤️ '+c.hp+'/'+c.max,cb:()=>this.turn({k:'swap',to:i})}))}); }
@@ -202,8 +204,8 @@ GAMES.beast={
     const dk=Math.hypot(P.x-7,P.z-5.9); if(dk>4) this.shopArm=true; if(dk<2.4&&this.shopArm){ this.shopArm=false; this.shop(); }
     // capitaine
     const dc=Math.hypot(P.x-this.champ.x,P.z-this.champ.z); if(dc>5) this.champArm=true;
-    if(dc<2.6&&this.champArm){ this.champArm=false; openChoice({title:'⚔️ Capitaine Orage',sub:S.beast.badge?'« Encore toi ! Une revanche ? »':'« Montre-moi la force de tes bestioles ! » (3 bestioles de niveau 13 à 14)',close:true,
-      items:[{ic:'⚔️',t:'Relever le défi',d:'Combat de champion',cb:()=>this.startBattle(BS_CHAMP.map(([s,l])=>bsNew(s,l)),true)},{ic:'🌱',t:'Plus tard',d:'Entraîne-toi encore un peu',cb:()=>{}}]}); }
+    if(dc<2.6&&this.champArm){ this.champArm=false; const I=this.bi; openChoice({title:'⚔️ '+I.boss,sub:I.has()?'« Encore toi ! Une revanche ? »':'« Montre-moi la force de tes bestioles ! » ('+I.champ.length+' bestioles de niveau '+I.champ[0][1]+' à '+I.champ[I.champ.length-1][1]+')',close:true,
+      items:[{ic:'⚔️',t:'Relever le défi',d:'Combat de champion',cb:()=>this.startBattle(I.champ.map(([s,l])=>bsNew(s,l)),true)},{ic:'🌱',t:'Plus tard',d:'Entraîne-toi encore un peu',cb:()=>{}}]}); }
     // bestioles sauvages
     for(let i=0;i<this.roam.length;i++){ const o=this.roam[i];
       if(o.gone>0){ o.gone-=dt; if(o.gone<=0){ this.scene.remove(o.m); this.roam[i]=this.spawnRoam(o.z,i); } continue; }
@@ -218,7 +220,7 @@ GAMES.beast={
     openChoice({title:'🛒 Boutique de Marchande Pomme',sub:'Tu as '+S.coins+' pièces · 🫙 '+B.jars+' · 🍓 '+B.ber,close:true,
       items:[{ic:'🫙',t:'Bocal à étoiles',d:'15 pièces · pour capturer une bestiole',cb:()=>this.buy('jars',15)},{ic:'🍓',t:'Baie de soin',d:'10 pièces · soigne une bestiole pendant un combat',cb:()=>this.buy('ber',10)},{ic:'👋',t:'Au revoir !',d:'',cb:()=>{}}]}); },
   buy(k,p){ if(S.coins<p){ sfx('nope'); banner('Il te manque '+(p-S.coins)+' pièces : gagne des combats !'); this.shop(); return; } S.coins-=p; S.beast[k]++; updateCoinsUI(); sfx('buy'); saveSoon(); this.shop(); },
-  hud(){ if(!this.ready) return; const B=S.beast; setText('bsJar',B.jars); setText('bsBer',B.ber); setText('bsDex',B.caught.length+'/'+BS_IDS.length); const bd=$('bsBadge'); if(bd) bd.style.opacity=B.badge?'1':'0.35'; },
+  hud(){ if(!this.ready) return; const B=S.beast; setText('bsJar',B.jars); setText('bsBer',B.ber); setText('bsDex',B.caught.length+'/'+BS_IDS.length); const bd=$('bsBadge'); if(bd){ bd.style.opacity=B.badge?'1':'0.35'; setText('bsBadge',nivS('bs').b2?'🏅👑':'🏅'); } },
   // ---------- combat ----------
   mkBattleScene(){
     const bs=new THREE.Scene(), ow=this.scene, owSky=this.skyDome; setupScene(bs,'#5ab0ff','#eaf8ff',30,90); this.scene=bs;
@@ -238,7 +240,7 @@ GAMES.beast={
     this.owScene=this.scene; this.owSky=this.skyDome; this.scene=this.bScene; this.skyDome=this.bSky; this.frozen=true;
     this.bRoot.position.set(P.x,0,P.z); this.camUpd=this.bCam; this.placeMeshes(); $('hud').classList.add('bsBattle'); $('hud').classList.add('bsFlash'); setTimeout(()=>$('hud').classList.remove('bsFlash'),500);
     this.bUI(); bgmPlay(champ?'arena':'beastb'); sfx('boing');
-    this.say(champ?'⚔️ Le Capitaine Orage envoie '+BS_SP[this.foe().s].n+' !':'Un '+BS_SP[this.foe().s].n+' sauvage apparaît !',1.2);
+    this.say(champ?'⚔️ '+this.bi.le+' envoie '+BS_SP[this.foe().s].n+' !':'Un '+BS_SP[this.foe().s].n+' sauvage apparaît !',1.2);
     this.say('À toi, '+BS_SP[this.me().s].n+' !',0.9); this.q({d:0.01,go:()=>{ this.inB.state='choose'; setText('bsMsg','Que doit faire '+BS_SP[this.me().s].n+' ?'); this.bHud(); }}); },
   placeMeshes(){ const B=this.inB, R=this.bRoot;
     if(B.mine) R.remove(B.mine); if(B.theirs) R.remove(B.theirs);
@@ -248,7 +250,7 @@ GAMES.beast={
   bUI(){ const me=this.me(), mv=bsMoves(me);
     gxSet('<div class="bsCard foe" style="top:110px;left:12px"><b id="bsFn"></b><span id="bsFl"></span><div class="bsHp"><i id="bsFh"></i></div></div>'+
       '<div class="bsPanel" style="left:8px;right:8px;bottom:8px"><div class="bsCard me"><b id="bsMn"></b><span id="bsMl"></span><small id="bsMt"></small><div class="bsHp"><i id="bsMh"></i></div><div class="bsXp"><i id="bsMx"></i></div></div>'+
-      '<div id="bsMsg"></div><div class="bsMoves">'+mv.map((m,i)=>{ const M=BS_M[m], T=M.t?BS_T[M.t]:null; return '<button data-k="m'+i+'" style="background:'+(T?T.c:'#8d99ae')+'">'+(T?T.ic:'💥')+' '+M.n+'</button>'; }).join('')+'</div>'+
+      '<div id="bsMsg"></div><div class="bsMoves">'+mv.map((m,i)=>{ const M=BS_M[m], T=M.t?BS_T[M.t]:null; return '<button data-k="m'+i+'" style="background:'+(T?T.c:'#8d99ae')+'">'+(T?T.ic:'💥')+' '+M.n+(bsMult(M.t,BS_SP[this.foe().s].t)>1?' 👍':bsMult(M.t,BS_SP[this.foe().s].t)<1?' 👎':'')+'</button>'; }).join('')+'</div>'+
       '<div class="bsActs"><button data-k="jar">🫙 <span id="bsJ"></span></button><button data-k="berry">🍓 <span id="bsB"></span></button><button data-k="swap">🔄</button><button data-k="run">🏃</button></div></div>');
     this.bHud(); },
   bHud(){ const B=this.inB; if(!B) return; const me=this.me(), fo=this.foe();
@@ -301,7 +303,7 @@ GAMES.beast={
     if(fo.hp<=0){ const pk=this.pk||{}, gain=Math.floor(fo.lv*9*(pk.xp||1)*(B.champ?1.5:1));
       this.q({d:0.9,go:()=>{ setText('bsMsg',BS_SP[fo.s].n+' est K.O. !'); sfx('poof'); },up:k=>{ if(B.theirs){ B.theirs.scale.setScalar(B.theirs.userData.base*(1-k)); B.theirs.position.y=0.27-k*0.4; } }});
       this.q({d:1.0,go:()=>{ setText('bsMsg',BS_SP[me.s].n+' gagne '+gain+' points d\'expérience !'); this.giveXp(me,gain); }});
-      if(B.fi<B.foes.length-1){ this.q({d:1.0,go:()=>{ B.fi++; this.placeMeshes(); this.bUI(); setText('bsMsg','Le Capitaine Orage envoie '+BS_SP[this.foe().s].n+' !'); }}); this.q({d:0.01,go:()=>{ B.state='choose'; this.bHud(); }}); }
+      if(B.fi<B.foes.length-1){ this.q({d:1.0,go:()=>{ B.fi++; this.placeMeshes(); this.bUI(); setText('bsMsg',this.bi.le+' envoie '+BS_SP[this.foe().s].n+' !'); }}); this.q({d:0.01,go:()=>{ B.state='choose'; this.bHud(); }}); }
       else this.q({d:0.3,go:()=>this.endBattle('win')});
       return; }
     if(me.hp<=0){ const next=S.beast.team.findIndex(c=>c.hp>0);
@@ -318,8 +320,8 @@ GAMES.beast={
   endBattle(how){
     const B=this.inB; this.inB=null; this.scene=this.owScene; this.skyDome=this.owSky; this.frozen=false; this.camUpd=null; if(B.mine) this.bRoot.remove(B.mine); if(B.theirs) this.bRoot.remove(B.theirs);
     this.owUI(); bgmPlay('beast'); snapCam();
-    if(how==='win'){ addCoins(B.champ?60:4+B.foes[0].lv); if(B.champ){ const first=!S.beast.badge; S.beast.badge=1; saveSoon(); sfx('win');
-        showResult({icon:'🏅',title:first?'Badge de l\'Orage gagné !':'Revanche gagnée !',sub:'Tes bestioles ont battu le Capitaine Orage, bravo '+S.name+' !',stats:[['Bestioles capturées',S.beast.caught.length+' / '+BS_IDS.length],['Équipe',S.beast.team.map(c=>BS_SP[c.s].n+' '+c.lv).join(', ')],['Pièces gagnées','+60']]}); return; } }
+    if(how==='win'){ addCoins(B.champ?this.bi.prix:4+B.foes[0].lv); if(B.champ){ const I=this.bi, first=!I.has(); I.give(); saveSoon(); sfx('win');
+        showResult({icon:'🏅',title:first?I.badge+' gagné !':'Revanche gagnée !',sub:first&&I.suite?I.suite:'Tes bestioles ont battu '+I.leb+', bravo '+S.name+' !',stats:[['Bestioles capturées',S.beast.caught.length+' / '+BS_IDS.length],['Équipe',S.beast.team.map(c=>BS_SP[c.s].n+' '+c.lv).join(', ')],['Pièces gagnées','+'+I.prix]]}); return; } }
     if(how==='lose'){ S.beast.team.forEach(c=>c.hp=c.max); P.x=0; P.z=4.5; P.vx=P.vz=0; snapCam(); banner('😵 Tes bestioles sont fatiguées… Mamie Tisane les a soignées.'); }
     // évolutions
     for(const c of S.beast.team){ const ev=BS_SP[c.s].ev; if(ev&&c.lv>=ev[1]){ const old=BS_SP[c.s].n; c.s=ev[0]; bsStats(c); c.hp=c.max; if(S.beast.caught.indexOf(c.s)<0) S.beast.caught.push(c.s); if(S.beast.seen.indexOf(c.s)<0) S.beast.seen.push(c.s);
@@ -339,5 +341,5 @@ GAMES.beast={
 };
 SONGS.beast={bpm:116,root:60,scale:[0,2,4,5,7,9,11],lead:'triangle',bass:'sine',prog:[0,5,3,4],mel:[0,null,4,null,7,null,4,5, 4,null,2,null,0,null,null,null, 5,null,4,2,4,null,7,null, 5,4,2,null,0,null,null,null],drum:'k..hs.h.k.khs.h.',vol:0.7,pluck:true};
 SONGS.beastb={bpm:150,root:57,scale:[0,2,3,5,7,8,10],lead:'square',bass:'sawtooth',prog:[0,5,6,4],mel:[0,null,3,0,5,null,3,null, 7,null,5,3,2,null,0,null, 0,null,3,0,5,null,8,7, 5,3,2,3,0,null,null,null],drum:'k.hsk.hsk.hsk.hs',vol:0.55,octBass:true};
-GAME_EXTRA.push({id:'beast',ic:'🐾',t:'Bestioles Magiques',d:'Explore l\'île, attrape 19 bestioles dans des bocaux à étoiles, fais-les évoluer et bats le Capitaine Orage !',bg:'linear-gradient(140deg,#ff9f1c,#3ad17a)',
-  best:()=>S.beast.team&&S.beast.team.length?'📖 '+S.beast.caught.length+'/19'+(S.beast.badge?' · 🏅':''):'Nouveau !'});
+GAME_EXTRA.push({id:'beast',ic:'🐾',t:'Bestioles Magiques',d:'Explore 2 îles, attrape 32 bestioles dans des bocaux à étoiles, fais-les évoluer et bats les champions !',bg:'linear-gradient(140deg,#ff9f1c,#3ad17a)',
+  best:()=>S.beast.team&&S.beast.team.length?'📖 '+S.beast.caught.length+'/'+BS_IDS.length+(S.beast.badge?' · 🏅':'')+(nivS('bs').b2?'👑':''):'Nouveau !'});

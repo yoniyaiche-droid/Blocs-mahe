@@ -23,7 +23,7 @@ GAMES.temple={
   start(){
     this.frozen=true; this.ready=false; this.fp=true; this.grid=new Map(); this.qs=0; this.ground={x0:-1e4,x1:1e4,y0:-300,y1:-299,z0:-1e4,z1:1e4};
     setupScene(this.scene,'#0b1a14','#1d3a2a',18,90); cam.yaw=0; cam.pitch=0.32; cam.dist=7;
-    heroPick(this,'temple',()=>this.build());
+    const go=()=>heroPick(this,'temple',()=>this.build()); if(this.lvPick) this.lvPick(go); else go();
   },
   build(){
     const sc=this.scene, H=7;
@@ -223,7 +223,7 @@ GAMES.temple={
     this.gems.forEach((g,n)=>{ e.set(0,this.time*2+n,0); q.setFromEuler(e); mtx.compose(v.set(g.x,g.y+Math.sin(this.time*3+n)*0.08,g.z),q,s.set(1,1.4,1).multiplyScalar(g.on?1:0)); im.setMatrixAt(n,mtx); }); im.instanceMatrix.needsUpdate=true; },
   win(){
     this.won=true; this.wonT=this.time; sfx('win'); if(PA) PA.waveT=5; const tm=this.time-this.t0, coins=30+this.got*10;
-    addCoins(coins); S.temple.done=(S.temple.done||0)+1; S.temple.relics=Math.max(S.temple.relics||0,this.got); if(!S.temple.best||tm<S.temple.best) S.temple.best=tm; save();
+    addCoins(coins); if(this.lvWin) this.lvWin(); S.temple.done=(S.temple.done||0)+1; S.temple.relics=Math.max(S.temple.relics||0,this.got); if(!S.temple.best||tm<S.temple.best) S.temple.best=tm; save();
     showResult({icon:'💚',title:'Idole d\'émeraude trouvée !',sub:this.got===5?'Et les 5 reliques en plus : quelle exploratrice, quel explorateur !':'Il reste des reliques cachées dans le temple…',stats:[['Reliques',this.got+' / 5'],['Gemmes',this.gemN],['Temps',fmtTime(tm)],['Pièces gagnées','+'+coins]]});
   },
   hud(){ if(!this.ready) return; setText('tpH','❤️'.repeat(Math.max(0,this.hearts))); setText('tpR',this.got+'/5'); setText('tpG',this.gemN); setText('tpT',fmtTime(this.time-this.t0)); },
@@ -231,5 +231,5 @@ GAMES.temple={
   stop(){ $('hud').classList.remove('radar'); }
 };
 SONGS.temple={bpm:96,root:52,scale:[0,1,4,5,7,8,11],lead:'triangle',bass:'sine',prog:[0,1,0,4],mel:[0,null,null,1,4,null,5,null, 4,null,1,null,0,null,null,null, 7,null,5,4,null,1,null,0, 1,null,null,null,0,null,null,null],drum:'k...s..hk..ks...',vol:0.5};
-GAME_EXTRA.push({id:'temple',ic:'🗿',t:'Temple d\'Émeraude',d:'Explore un temple perdu : blocs à pousser, leviers, pièges, rocher qui roule et 5 reliques cachées !',bg:'linear-gradient(140deg,#1d6b4a,#d9a832)',
-  best:()=>S.temple.done?'💚 trouvée '+S.temple.done+' fois · 🗿 '+(S.temple.relics||0)+'/5':'Nouveau !'});
+GAME_EXTRA.push({id:'temple',ic:'🗿',t:'Temple d\'Émeraude',d:'3 temples perdus à explorer : énigmes, pièges, momies, un yéti et 15 reliques cachées !',bg:'linear-gradient(140deg,#1d6b4a,#d9a832)',
+  best:()=>S.temple.done?'💚 '+S.temple.done+' fois · 🗿 '+tpRelN()+'/15':'Nouveau !'});
