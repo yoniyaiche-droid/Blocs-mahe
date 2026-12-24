@@ -233,6 +233,9 @@ Demande : « améliore l'application au maximum, rajoute des niveaux et tout ce 
 - **Fêtes de l'année** (60, `fetes.js`) : `EVS` (carnaval, printemps, plage, citrouilles, hiver), décor 3D de l'accueil (`evDeco`), 10 boîtes (une par jour), jetons gagnés en jouant (12 par jour au plus) contre 3 lots, 11 objets rares. Anniversaire réglé par les parents (`S.fam.an`, reste sur le téléphone). Fêtes à couper dans l'espace parents. Pour essayer une date : `EVX.now=()=>new Date(2027,9,31); EVX.lk=''`.
 - **« Quoi de neuf ? »** (60) : `NEWS` + `NEWSV` (à augmenter à chaque grosse mise à jour), montré une fois à ceux qui ont déjà joué. 50 trophées en tout.
 - Tests : `t_niveaux*.js`, `t_voyage.js`, `t_duo.js regles|force1|force2`, `t_famille.js` ; Chrome `t_niv*_look.js`, `t_voyage_look.js`, `t_duo_look.js?part=menu|robot|deux`, `t_famille_look.js?part=fetes|joueurs|objets`, `t_gaucher.js`, `node joueurs.js` (vrais rechargements).
+- Tests ajoutés avant l'envoi : `dev/browser/petits.js 320x568|667x375|844x390` (nouveaux écrans sur petits téléphones et à l'horizontale), `t_poids.js` (objets à dessiner dans l'accueil des fêtes et le Duel, avec `PG=game_t.html`), `ancienne.js <dossier ancienne version> 0|1` (mise à jour chez quelqu'un qui joue déjà : partie gardée, 20 jeux ouverts, « Quoi de neuf ? » une seule fois).
+- `harness.js` dépend du hasard des villages et pyramides : graine 4 (graine 1 : une pyramide tombe trop près d'autre chose et 10 vérifications échouent).
+- Une page de jeu enregistre une dernière fois quand on la quitte : un test qui modifie la sauvegarde doit attendre ~1 s après avoir quitté le jeu.
 
 ## Tester (les scripts lisent `/home/claude/blocs-mahe/dev/index.master.html` et travaillent dans `/home/claude/test` et `/home/claude/browser` : copier `dev/test/*` et `dev/browser/*` dans ces dossiers)
 
