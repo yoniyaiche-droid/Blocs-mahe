@@ -113,6 +113,20 @@
       "label": "La Pizzeria des Monstres"
     },
     {
+      "src": "img/ecran-5.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Le Grand Voyage"
+    },
+    {
+      "src": "img/ecran-6.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Duel à Deux, sur le même téléphone"
+    },
+    {
       "src": "img/large.webp",
       "sizes": "1200x630",
       "type": "image/webp",
