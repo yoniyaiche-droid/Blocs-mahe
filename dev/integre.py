@@ -6,7 +6,7 @@ Les sections 44 et plus vivent dans dev/parts : on modifie le morceau, puis on l
 Un nouveau morceau s'ajoute dans JS / CSS (dans l'ordre)."""
 import os,sys
 ICI=os.path.dirname(os.path.abspath(__file__)); REF=os.path.join(ICI,'index.master.html')
-JS=['power.js','tower.js','foot.js','luge.js','zik.js','pizza.js','accueil.js','famille.js']
+JS=['power.js','tower.js','foot.js','luge.js','zik.js','pizza.js','niveaux.js','accueil.js','famille.js']
 CSS=['tower.css','foot.css','luge.css','zik.css','pizza.css','accueil.css','famille.css']
 lire=lambda n:open(os.path.join(ICI,'parts',n),encoding='utf-8').read().strip()+'\n'
 ok=lambda n:os.path.exists(os.path.join(ICI,'parts',n))

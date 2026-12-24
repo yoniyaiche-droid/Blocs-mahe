@@ -61,7 +61,7 @@ function texCanvas(kind){
     case 'gold': { const q=g.createLinearGradient(0,0,N,N); q.addColorStop(0,'#fff3a8'); q.addColorStop(0.5,'#ffcc33'); q.addColorStop(1,'#e0a100'); g.fillStyle=q; g.fillRect(0,0,N,N); g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=4; g.strokeRect(6,6,N-12,N-12); break; }
     case 'leaves': g.fillStyle='#3fae4a'; g.fillRect(0,0,N,N); speck(['#2f9a44','#4cc157','#5fd36a','#267d38'],700,4); break;
     case 'ice': { const q=g.createLinearGradient(0,0,N,N); q.addColorStop(0,'#e8fbff'); q.addColorStop(1,'#a9e4ff'); g.fillStyle=q; g.fillRect(0,0,N,N); g.strokeStyle='rgba(255,255,255,.8)'; g.lineWidth=3; for(let i=0;i<4;i++){ g.beginPath(); const x=rnd()*N; g.moveTo(x,0); g.lineTo(x+30,N); g.stroke(); } break; }
-    case 'candy': for(let i=0;i<8;i++){ g.fillStyle=i%2?'#ffffff':'#ff7ab8'; g.beginPath(); g.moveTo(i*N/4-N,0); g.lineTo(i*N/4-N+N/8,0); g.lineTo(i*N/4+N/8,N); g.lineTo(i*N/4,N); g.fill(); } break;
+    case 'candy': g.fillStyle='#ffffff'; g.fillRect(0,0,N,N); for(let i=0;i<8;i++){ g.fillStyle=i%2?'#ffb8da':'#ff7ab8'; g.beginPath(); g.moveTo(i*N/4-N,0); g.lineTo(i*N/4-N+N/8,0); g.lineTo(i*N/4+N/8,N); g.lineTo(i*N/4,N); g.fill(); } break;
     case 'metal': g.fillStyle='#b8c0cc'; g.fillRect(0,0,N,N); g.strokeStyle='rgba(0,0,0,.18)'; g.lineWidth=2; g.strokeRect(2,2,N-4,N-4); g.fillStyle='rgba(0,0,0,.25)'; for(const [x,y] of [[8,8],[N-10,8],[8,N-10],[N-10,N-10]]) g.fillRect(x,y,3,3); speck(['rgba(255,255,255,.15)'],200,2); break;
     default: g.fillStyle='#ffffff'; g.fillRect(0,0,N,N);
   }

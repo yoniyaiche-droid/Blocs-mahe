@@ -104,7 +104,7 @@ function netBoard(g){
     else st.call(this);
     netShare('w',this.w); };
   O.pickWorld=function(){ if(netIsGuest()){ toast('🗺️ C\'est '+netHostName()+' qui choisit le monde'); return; } return pw.apply(this,arguments); };
-  O.netScore=function(){ return '🚩 '+this.cp+'/2 · ⭐ '+this.got; }; }
+  O.netScore=function(){ return '🚩 '+this.cp+'/'+(this.cps.length-1)+' · ⭐ '+this.got; }; }
 { const L=GAMES.plat, pw=L.pickWorld, bd=L.build;
   L.pickWorld=function(){ if(netWait('wi',v=>this.build(clamp(v|0,0,PWORLDS.length-1)),'Le monde va être choisi…')) return; return pw.apply(this,arguments); };
   L.build=function(wi){ netShare('wi',wi); return netSeeded(()=>bd.call(this,wi),'wi'); };

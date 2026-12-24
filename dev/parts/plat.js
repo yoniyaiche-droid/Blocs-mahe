@@ -92,7 +92,7 @@ GAMES.plat={
     const groundTop=[], gr=[], dirt=[], plats=[], clouds=[];
     for(let r=0;r<12;r++) for(let i=0;i<NW;i++){ let ch=rows[r][i]; const j=11-r;
       if(ch==='e') ch=W.e; else if(ch==='E') ch=W.E;
-      if('#=-Bb P'.indexOf(ch)>=0&&ch!==' '){ if(ch==='P'||ch==='B'||ch==='b') this.mkBox(i,j,ch); else this.map[j*NW+i]=ch; }
+      if('#=-BbD P'.indexOf(ch)>=0&&ch!==' '){ if(ch==='P'||ch==='B'||ch==='b'||ch==='D') this.mkBox(i,j,ch); else this.map[j*NW+i]=ch; }
       else if(ch==='o') this.coins.push({x:i+0.5,y:j+0.5,on:true});
       else if(ch==='*') this.stars.push({x:i+0.5,y:j+0.5,on:true,k:this.stars.length});
       else if(ch==='^') this.spikes.push({x:i,y:j});
@@ -137,7 +137,7 @@ GAMES.plat={
     $('hud').classList.remove('plLeaf'); $('bAct').textContent='🍃'; banner(W.ic+' '+W.n+' : file jusqu\'à la montgolfière !'); bgmPlay('plat');
   },
   mkBox(i,j,ch){
-    const tex=ch==='b'?'plCookie':'plGift'+(i%2), t=matC(tex,()=>new THREE.MeshLambertMaterial({map:plTex(g=>{
+    const tex=ch==='b'?'plCookie':ch==='D'?'plGate':'plGift'+(i%2), t=ch==='D'?plGateMat():matC(tex,()=>new THREE.MeshLambertMaterial({map:plTex(g=>{
       if(ch==='b'){ g.fillStyle='#e8b878'; g.fillRect(0,0,64,64); g.fillStyle='#d9a35f'; g.beginPath(); g.arc(32,32,27,0,TAU); g.fill(); g.fillStyle='#5a3a1e'; for(const [x,y] of [[20,20],[40,16],[30,34],[46,40],[18,44]]){ g.beginPath(); g.arc(x,y,4,0,TAU); g.fill(); } }
       else { g.fillStyle=i%2?'#ff8fc7':'#8fd0ff'; g.fillRect(0,0,64,64); g.fillStyle='#ffffff'; g.fillRect(27,0,10,64); g.fillRect(0,27,64,10); g.fillStyle='#ffd23f'; g.beginPath(); for(let k=0;k<10;k++){ const a=-Math.PI/2+k*Math.PI/5, r=k%2?6:13; g.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r); } g.fill(); g.strokeStyle='rgba(0,0,0,.2)'; g.lineWidth=3; g.strokeRect(1,1,62,62); } })}));
     const m=mk(box(0.98,0.98,1.2),t); m.position.set(i+0.5,j+0.5,0); this.scene.add(m);
@@ -153,7 +153,8 @@ GAMES.plat={
     // accessoires du monde (milieu de plan)
     const P1=[], P2=[], P3=[];
     for(let x=4;x<NW-4;x+=2+rnd()*4){ const z=-3-rnd()*7; P1.push([x,z,0.8+rnd()*0.7]); }
-    if(W.prop==='tree'){ const tr=new THREE.InstancedMesh(box(0.5,1,0.5),lam('#8a5a2b'),P1.length), cp=new THREE.InstancedMesh(sph(1),lam('#4cc157'),P1.length);
+    if(W.mkProp) W.mkProp(this,P1,rnd);
+    else if(W.prop==='tree'){ const tr=new THREE.InstancedMesh(box(0.5,1,0.5),lam('#8a5a2b'),P1.length), cp=new THREE.InstancedMesh(sph(1),lam('#4cc157'),P1.length);
       P1.forEach(([x,z,k],n)=>{ mtx.compose(v.set(x,2+1.5*k,z),q,s.set(1,3*k,1)); tr.setMatrixAt(n,mtx); mtx.compose(v.set(x,2+3.6*k,z),q,s.set(1.5*k,1.3*k,1.5*k)); cp.setMatrixAt(n,mtx); });
       [tr,cp].forEach(m=>{ m.instanceMatrix.needsUpdate=true; m.castShadow=true; m.frustumCulled=false; sc.add(m); }); }
     else if(W.prop==='cactus'){ const cc=new THREE.InstancedMesh(box(0.6,1,0.6),lam('#3fae4a'),P1.length*3);
@@ -177,7 +178,7 @@ GAMES.plat={
     addClouds(this,W.dark?0:14,[0,NW],[18,28],[-30,-12]);
   },
   topAt(x){ const i=Math.floor(x); if(i<0||i>=this.NW) return -1; for(let j=11;j>=0;j--) if(this.map[j*this.NW+i]==='#') return j+1; return -1; },
-  solid(i,j){ if(i<0||i>=this.NW) return true; if(j<0||j>11) return false; const c=this.map[j*this.NW+i]; return c==='#'||c==='='||c==='B'||c==='P'||c==='b'||c==='U'; },
+  solid(i,j){ if(i<0||i>=this.NW) return true; if(j<0||j>11) return false; const c=this.map[j*this.NW+i]; return c==='#'||c==='='||c==='B'||c==='P'||c==='b'||c==='U'||c==='D'; },
   oneway(i,j){ return i>=0&&i<this.NW&&j>=0&&j<=11&&this.map[j*this.NW+i]==='-'; },
   mkBubble(){ const m=new THREE.MeshLambertMaterial({color:'#8fe8ff',transparent:true,opacity:0.32,emissive:'#2a8fb0',depthWrite:false}); m.userData.own=true; this.bubM=new THREE.Mesh(sph(1.15),m); this.bubM.scale.set(0.9,1.15,0.9); this.scene.add(this.bubM); },
   onAction(){ this.throwLeaf(); },
@@ -276,7 +277,7 @@ GAMES.plat={
     else if(k==='leaf'){ this.leaf=1; $('hud').classList.add('plLeaf'); banner(IS_TOUCH?'🍃 Feuille-boomerang : touche 🍃 pour la lancer !':'🍃 Feuille-boomerang : appuie sur E !'); }
     else { this.spring=14; banner('👟 Chaussures à ressort : tu sautes plus haut !'); }
     sfx('buy'); },
-  kill(f){ if(f.dead) return; f.dead=1; f.sq=1; burst(this.scene,f.x,f.y+0.5,0.3,PE[f.k].col,10,5); sfx('squish'); addCoins(1); },
+  kill(f){ if(f.dead) return; if(PE[f.k].boss&&!plBossHit(this,f)) return; f.dead=1; f.sq=1; burst(this.scene,f.x,f.y+0.5,0.3,PE[f.k].col,10,5); sfx('squish'); addCoins(1); },
   updFoe(f,dt){
     const E=PE[f.k];
     if(f.dead){ f.sq-=dt*3; f.g.scale.set(1.2,Math.max(0.05,f.sq*0.6),1.2); if(f.sq<=0&&f.g.parent){ this.scene.remove(f.g); } return; }
@@ -287,7 +288,8 @@ GAMES.plat={
       if(f.vy<=0&&(this.solid(Math.floor(f.x),j))){ f.y=j+1; f.vy=0; }
       const ahead=f.x+f.dir*(E.w/2+0.05), ai=Math.floor(ahead), fj=Math.floor(f.y+0.3);
       if(this.solid(ai,fj)||!this.solid(ai,Math.floor(f.y-0.5))) f.dir*=-1;
-      f.x+=f.dir*E.sp*dt; if(f.y<-6){ f.dead=1; f.sq=0; } }
+      if(E.brain) E.brain(this,f,dt);
+      f.x+=f.dir*(f.spd||E.sp)*dt; if(f.y<-6){ f.dead=1; f.sq=0; } }
     f.g.position.set(f.x,f.y,0); f.g.rotation.y=f.dir>0?0:Math.PI;
     // contact avec le héros
     const hw=E.w/2;
@@ -320,5 +322,5 @@ GAMES.plat={
   stop(){ $('hud').classList.remove('plLeaf'); }
 };
 SONGS.plat={bpm:144,root:62,scale:[0,2,4,5,7,9,11],lead:'square',bass:'triangle',prog:[0,3,4,0],mel:[4,null,4,2,4,null,7,null, 5,null,4,2,0,null,null,null, 2,null,2,4,5,null,4,2, 4,null,null,2,0,null,null,null],drum:'k.h.s.hhk.k.s.h.',vol:0.6,pluck:true};
-GAME_EXTRA.push({id:'plat',ic:'🎈',t:'Royaume Saute-Nuage',d:'Cours et saute à travers 6 mondes : boîtes cadeaux, bonus magiques et 3 étoiles cachées par monde !',bg:'linear-gradient(140deg,#5fcf5a,#ff8fc7)',
+GAME_EXTRA.push({id:'plat',ic:'🎈',t:'Royaume Saute-Nuage',d:'Cours et saute à travers 10 mondes : boîtes cadeaux, bonus magiques, grands méchants et 3 étoiles cachées par monde !',bg:'linear-gradient(140deg,#5fcf5a,#ff8fc7)',
   best:()=>{ const n=(S.plat.st||[]).reduce((a,v)=>a+(v&1)+(v>>1&1)+(v>>2&1),0); return n||S.plat.lv?'🗺️ '+Math.min(PWORLDS.length,(S.plat.lv||0)+1)+'/'+PWORLDS.length+' mondes · ⭐ '+n+'/'+PWORLDS.length*3:'Nouveau !'; }});

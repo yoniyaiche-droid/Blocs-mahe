@@ -39,8 +39,8 @@ GAMES.obby={
     setupScene(this.scene,W.sky.top,W.sky.bot,W.sky.near,W.sky.far); addSky(this,W.sky); setLights(this,W.lights);
     Object.assign(this,{cp:0,deaths:0,movers:[],padSq:0,fallers:[],blinks:[],spins:[],jets:[],convs:[],stars:[],got:0,rec:[],recT:0,ghost:null,gdata:ghostLoad(w)});
     this.introT=OBW[w].ic+' '+W.n; this.introS='Monde '+(w+1)+' sur '+OBW.length;
-    const lava=new THREE.MeshLambertMaterial({color:w===0?'#ff5fb0':'#ff6a1f',emissive:w===0?'#c0006a':'#ff3300'}); lava.userData.own=true; this.lava=lava;
-    this['build'+w](); this.decor(w);
+    const lava=new THREE.MeshLambertMaterial({color:w===0?'#ff5fb0':'#ff6a1f',emissive:w===0?'#c0006a':'#ff3300'}); if(W.lava) lava.color.set(W.lava); lava.userData.own=true; this.lava=lava;
+    this.pends=[]; this.pats=[]; this.path=null; if(W.seq) this.buildSeq(W); else this['build'+w](); if(W.deco) W.deco(this); else this.decor(w);
     addAmb(this,W.amb);
     if(this.gdata){ const A=makeAvatar(S.avatar,'👻 Record',{}); A.root.traverse(o=>{ if(o.isMesh){ const ms=Array.isArray(o.material)?o.material:[o.material]; o.material=ms.map(m=>{ const c=m.clone(); c.transparent=true; c.opacity=0.35; c.depthWrite=false; c.userData.own=true; return c; }); if(o.material.length===1) o.material=o.material[0]; o.castShadow=false; } });
       this.scene.add(A.root); this.ghost=A; }
@@ -185,8 +185,8 @@ GAMES.obby={
   preStep(dt){
     const t=this.time;
     for(const b of this.movers){ const m=b.mv, off=Math.sin(t*m.spd+m.ph)*m.amp, q=b.b0;
-      const ox=m.ax==='x'?off:0, oy=m.ax==='y'?off:0, oz=m.ax==='z'?off:0;
-      b.dx=q[0]+ox-b.x0; b.dy=q[2]+oy-b.y0; b.dz=q[4]+oz-b.z0;
+      const ox=m.ax==='x'||m.ax==='o'?off:0, oy=m.ax==='y'?off:m.ax==='o'?-Math.cos(t*m.spd+m.ph)*m.amp:0, oz=m.ax==='z'?off:0;
+      b.dx=q[0]+ox-b.x0; b.dy=q[2]+oy-b.y0; b.dz=q[4]+oz-b.z0; if(b.dy>0) b.dy+=1e-4;   /* toujours un poil au-dessus : sinon l'arrondi pousse le joueur sur le côté */
       b.x0=q[0]+ox; b.x1=q[1]+ox; b.y0=q[2]+oy; b.y1=q[3]+oy; b.z0=q[4]+oz; b.z1=q[5]+oz;
       b.m.position.set((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2); }
     for(const b of this.fallers){ b.dx=0; b.dz=0; b.dy=0;
@@ -219,9 +219,10 @@ GAMES.obby={
       if(act&&touching(j.box)) return this.die(); }
     if(P.onGround&&P.ground){ const g=P.ground;
       if(g.cp!==undefined&&g.cp>this.cp){ this.cp=g.cp; sfx('cp'); banner('🚩 Point de contrôle !'); const f=this.flags[g.cp]; if(f) f.fm.color.set('#22c55e'); burst(this.scene,P.x,P.y+1,P.z,'#22c55e',10,4); }
-      if(g.bounce){ P.vy=g.bounce; P.onGround=false; P.ground=null; P.coyote=0; sfx('boing'); this.padSq=1; }
+      if(g.bounce){ P.vy=g.bounce; P.onGround=false; P.ground=null; P.coyote=0; sfx('boing'); if(g!==this.pad){ if(this.pad&&this.pad.m) this.pad.m.scale.y=1; this.pad=g; } this.padSq=1; }
       else if(g.finish) return this.win();
     }
+    if(this.pends.length||this.pats.length) if(this.dangers(dt)) return this.die();
     for(const hz of this.hazards) if(touching(hz)) return this.die();
     if(P.y<-8) return this.die();
     this.recT-=dt; if(this.recT<=0&&this.rec.length<6000){ this.recT=0.1; this.rec.push(+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.yaw.toFixed(2)); }
@@ -243,6 +244,6 @@ GAMES.obby={
       stats:[['Temps',fmtTime(t)+(rec?' ⭐ Record !':'')],['Étoiles','⭐ '+n+'/3'],['Chutes',this.deaths],['Pièces gagnées','+'+this.earned]]});
   },
   stop(){ closeChoice(); if(this.ghost) disposeAvatar(this.ghost); },
-  hud(){ setText('hW',OBW[this.w].ic+' '+(this.w+1)); setText('hTime',fmtTime(this.time)); setText('hCp',this.cp+'/2'); setText('hSt',this.got+'/3'); }
+  hud(){ setText('hW',OBW[this.w].ic+' '+(this.w+1)); setText('hTime',fmtTime(this.time)); setText('hCp',this.cp+'/'+(this.cps.length-1)); setText('hSt',this.got+'/3'); }
 };
 $('hud').addEventListener('click',e=>{ const t=e.target; if(!t||!t.closest||!t.closest('#obW')) return; if(G&&G.id==='obby'&&!G.over){ sfx('click'); G.pickWorld(); } });

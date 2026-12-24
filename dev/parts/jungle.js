@@ -70,7 +70,7 @@ GAMES.jungle={
   solid:GAMES.royale.solid, gridAdd:GAMES.royale.gridAdd, gridRemove:GAMES.royale.gridRemove, query:GAMES.royale.query,
   start(){
     this.frozen=true; this.ready=false; this.fp=true; this.grid=new Map(); this.qs=0; this.ground={x0:-1e4,x1:1e4,y0:-200,y1:-199,z0:-1e4,z1:1e4};
-    setupScene(this.scene,'#4aa8ff','#e0f8ff',30,120); cam.yaw=0; this.li=Math.min(S.jungle.lv||0,2);
+    setupScene(this.scene,'#4aa8ff','#e0f8ff',30,120); cam.yaw=0; this.li=Math.min(S.jungle.lv||0,JLV.length-1);
     heroPick(this,'jungle',()=>this.pickLevel());
   },
   pickLevel(){
@@ -80,12 +80,12 @@ GAMES.jungle={
   build(li){
     const L=JLV[li], sc=this.scene; this.li=li; this.L=L; addSky(this,L.sky); setLights(this,Object.assign({dir:[-14,26,18]},L.lights));
     if(L.dark){ this.bloom=0.7; this.bloomTh=0.66; }
-    const rows=[]; for(const id of L.lv.split(' ')) for(const r of JK[id]) rows.push(r);
+    this.traps=[]; const rows=[]; for(const id of L.lv.split(' ')) for(const r of JK[id]) rows.push(r);
     this.rows=rows; const NR=rows.length; this.NR=NR;
     this.crates=[]; this.berries=[]; this.foes=[]; this.logs=[]; this.rollers=[]; this.swings=[]; this.pads=[]; this.fx=[];
     const X=c=>(c-3)*JCS, Z=r=>-r*JCS, grT=[], raised=[], water=[];
     for(let r=0;r<NR;r++){ const row=rows[r]; let run=-1;
-      for(let c=0;c<=JW;c++){ const ch=c<JW?row[c]:'.', gnd=c<JW&&'.wnO'.indexOf(ch)<0;
+      for(let c=0;c<=JW;c++){ const ch=c<JW?row[c]:'.', gnd=c<JW&&'.wnOqm'.indexOf(ch)<0;
         if(gnd&&run<0) run=c; if(!gnd&&run>=0){ this.solid(X(run)-JCS/2,-3,Z(r)-JCS/2,X(c-1)+JCS/2,0,Z(r)+JCS/2,null,{gnd:1}); run=-1; }
         if(c>=JW) continue; const x=X(c), z=Z(r);
         if(gnd) grT.push([x,z]);
@@ -95,6 +95,7 @@ GAMES.jungle={
         if('cbkxli'.indexOf(ch)>=0) this.mkCrate(ch,x,z);
         if(ch==='o'||ch==='O') this.berries.push({x,y:ch==='O'?1.4:0.9,z,on:true});
         if('rpvh'.indexOf(ch)>=0) this.foes.push({k:ch,x,z,x0:x,z0:z,y:ch==='v'?1.5:0,dir:1,t:rand(0,6),dead:0,sq:0,g:null});
+        if(ch==='q'||ch==='m'||ch==='j') this.mkTrap(ch,x,z,r,c);
         if(ch==='L') this.rollers.push({z,t:0,zEnd:z+7*JCS});
         if(ch==='S') this.swings.push({z,t:rand(0,2)});
         if(ch==='g') this.goal={x,z}; } }
@@ -195,6 +196,7 @@ GAMES.jungle={
     // troncs qui se balancent
     for(const sw of this.swings){ sw.t+=dt; const a=Math.sin(sw.t*1.7)*0.62; sw.g.rotation.z=a; const lx=Math.sin(a)*5.4, ly=6.5-Math.cos(a)*5.4;
       if(Math.abs(P.z-sw.z)<0.9&&Math.abs(P.x-lx)<1.4&&P.y<ly+0.5&&P.y+1.7>ly-0.5) this.hurt(); }
+    if(this.traps.length) this.updTraps(dt);
     // luciole gardienne
     this.lumiG.visible=this.lumi>0; if(this.lumi>0){ this.lumiG.position.set(P.x+Math.cos(t*2)*0.8,P.y+2+Math.sin(t*3)*0.2,P.z+Math.sin(t*2)*0.8); this.lumiG.children[0].scale.setScalar(this.lumi>1?1.6:1); this.lumiG.children.forEach(c=>{ if(c.userData.wing) c.rotation.x=Math.sin(t*40)*0.6; }); }
     if(this.water){ this.water.position.y=-0.7+Math.sin(t*1.2)*0.04; }
@@ -242,5 +244,5 @@ GAMES.jungle={
   stop(){}
 };
 SONGS.jungle={bpm:132,root:57,scale:[0,3,5,7,10],lead:'triangle',bass:'square',prog:[0,0,3,4],mel:[0,null,2,3,null,2,0,null, 4,null,3,2,null,0,null,null, 0,2,3,null,4,null,3,2, 0,null,null,null,2,null,0,null],drum:'k..hk.s.k.hhk.s.',vol:0.6,pluck:true};
-GAME_EXTRA.push({id:'jungle',ic:'🌀',t:'Course de la Jungle',d:'Fonce dans la jungle, casse les caisses, fais la toupie et évite les troncs qui roulent !',bg:'linear-gradient(140deg,#2fbf71,#ffb020)',
+GAME_EXTRA.push({id:'jungle',ic:'🌀',t:'Course de la Jungle',d:'9 niveaux de course folle : casse les caisses, fais la toupie, évite les troncs, les flammes et les dalles qui tombent !',bg:'linear-gradient(140deg,#2fbf71,#ffb020)',
   best:()=>{ const g=(S.jungle.gem||[]).reduce((a,v)=>a+(v?1:0),0); return S.jungle.lv||g?'🌿 '+Math.min(JLV.length,(S.jungle.lv||0)+1)+'/'+JLV.length+' niveaux · 💎 '+g+'/'+JLV.length:'Nouveau !'; }});

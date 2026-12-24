@@ -95,7 +95,7 @@ RC_CIRC.plage={n:'Plage tropicale',ic:'🏝️',sign:'PLAGE TURBO',build:'buildB
   pts:[[0,0,1],[80,4,0],[140,-4,0],[195,30,2],[205,90,4],[165,130,6],[110,120,2],[70,150,0],[10,175,0],[-60,165,3],[-120,175,6],[-175,135,3],[-180,70,0],[-130,20,0],[-60,-2,1]],
   sky:{top:'#2f8cff',mid:'#8fd8ff',bot:'#e8fbff',under:'#bfeaff',sun:{u:0.35,el:45,r:20,c:'#fffbe8',glow:'rgba(255,250,220,.8)',gl:7},near:90,far:460},
   light:{hemi:['#fff8e8','#6a9ab8',0.75],sun:['#fff6e0',1.0],dir:[25,40,15]},road:{base:'#4a4650',wall:['#2ec4b6','#ffffff','#ff9f1c','#ffffff']}};
-const RC_MODES={race:{n:'Course',ic:'🏁',d:'3 tours contre 5 pilotes'},champ:{n:'Championnat',ic:'🏆',d:'3 circuits à la suite, des points à chaque course'},
+const RC_MODES={race:{n:'Course',ic:'🏁',d:'3 tours contre 5 pilotes'},champ:{n:'Championnat',ic:'🏆',d:'3 coupes de 3 circuits, des points à chaque course'},
   trial:{n:'Contre-la-montre',ic:'⏱️',d:'Seul contre ton fantôme : bats ton record !'},elim:{n:'Élimination',ic:'💥',d:'Toutes les 25 s, le dernier est éliminé'}};
 const RC_CARS={eclair:{n:'Éclair',ic:'⚡',c:'#ffd23f',s:0,price:0,top:1,grip:1,nit:1,mass:1,d:'Équilibrée, parfaite pour commencer'},
   tornade:{n:'Tornade',ic:'🌪️',c:'#3ad17a',s:1,price:300,top:1.03,grip:0.97,nit:1,mass:1.25,d:'Costaude : elle pousse fort'},
@@ -469,7 +469,7 @@ GAMES.race={
     this.phase='menu'; this.showCar(S.race.car);
     const items=Object.keys(RC_MODES).map(k=>({ic:RC_MODES[k].ic,t:RC_MODES[k].n,d:RC_MODES[k].d,on:k===this.mode&&k!=='champ',cb:()=>{
       this.mode=k; if(k!=='champ'){ S.race.mode=k; save(); this.circMenu(); return; }
-      RC_CHAMP.on=true; RC_CHAMP.i=0; RC_CHAMP.pts={}; RC_CHAMP.cont=false; this.useCirc(RC_CHAMP.order[0]); }}));
+      this.cupMenu(); }}));
     const car=RC_CARS[S.race.car]||RC_CARS.eclair; items.push({ic:'🔧',t:'Garage',d:car.ic+' '+car.n+' · voitures et améliorations',bg:'#fff4d6',cb:()=>this.garage()});
     openChoice({title:'🏎️ Turbo Bolides',sub:'Comment veux-tu jouer ?',close:false,items});
   };
@@ -604,6 +604,7 @@ GAMES.race={
     if(RC_CHAMP.i<RC_CHAMP.order.length-1){ RC_CHAMP.i++; RC_CHAMP.cont=true; const C=RC_CIRC[RC_CHAMP.order[RC_CHAMP.i]];
       showResult({icon:'🏆',title:'Course '+RC_CHAMP.i+'/3 : '+place+'e',sub:'Championnat · +'+coins+' 🪙 · prochaine course : '+C.ic+' '+C.n,stats,again:'▶️ Course suivante'}); return; }
     const bonus=[150,80,50][rank-1]||0; if(bonus) addCoins(bonus); let gift='';
+    if(RC_CHAMP.cup&&rank<=3){ const W=S.race.cups||(S.race.cups={}); if(!W[RC_CHAMP.cup]||rank<W[RC_CHAMP.cup]) W[RC_CHAMP.cup]=rank; }
     if(rank===1){ S.race.champW=(S.race.champW||0)+1; if(S.race.cars.indexOf('fantome')<0){ S.race.cars.push('fantome'); gift='👻 La voiture Fantôme est à toi ! '; } }
     save(); RC_CHAMP.on=false; RC_CHAMP.cont=false;
     showResult({icon:rank===1?'👑':rank<=3?'🥈':'🏁',title:rank===1?'Champion !':'Championnat : '+rank+'e',sub:gift+(bonus?'Bonus +'+bonus+' 🪙':'Retente ta chance !'),stats});
@@ -702,5 +703,5 @@ GAMES.race={
   };
 }
 SONGS.race={bpm:150,root:57,scale:[0,2,3,5,7,8,10],lead:'sawtooth',bass:'square',prog:[0,5,3,6],mel:[0,null,3,null,5,null,7,5, 3,null,5,null,3,2,0,null, 0,null,3,null,5,null,8,7, 5,null,3,null,2,null,null,null],drum:'k.hsk.hsk.hsk.hs',vol:0.55,octBass:true};
-GAME_EXTRA.push({id:'race',ic:'🏎️',t:'Turbo Bolides',d:'6 circuits, garage et améliorations, championnat, contre-la-montre, élimination, bonus et accrochages spectaculaires !',bg:'linear-gradient(140deg,#ff7e5f,#6a3cff)',
+GAME_EXTRA.push({id:'race',ic:'🏎️',t:'Turbo Bolides',d:'9 circuits, garage et améliorations, 3 coupes, contre-la-montre, élimination, bonus et accrochages spectaculaires !',bg:'linear-gradient(140deg,#ff7e5f,#6a3cff)',
   best:()=>S.race.wins?'🏆 '+S.race.wins+' victoire'+(S.race.wins>1?'s':'')+(S.race.best?' · '+fmtTime(S.race.best):''):S.race.n?'🏁 '+S.race.n+' course'+(S.race.n>1?'s':''):'Nouveau !'});
