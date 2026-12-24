@@ -14354,6 +14354,15 @@ function telUpd(g,dt,hit){ for(let i=g.tel.length-1;i>=0;i--){ const q=g.tel[i];
   q.t2-=dt; const u=clamp(q.t2/0.55,0,1), h=(q.o.h||3.4)*Math.sin(Math.min(1,(1-u)*3)*Math.PI/2)*(0.4+0.6*u); q.fx.scale.set(q.r*0.8*(0.5+0.5*u),Math.max(0.05,h),q.r*0.8*(0.5+0.5*u)); q.fx.position.set(q.x,q.y+h/2,q.z); q.fx.material.opacity=0.6*u;
   if(q.t2<=0){ g.scene.remove(q.fx); g.tel.splice(i,1); } } }
 
+/* un gros monstre entre la caméra et le joueur bouchait tout l'écran : il devient transparent */
+function camVoit(){ const g=G; if(!g||g.id!=='arena'||!g.slimes) return; const V=g.voit||(g.voit=[]); let n=0;
+  const ux=cam.tx-cam.px, uy=cam.ty-cam.py, uz=cam.tz-cam.pz, L=Math.hypot(ux,uy,uz)||1;
+  for(const s of g.slimes){ if(s.dead||s.hid||s.T.size<1.2) continue; const R=s.T.size*0.74, cx=s.x-cam.px, cy=s.y+s.T.size*0.5-cam.py, cz=s.z-cam.pz, t=(cx*ux+cy*uy+cz*uz)/L; if(Math.hypot(cx,cy,cz)>R+0.25){ if(t<-R||t>L-0.5||t>R*2.7||Math.hypot(cx-ux/L*t,cy-uy/L*t,cz-uz/L*t)>R) continue; } s.g.visible=false;
+    let m=V[n]; if(!m){ const q=new THREE.MeshBasicMaterial({transparent:true,opacity:0.24,depthWrite:false}); q.userData.own=true; m=V[n]=new THREE.Mesh(sph(0.5),q); m.renderOrder=3; g.scene.add(m); } n++;
+    m.visible=true; m.material.color.set(s.T.color); m.scale.set(s.T.size*1.1*s.g.scale.x,s.T.size*s.g.scale.y,s.T.size*1.1*s.g.scale.z); m.position.set(s.x,s.y+s.T.size*0.5*s.g.scale.y,s.z); }
+  for(let i=n;i<V.length;i++) V[i].visible=false; }
+{ const uc=updateCam; updateCam=function(dt){ uc(dt); camVoit(); }; }
+
 /* ---------- Arène des Slimes : 5 arènes, 5 boss ---------- */
 function slDeco(k){ return (g,sz)=>{ const add=(geo,c,x,y,z,sx,sy,s2,rx,rz)=>{ const m=mk(geo,c,false); m.position.set(x*sz,y*sz,z*sz); m.scale.set(sx*sz,sy*sz,(s2||sx)*sz); if(rx) m.rotation.x=rx; if(rz) m.rotation.z=rz; g.add(m); return m; };
   if(k==='flame'){ for(const [x,h] of [[-0.2,0.3],[0,0.5],[0.2,0.32]]) add(cone(0.5,1,7),emat('#ffb020','#ff5a00'),x,0.8+h/2,0,0.3,h); }
