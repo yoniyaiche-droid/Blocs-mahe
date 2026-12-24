@@ -35,7 +35,31 @@ const TROS=[
   {id:'ro',ic:'👑',t:'Dernier debout',d:'Gagne une Bataille Royale',n:1,c:120,v:()=>S.best.royaleWins||0},
   {id:'ra',ic:'🏎️',t:'Pilote',d:'Gagne une course',n:1,c:70,v:()=>S.race.wins||0},
   {id:'eg',ic:'🐣',t:'Éleveur',d:'Aie 4 animaux dans ta base',n:4,c:50,v:()=>(S.egg.slots||[]).filter(s=>s&&s.k==='pet').length},
-  {id:'pr',ic:'🏴‍☠️',t:'Grand pirate',d:'Trouve le trésor de l\'Océan',n:1,c:120,v:()=>S.pir.wins||0}];
+  {id:'pr',ic:'🏴‍☠️',t:'Grand pirate',d:'Trouve le trésor de l\'Océan',n:1,c:120,v:()=>S.pir.wins||0},
+  /* niveaux, voyage, duel, joueurs et fêtes (sections 52 à 60) */
+  {id:'lv5',ic:'🎖️',t:'Aventurier',d:'Atteins le niveau 5',n:5,c:60,v:()=>voyS().lv},
+  {id:'lv10',ic:'🥇',t:'Héros',d:'Atteins le niveau 10',n:10,c:120,v:()=>voyS().lv},
+  {id:'lv20',ic:'🦸',t:'Super-héros',d:'Atteins le niveau 20',n:20,c:300,v:()=>voyS().lv},
+  {id:'s50',ic:'⭐',t:'Petit ciel étoilé',d:'Gagne 50 étoiles en tout',n:50,c:80,v:()=>allStars()},
+  {id:'s100',ic:'🌟',t:'Voie lactée',d:'Gagne 100 étoiles en tout',n:100,c:150,v:()=>allStars()},
+  {id:'s200',ic:'🌠',t:'Galaxie',d:'Gagne 200 étoiles en tout',n:200,c:300,v:()=>allStars()},
+  {id:'vo1',ic:'🗝️',t:'Premier coffre',d:'Ouvre un coffre du Grand Voyage',n:1,c:60,v:()=>_sum(voyS().c)},
+  {id:'vo8',ic:'🏰',t:'Grand voyageur',d:'Ouvre les 8 coffres du Voyage',n:8,c:500,v:()=>_sum(voyS().c)},
+  {id:'du5',ic:'🤜',t:'Bon joueur',d:'Joue 5 duels',n:5,c:50,v:()=>duoS().n},
+  {id:'du9',ic:'🤖',t:'Plus fort que Titania',d:'Bats le robot n° 5 au duel',n:1,c:150,v:()=>VN.b('du',4)},
+  {id:'lu3',ic:'🏔️',t:'Trop rapide !',d:'Échappe à l\'Avalanche en luge',n:1,c:100,v:()=>VN.b('lg',3)},
+  {id:'to2',ic:'🚀',t:'Décollage',d:'Fais décoller la fusée de la Tour',n:1,c:120,v:()=>VN.b('tw',8)},
+  {id:'fo3',ic:'🪐',t:'Champion des planètes',d:'Gagne la Coupe Galactique',n:1,c:200,v:()=>VN.b('ft',2)},
+  {id:'pi3',ic:'📖',t:'Livre de recettes',d:'Trouve 16 recettes de pizza',n:16,c:150,v:()=>VN.rec()},
+  {id:'zi3',ic:'🎤',t:'Star de la scène',d:'Réussis 5 concerts',n:5,c:150,v:()=>VN.cnt('zk')},
+  {id:'pr3',ic:'⚓',t:'Roi des 3 mers',d:'Trouve le trésor des 3 mers',n:3,c:200,v:()=>VN.cnt('pir')},
+  {id:'te3',ic:'🗿',t:'Archéologue',d:'Trouve le trésor des 3 temples',n:3,c:200,v:()=>VN.cnt('tpl')},
+  {id:'be2',ic:'🧊',t:'Dompteur des glaces',d:'Bats la Reine Boréale',n:1,c:150,v:()=>nivS('bs').b2?1:0},
+  {id:'eg2',ic:'🥚',t:'Album complet',d:'Trouve 20 animaux dans les œufs',n:20,c:200,v:()=>VN.eggs()},
+  {id:'br3',ic:'🤪',t:'Collectionneur fou',d:'Découvre 30 brainrots',n:30,c:200,v:()=>S.br.dex.length},
+  {id:'ob10',ic:'🏃',t:'Rien ne m\'arrête',d:'Finis les 10 mondes du Parcours',n:10,c:250,v:()=>S.ob.done.filter(Boolean).length},
+  {id:'fe1',ic:'🎉',t:'Fêtard',d:'Gagne les 3 lots d\'une fête',n:3,c:100,v:()=>Math.max(0,...Object.values(famS().h||{}).map(x=>x|0))},
+  {id:'fe5',ic:'🗓️',t:'Toutes les saisons',d:'Gagne un lot dans 5 fêtes',n:5,c:400,v:()=>Object.keys(famS().h||{}).length}];
 const TRO={ok:null,t:0};
 function troS(){ if(TRO.ok&&S.tro===TRO.ok) return TRO.ok; const d=S.tro&&typeof S.tro==='object'?S.tro:{}, g={}; if(d.g&&typeof d.g==='object') for(const t of TROS) if(d.g[t.id]) g[t.id]=1; return TRO.ok=S.tro={g,net:d.net?1:0}; }
 const troN=t=>t.n||GAME_LIST.length, troCount=()=>Object.keys(troS().g).length;

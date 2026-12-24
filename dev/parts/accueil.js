@@ -28,10 +28,10 @@ function gameCard(g,big){
 const homeQ=(p,s)=>p.querySelector?p.querySelector(s):null;   /* les tests Node n'ont pas de vraie page */
 function homeSurprise(){ const H=homeD(), L=GAME_LIST.filter(g=>g.id!==H.last), nv=L.filter(g=>!H.n[g.id]), P_=nv.length&&Math.random()<0.6?nv:L, g=P_[Math.floor(Math.random()*P_.length)]; if(!g) return; toast('🎲 '+g.ic+' '+g.t+' !'); openGame(g.id); }
 function homeDraw(p){
-  const H=homeD(), hi=el('div','hi'); hi.appendChild(document.createTextNode('Salut ')); const nm=el('span'); nm.textContent=S.name; hi.appendChild(nm); hi.appendChild(document.createTextNode(' ! À quoi on joue ?')); p.appendChild(hi);
+  const H=homeD(), hi=el('div','hi'), ht=el('div'); ht.appendChild(document.createTextNode('Salut ')); const nm=el('span'), hq=el('small'); nm.textContent=S.name; ht.appendChild(nm); ht.appendChild(document.createTextNode(' !')); hq.textContent='À quoi on joue ?'; ht.appendChild(hq); hi.appendChild(ht); joBtn(hi); p.appendChild(hi);
   if(HM.cat==='fav'&&!H.fav.length) HM.cat='all';
   const live=NET.role==='host'||NET.role==='guest'; if(live) netCard(p);   /* en ligne : la grande carte avec le code */
-  const mc=GAME_LIST[0], all=HM.cat==='all'; if(all){ p.appendChild(gameCard(mc,true)); voyCard(p); }   /* section 57 */
+  const mc=GAME_LIST[0], all=HM.cat==='all'; if(all){ p.appendChild(gameCard(mc,true)); voyCard(p); evCard(p); }   /* sections 57 et 60 */
   /* tuiles rapides */
   const q=el('div','qk'), tile=(ic,t,bdg,fn,id)=>{ const b=el('button','qt'), i=el('span','qi'), s=el('b'); i.textContent=ic; s.textContent=t; b.appendChild(i); b.appendChild(s); if(bdg){ const e=el('em'); e.textContent=bdg; b.appendChild(e); } if(id) b.id=id; b.addEventListener('click',fn); q.appendChild(b); return b; };
   const D=dailyEnsure(), nd=D.list.filter((c,i)=>D.done[i]).length, netOk=!(S.par&&S.par.net===false);

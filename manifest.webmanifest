@@ -1,7 +1,7 @@
 {
-  "name": "Blocs Mahé : 19 jeux 3D",
+  "name": "Blocs Mahé : 20 jeux 3D",
   "short_name": "Blocs Mahé",
-  "description": "19 mini-jeux 3D gratuits pour enfants, sans pub ni achat : Monde de Blocs, courses, foot, luge, musique, pizzeria… seul ou avec des copains.",
+  "description": "20 mini-jeux 3D gratuits pour enfants, sans pub ni achat : Monde de Blocs, courses, foot, luge, musique, pizzeria… seul ou avec des copains.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
@@ -89,7 +89,7 @@
       "sizes": "540x960",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "19 jeux à choisir"
+      "label": "20 jeux à choisir"
     },
     {
       "src": "img/ecran-2.webp",

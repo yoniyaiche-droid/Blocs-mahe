@@ -15,8 +15,8 @@ old=open('index.html',encoding='utf-8').read()
 tags=old[old.index('<link rel="manifest"'):old.index('<link rel="apple-touch-icon" href="icon-192.png">')+len('<link rel="apple-touch-icon" href="icon-192.png">')]+"\n"
 build=str(int(time.time()))
 SITE='https://blocs-mahe.vercel.app/'
-OG='<meta name="description" content="19 mini-jeux 3D gratuits pour enfants, sans pub ni achat : Monde de Blocs, courses, foot, luge, musique, pizzeria…">\n'+''.join('<meta property="og:%s" content="%s">\n'%kv for kv in [
-  ('type','website'),('site_name','Blocs Mahé'),('locale','fr_FR'),('title','Blocs Mahé : 19 jeux 3D gratuits'),('description','Construis, cours, glisse, cuisine et joue de la musique, seul ou avec tes copains !'),
+OG='<meta name="description" content="20 mini-jeux 3D gratuits pour enfants, sans pub ni achat : Monde de Blocs, courses, foot, luge, musique, pizzeria…">\n'+''.join('<meta property="og:%s" content="%s">\n'%kv for kv in [
+  ('type','website'),('site_name','Blocs Mahé'),('locale','fr_FR'),('title','Blocs Mahé : 20 jeux 3D gratuits'),('description','Construis, cours, glisse, cuisine et joue de la musique, seul ou avec tes copains !'),
   ('url',SITE),('image',SITE+'img/partage.jpg'),('image:width','1200'),('image:height','630')])+'<meta name="twitter:card" content="summary_large_image">\n'
 def esb(code,loader):
     """compresse avec esbuild ; renvoie None si l'outil manque ou échoue"""

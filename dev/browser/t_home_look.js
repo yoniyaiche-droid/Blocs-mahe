@@ -2,7 +2,7 @@
 const T=window.__t, wait=ms=>new Promise(r=>setTimeout(r,ms)), log=[]; let fails=0; const ok=(c,t)=>{ log.push((c?'✔ ':'✘ ')+t); if(!c) fails++; };
 const Q=s=>document.querySelector(s), QA=s=>[...document.querySelectorAll(s)], S=T.getS(), txt=(s,t)=>QA(s).find(e=>e.textContent.includes(t)), pane=Q('#pane-play');
 await window.__shot('hm0'); const first=Q('#pane-play .card'); ok(/Monde de Blocs/.test(first.textContent)&&first.classList.contains('hero'),'le Monde de Blocs est le premier, en grand');
-ok(QA('#pane-play .gc').length===19,'19 jeux à l\'accueil ('+QA('#pane-play .gc').length+')'); ok(QA('.nw').length===4,'4 jeux « NOUVEAU »');
+ok(QA('#pane-play .gc').length===20,'20 jeux à l\'accueil ('+QA('#pane-play .gc').length+')'); ok(QA('.nw').length===5,'5 jeux « NOUVEAU »');
 pane.scrollTop=560; await wait(700); await window.__shot('hm1'); const im=QA('#pane-play img.th'); ok(im.filter(i=>i.complete&&i.naturalWidth>0).length>=6,'les vraies images se chargent ('+im.filter(i=>i.complete&&i.naturalWidth>0).length+')');
 /* favoris et catégories */
 QA('.favb')[1].click(); QA('.favb')[3].click(); ok(S.home.fav.length===2,'2 favoris'); txt('.chip','Action').click(); await wait(300); const na=QA('#pane-play .gc').length; ok(na>=5&&na<12&&!Q('.hero'),'catégorie Action : '+na+' jeux'); await window.__shot('hm2'); txt('.chip','Favoris').click(); await wait(200); ok(QA('#pane-play .gc').length===2,'catégorie Favoris'); txt('.chip','Tous').click(); await wait(100); pane.scrollTop=0;
