@@ -168,6 +168,9 @@ const ALCOL={moon:'#9be37a',mars:'#7fd8ff',ice:'#c77dff',venus:'#3ad17a',mercury
       for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++){ put(u+a,v+b,T+17,a===0&&b===0?32:18); } }
     return {x:cx,z:cz,top:T,ops,stadium:true,key:'stadium'}; };
   { const gp=M.genPost; M.genPost=function(W,cx,cz){ const r=gp?gp.apply(this,arguments):undefined; const Q=this.stadiumQ(); if(Q&&Math.abs(cx*16+8-Q.x)<64&&Math.abs(cz*16+8-Q.z)<56) this.stampVillage(W,cx,cz,Q); return r; }; }
+  /* une pyramide ne reste pas à moitié sous le stade : elle lui laisse la place */
+  { const rp=M.regionP; M.regionP=function(rx,rz){ const k=ck(rx,rz); if(this.pcache.has(k)) return this.pcache.get(k); const Q=rp.call(this,rx,rz); if(!Q||this.dim&&this.dim!=='earth') return Q; const S=this.stadiumQ();
+      if(!S||Math.abs(Q.x-S.x)>54||Math.abs(Q.z-S.z)>44) return Q; this.pcache.set(k,null); const i=this.pyramids.indexOf(Q); if(i>=0) this.pyramids.splice(i,1); for(const c of Q.chests) this.chestInfo.delete(c); return null; }; }
   M.ballReset=function(){ const Q=this.stQ, b=this.ball; if(!Q||!b) return; b.x=Q.x+0.5; b.z=Q.z+0.5; b.y=Q.top+2.5; b.vx=b.vy=b.vz=0; b.goalT=0; };
   M.ballKick=function(dx,dz,pw,up){ const b=this.ball; if(!b) return; const l=Math.hypot(dx,dz)||1; b.vx=dx/l*pw; b.vz=dz/l*pw; b.vy=Math.max(b.vy,up); tone(220,140,0.08,'square',0.04); };
   M.ballTick=function(dt){

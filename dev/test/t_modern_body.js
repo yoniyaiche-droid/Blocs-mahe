@@ -80,7 +80,7 @@ SS.build=[]; SS.buildEnv=2; T.startGame('build'); { let G=T.getG(); frames(5);
 console.log('ŒUFS');
 check(T.sanitizeItem({k:'pet',r:'L',sp:T.PET_BY_ID[Object.keys(T.PET_BY_ID)[0]].id,sh:1}).sh===1,'un animal brillant reste brillant en sauvegarde');
 T.startGame('eggs'); { const G=T.getG(); frames(10); G.goldT=0; frames(2); check(!!G.gold,'un œuf doré apparaît');
-  const gd=G.gold; place(gd.x,0,gd.z); P.inv=0; frames(2); check(G.me.carry&&G.me.carry.r==='L','ramasser l\'œuf doré (légendaire)');
+  const gd=G.gold; place(gd.x,0,gd.z); P.inv=0; frames(2); if(G.me.carry&&G.me.carry.r!=='L'){ G.me.carry=null; G.me.cm=null; frames(2); } /* un œuf normal pouvait être au même endroit */ check(G.me.carry&&G.me.carry.r==='L','ramasser l\'œuf doré (légendaire)');
   check(G.nests.every(n=>n.guard.al),'chaque gardien a son ❗');
 } T.exitGame();
 

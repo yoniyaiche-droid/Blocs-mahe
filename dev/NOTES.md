@@ -235,7 +235,7 @@ Demande : « améliore l'application au maximum, rajoute des niveaux et tout ce 
 - Tests : `t_niveaux*.js`, `t_voyage.js`, `t_duo.js regles|force1|force2`, `t_famille.js` ; Chrome `t_niv*_look.js`, `t_voyage_look.js`, `t_duo_look.js?part=menu|robot|deux`, `t_famille_look.js?part=fetes|joueurs|objets`, `t_gaucher.js`, `node joueurs.js` (vrais rechargements).
 - Tests ajoutés avant l'envoi : `dev/browser/petits.js 320x568|667x375|844x390` (nouveaux écrans sur petits téléphones et à l'horizontale), `t_poids.js` (objets à dessiner dans l'accueil des fêtes et le Duel, avec `PG=game_t.html`), `ancienne.js <dossier ancienne version> 0|1` (mise à jour chez quelqu'un qui joue déjà : partie gardée, 20 jeux ouverts, « Quoi de neuf ? » une seule fois).
 - Arène : `camVoit()` (niveaux2.js) rend transparent un gros slime placé entre la caméra et le joueur (avant, un boss pouvait boucher tout l'écran).
-- `harness.js` dépend du hasard des villages et pyramides : graine 4 (graine 1 : une pyramide tombe trop près d'autre chose et 10 vérifications échouent).
+- Monde de Blocs : le stade pouvait être construit sur une pyramide (1 sur 130 environ, 9 vérifications de `harness.js` échouaient alors au hasard) ; la pyramide lui laisse maintenant la place (`regionP` dans mcfun.js). Test : `t_pyramides.js 10 8`.
 - Une page de jeu enregistre une dernière fois quand on la quitte : un test qui modifie la sauvegarde doit attendre ~1 s après avoir quitté le jeu.
 
 ## Tester (les scripts lisent `/home/claude/blocs-mahe/dev/index.master.html` et travaillent dans `/home/claude/test` et `/home/claude/browser` : copier `dev/test/*` et `dev/browser/*` dans ces dossiers)
