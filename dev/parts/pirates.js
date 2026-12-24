@@ -45,20 +45,20 @@ GAMES.pirates={
   hint:'ZQSD/WASD : bouger · Espace : sauter · E : épée / ouvrir · F : pouvoir · G : transformation · R : fruits · B : bateau',
   autoJump:true, far:300,
   hudHTML:'<div class="pill">❤️ <b id="pHp">100</b></div><div class="pill ia" id="pFruitP">🍎 <b id="pFruit">—</b></div><div class="pill">🔑 <b id="pKeys">0/3</b></div><div class="pill" id="pBossP" style="display:none">👑 <b id="pBoss">0</b></div>',
-  get jumpV(){ return this.form==='cat'?14.5:this.form==='giant'?12.5:11.5; },
+  get jumpV(){ return this.form==='bubble'?15.5:this.form==='cat'?14.5:this.form==='giant'?12.5:11.5; },
   speedMul(){ let m=this.form?FRUITS[this.form].sp:1; if(P.y<0.45&&!P.fly&&this.hgt(P.x,P.z)<=0) m*=0.55; return m; },
   hk(i,j){ return (i+700)*1500+(j+700); },
   hgt(x,z){ return this.H.get(this.hk(Math.floor(x),Math.floor(z)))||0; },
   start(){
-    const sc=this.scene; setupScene(sc,'#46b2ff','#dff6ff',80,260);
+    const sc=this.scene, SM=this.sea=SEAS[this.si=nivNet(nivS('pir').l,SEAS.length)]; setupScene(sc,SM.sky[0],SM.sky[1],80,260);
     const rng=mulberry32((Math.random()*1e9)|0); this.rng=rng; const rr=(a,b)=>a+rng()*(b-a);
     Object.assign(this,{H:new Map(),enemies:[],chests:[],pearls:[],shots:[],ice:[],solids:[],keys:0,kills:0,hp:100,hpMax:100,hurtT:0,regenT:0,acd:0,pcd:0,form:null,fruit:'fire',owned:new Set(['fire']),swordLv:0,
       sail:null,boat:null,fm:null,tintList:null,pounce:0,breath:0,panel:null,merchant:null,sh:0,fruitsFound:0,bossHp:0,bossDead:false,spawnPt:null,ring:[],mark:null});
     const n1=valueNoise(rng,7), n2=valueNoise(rng,3), A0=rng()*TAU;
     const pol=(a,r)=>[Math.round(Math.cos(a)*r),Math.round(Math.sin(a)*r)];
-    this.isl=[{id:'home',x:0,z:0,R:27,n:'Île du Port'}];
-    ['Île du Crabe','Île du Requin','Île du Corail'].forEach((n,i)=>{ const [x,z]=pol(A0+i*TAU/3,100); this.isl.push({id:'camp'+i,x,z,R:24,n,chief:['Chef Crabe 🦀','Chef Requin 🦈','Chef Corail 🪸'][i]}); });
-    { const [x,z]=pol(A0+TAU/6,188); this.isl.push({id:'boss',x,z,R:28,n:'Île du Crâne'}); }
+    this.isl=[{id:'home',x:0,z:0,R:27,n:SM.isl[0]}];
+    SM.isl.slice(1,4).forEach((n,i)=>{ const [x,z]=pol(A0+i*TAU/3,100); this.isl.push({id:'camp'+i,x,z,R:24,n,chief:SM.ch[i]}); });
+    { const [x,z]=pol(A0+TAU/6,188); this.isl.push({id:'boss',x,z,R:28,n:SM.isl[4]}); }
     for(const I of this.isl){ const R=I.R, N=Math.ceil(R*2+8), x0=Math.floor(I.x-R-4), z0=Math.floor(I.z-R-4), E=new Float32Array(N*N);
       for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const d=Math.hypot(x0+i+0.5-I.x,z0+j+0.5-I.z)/R; E[j*N+i]=(1-d*1.15)*1.15+(n1(x0+i+400,z0+j+400)*0.65+n2(x0+i+400,z0+j+400)*0.35-0.5)*0.8; }
       for(let j=1;j<N-1;j++) for(let i=1;i<N-1;i++){ let s=0; for(let b=-1;b<=1;b++) for(let a=-1;a<=1;a++) s+=E[(j+b)*N+i+a]; const h=clamp(Math.floor(s/9*7),0,6); if(h>0) this.H.set(this.hk(x0+i,z0+j),h); } }
@@ -73,19 +73,19 @@ GAMES.pirates={
         for(let y=Math.min(h-1,mn);y<=h-1;y++) cubes.push(i,j,y,h); }
       const cnt=cubes.length/4, imat=new THREE.MeshLambertMaterial({map:tileTex}); imat.userData.own=true;
       const im=new THREE.InstancedMesh(box(1,1,1),imat,cnt), mtx=new THREE.Matrix4(), col=new THREE.Color();
-      for(let n=0;n<cnt;n++){ const i=cubes[n*4], j=cubes[n*4+1], y=cubes[n*4+2], h=cubes[n*4+3]; mtx.makeTranslation(i+0.5,y+0.5,j+0.5); im.setMatrixAt(n,mtx); col.set(islandColor(h,y)); col.offsetHSL(0,0,(rng()-0.5)*0.06); im.setColorAt(n,col); }
+      for(let n=0;n<cnt;n++){ const i=cubes[n*4], j=cubes[n*4+1], y=cubes[n*4+2], h=cubes[n*4+3]; mtx.makeTranslation(i+0.5,y+0.5,j+0.5); im.setMatrixAt(n,mtx); col.set((SM.col||islandColor)(h,y)); col.offsetHSL(0,0,(rng()-0.5)*0.06); im.setColorAt(n,col); }
       im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.castShadow=true; im.receiveShadow=true; im.frustumCulled=false; sc.add(im); }
     // mer
-    { const pg=new THREE.PlaneGeometry(1000,1000); pg.userData.own=true; const wm=new THREE.MeshLambertMaterial({color:'#2fa4ff',transparent:true,opacity:0.74}); wm.userData.own=true;
+    { const pg=new THREE.PlaneGeometry(1000,1000); pg.userData.own=true; const wm=new THREE.MeshLambertMaterial({color:SM.water,transparent:true,opacity:0.74}); wm.userData.own=true;
       const w=new THREE.Mesh(pg,wm); w.rotation.x=-Math.PI/2; w.position.y=0.62; sc.add(w); this.water=w;
-      const sm=new THREE.MeshLambertMaterial({color:'#c9b27a'}); sm.userData.own=true; const s=new THREE.Mesh(pg,sm); s.rotation.x=-Math.PI/2; s.position.y=-1.02; sc.add(s); }
+      const sm=new THREE.MeshLambertMaterial({color:SM.bed}); sm.userData.own=true; const s=new THREE.Mesh(pg,sm); s.rotation.x=-Math.PI/2; s.position.y=-1.02; sc.add(s); }
     // arbres
     { const taken=[], tPos=[]; const near=(x,z)=>this.isl.some(I=>Math.hypot(x-I.x,z-I.z)<8&&I.id!=='home')||Math.hypot(x,z)<9;
       for(const [k,h] of this.H){ const i=Math.floor(k/1500)-700, j=k%1500-700; if(h<1||h>4||rng()>0.045||near(i,j)) continue; if(taken.some(t=>Math.hypot(t[0]-i,t[1]-j)<4)) continue; taken.push([i,j]); tPos.push([i,j,h]); }
       if(tPos.length){ const trm=new THREE.MeshLambertMaterial({color:'#8a5a2b'}); trm.userData.own=true; const lfm=new THREE.MeshLambertMaterial({map:tileTex}); lfm.userData.own=true;
         const tim=new THREE.InstancedMesh(box(1,1,1),trm,tPos.length), lim=new THREE.InstancedMesh(box(1,1,1),lfm,tPos.length*2), mtx=new THREE.Matrix4(), q=new THREE.Quaternion(), ps=new THREE.Vector3(), sc3=new THREE.Vector3(), col=new THREE.Color();
         tPos.forEach(([x,z,h],n)=>{ mtx.compose(ps.set(x+0.5,h+1.3,z+0.5),q,sc3.set(0.4,2.6,0.4)); tim.setMatrixAt(n,mtx); mtx.compose(ps.set(x+0.5,h+3,z+0.5),q,sc3.set(3,0.5,3)); lim.setMatrixAt(n*2,mtx);
-          mtx.compose(ps.set(x+0.5,h+3.5,z+0.5),q,sc3.set(1.6,0.5,1.6)); lim.setMatrixAt(n*2+1,mtx); col.set(['#3fae4a','#4cc157','#2f9a44'][n%3]); lim.setColorAt(n*2,col); lim.setColorAt(n*2+1,col);
+          mtx.compose(ps.set(x+0.5,h+3.5,z+0.5),q,sc3.set(1.6,0.5,1.6)); lim.setMatrixAt(n*2+1,mtx); col.set(SM.leaf[n%3]); lim.setColorAt(n*2,col); lim.setColorAt(n*2+1,col);
           this.solids.push({x0:x+0.3,x1:x+0.7,y0:h,y1:h+2.6,z0:z+0.3,z1:z+0.7}); });
         [tim,lim].forEach(m=>{ m.instanceMatrix.needsUpdate=true; m.castShadow=true; m.frustumCulled=false; sc.add(m); }); if(lim.instanceColor) lim.instanceColor.needsUpdate=true; } }
     // départ + marchand
@@ -127,10 +127,10 @@ GAMES.pirates={
     const c={type,g,lid,x,y:h,z,open:false}; this.chests.push(c); this.solids.push({x0:x-0.55*s,x1:x+0.55*s,y0:h,y1:h+0.7*s,z0:z-0.4*s,z1:z+0.4*s}); return c;
   },
   addEnemy(kind,x,z,I){
-    const names={minion:PIR_NAMES[Math.floor(Math.random()*PIR_NAMES.length)],chief:'Chef pirate',boss:'Capitaine Corbeau 🏴‍☠️'};
+    const names={minion:PIR_NAMES[Math.floor(Math.random()*PIR_NAMES.length)],chief:'Chef pirate',boss:this.sea.boss+' '+this.sea.bi};
     const A=pirateAvatar(kind,names[kind]); const sc=kind==='boss'?1.7:kind==='chief'?1.3:1; A.root.scale.setScalar(sc);
-    const y=this.hgt(x,z), hp=kind==='boss'?420:kind==='chief'?170:45;
-    const e={kind,A,m:A.root,x,y,z,yaw:rand(0,TAU),hp,max:hp,cd:rand(0.3,1),fz:0,kb:0,kx:0,kz:0,home:{x,z},wt:0,wx:x,wz:z,reach:kind==='boss'?3.2:kind==='chief'?2.4:1.9,dmg:kind==='boss'?18:kind==='chief'?12:7,sp:kind==='boss'?3.6:kind==='chief'?3.2:3.4,aggro:kind==='boss'?20:15,coin:kind==='boss'?60:kind==='chief'?25:3,dead:false,isl:I,wave:0,key:false,name:names[kind]};
+    const y=this.hgt(x,z), hp=kind==='boss'?this.sea.hp:Math.round((kind==='chief'?170:45)*this.sea.m);
+    const e={kind,A,m:A.root,x,y,z,yaw:rand(0,TAU),hp,max:hp,cd:rand(0.3,1),fz:0,kb:0,kx:0,kz:0,home:{x,z},wt:0,wx:x,wz:z,reach:kind==='boss'?3.2:kind==='chief'?2.4:1.9,dmg:Math.round((kind==='boss'?18:kind==='chief'?12:7)*(0.6+this.sea.m*0.4)),sp:kind==='boss'?3.6:kind==='chief'?3.2:3.4,aggro:kind==='boss'?20:15,coin:kind==='boss'?60:kind==='chief'?25:3,dead:false,isl:I,wave:0,key:false,name:names[kind]};
     A.root.position.set(x,y,z); this.scene.add(A.root); this.enemies.push(e); return e;
   },
   /* ---------- forme / fruits ---------- */
@@ -182,8 +182,8 @@ GAMES.pirates={
   },
   killEnemy(e){
     e.dead=true; this.kills++; burst(this.scene,e.x,e.y+1,e.z,'#ffd23f',14,6,true); sfx('poof'); this.scene.remove(e.m); disposeAvatar(e.A); addCoins(e.coin);
-    if(e.key){ this.keys++; banner('🔑 Clé récupérée ! '+this.keys+'/3'+(this.keys>=3?' — le trésor t\'attend sur l\'Île du Crâne !':'')); sfx('win'); }
-    if(e.kind==='boss'){ this.bossDead=true; banner('👑 Le Capitaine Corbeau est vaincu !'); }
+    if(e.key){ this.keys++; banner('🔑 Clé récupérée ! '+this.keys+'/3'+(this.keys>=3?' — le trésor t\'attend : '+this.sea.isl[4]+' !':'')); sfx('win'); }
+    if(e.kind==='boss'){ this.bossDead=true; banner('👑 Le '+this.sea.boss+' est vaincu !'); }
   },
   hurtP(n,fx,fz){
     if(P.inv>0||this.over) return; if(this.form==='giant') n=Math.round(n*0.5); this.hp-=n; this.regenT=0; P.inv=0.45; flashHurt(); sfx('hurt');
@@ -250,8 +250,11 @@ GAMES.pirates={
   sailStep(dt){
     const v=this.sail, thr=inp.y, st=inp.x; const tgt=thr>0.1?15*thr:thr<-0.1?-4*(-thr):0; v.spd+=(tgt-v.spd)*Math.min(1,(tgt===0?3:2.2)*dt);
     v.yaw-=st*1.8*dt*clamp(Math.abs(v.spd)/4,0.3,1)*(v.spd<0?-1:1);
-    const nx=v.x+Math.sin(v.yaw)*v.spd*dt, nz=v.z+Math.cos(v.yaw)*v.spd*dt, bad=(x,z)=>{ if(Math.abs(x)>PIR_B||Math.abs(z)>PIR_B) return true; for(const [a,b] of [[0,0],[1.1,0],[-1.1,0],[0,1.7],[0,-1.7]]){ const rx=Math.cos(v.yaw)*a+Math.sin(v.yaw)*b, rz=-Math.sin(v.yaw)*a+Math.cos(v.yaw)*b; if(this.hgt(x+rx,z+rz)>0||this.iceAt(x+rx,z+rz)) return true; } return false; };
-    if(!bad(nx,nz)){ v.x=nx; v.z=nz; } else { if(Math.abs(v.spd)>4) sfx('hit'); v.spd*=-0.25; }
+    const nx=v.x+Math.sin(v.yaw)*v.spd*dt, nz=v.z+Math.cos(v.yaw)*v.spd*dt, cnt=(x,z)=>{ if(Math.abs(x)>PIR_B||Math.abs(z)>PIR_B) return 9; let n=0; for(const [a,b] of [[0,0],[1.1,0],[-1.1,0],[0,1.7],[0,-1.7]]){ const rx=Math.cos(v.yaw)*a+Math.sin(v.yaw)*b, rz=-Math.sin(v.yaw)*a+Math.cos(v.yaw)*b; if(this.hgt(x+rx,z+rz)>0||this.iceAt(x+rx,z+rz)) n+=a||b?1:5; } return n; }, c0=cnt(v.x,v.z), bad=(x,z)=>{ const c=cnt(x,z); return c>0&&(c>4||c>c0); };   /* posé trop près de la plage : il peut toujours repartir */
+    if(!bad(nx,nz)){ v.x=nx; v.z=nz; v.sl=0; }
+    else { // le long de la côte, le bateau glisse au lieu de rester coincé
+      let ok=false; const s0=v.sl||1, q=v.spd*dt*0.7; for(const a of [0.5,1,1.4,1.8]){ for(const k of [s0,-s0]){ const w=v.yaw+a*k, x=v.x+Math.sin(w)*q, z=v.z+Math.cos(w)*q; if(!bad(x,z)){ v.x=x; v.z=z; v.sl=k; ok=true; break; } } if(ok) break; }
+      if(ok) v.spd-=v.spd*Math.min(1,1.2*dt); else { if(Math.abs(v.spd)>4) sfx('hit'); v.spd*=-0.25; } }
     v.roll=lerp(v.roll||0,clamp(-st*0.18,-0.2,0.2),Math.min(1,4*dt)); this.sailPose(dt);
     if(Math.abs(v.spd)>1) cam.yaw=angLerp(cam.yaw,v.yaw+Math.PI,Math.min(1,1.6*dt*clamp(Math.abs(v.spd)/6,0,1)));
     engineSet(Math.abs(v.spd)/15);
@@ -343,7 +346,7 @@ GAMES.pirates={
   end(win){
     this.over=true; this.setForm(null,true); const t=this.time;
     if(win){ sfx('win'); confetti(this.scene,P.x,P.y+2.2,P.z); addCoins(100); S.pir.wins++; if(!S.pir.time||t<S.pir.time) S.pir.time=Math.floor(t); save();
-      showResult({icon:'🏴‍☠️',title:'Trésor trouvé !',sub:'Tu as battu le Capitaine Corbeau et rempli ton coffre d\'or.',stats:[['Temps',fmtTime(t)],['Pirates vaincus',String(this.kills)],['Fruits trouvés',String(this.fruitsFound+1)+'/6'],['Pièces gagnées','+'+this.earned]]}); }
+      showResult({icon:'🏴‍☠️',title:'Trésor trouvé !',sub:this.winS||'Tu as rempli ton coffre d\'or.',stats:[['Mer',this.sea.ic+' '+this.sea.n],['Temps',fmtTime(t)],['Pirates vaincus',String(this.kills)],['Fruits trouvés',String(this.fruitsFound+1)+'/'+Object.keys(FRUITS).length],['Pièces gagnées','+'+this.earned]]}); }
   },
   stop(){ if(this.sail) engineStop(true); this.clearForm(); $('pirPanel').classList.remove('on'); $('hud').classList.remove('flying'); for(const e of this.enemies||[]) disposeAvatar(e.A); if(this.merchant) disposeAvatar(this.merchant.A); }
 };

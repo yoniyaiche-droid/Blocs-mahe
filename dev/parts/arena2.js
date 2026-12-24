@@ -23,7 +23,7 @@ GAMES.arena={
   hudHTML:'<div class="pill" id="hHearts"></div><div class="pill" id="arW"><b id="hArn">🏟️</b> <b id="hWave">1</b></div><div class="pill">👾 <b id="hLeft">0</b></div><div class="pill" id="pCombo" style="display:none">🔥 <b id="hCombo">x0</b></div><div class="pill" id="pBossA" style="display:none">👑 <b id="hBossA"></b></div><div class="pill" id="pPw" style="display:none"><b id="hPw"></b></div>',
   speedMul(){ return (this.pw&&this.pw.spd>0?1.35:1)*(1+0.12*(this.up.speed||0)); },
   start(){
-    const sc=this.scene, A=this.A=ARN[this.ai=clamp(nivS('ar').l|0,0,ARN.length-1)]; setupScene(sc,A.sky.top,A.sky.bot,30,105);
+    const sc=this.scene, A=this.A=ARN[this.ai=nivNet(nivS('ar').l,ARN.length)]; setupScene(sc,A.sky.top,A.sky.bot,30,105);
     addSky(this,Object.assign({near:34,far:110},A.sky));
     setLights(this,Object.assign({dir:[-12,30,8]},A.lights)); this.grav=A.grav||1; this.jumpV=A.grav?9.5:11;
     const R=20;

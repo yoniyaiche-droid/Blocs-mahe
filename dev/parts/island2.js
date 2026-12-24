@@ -22,7 +22,7 @@ GAMES.island={
   hudHTML:'<div class="pill" id="pTime">⏱ <b id="hTime">4:00</b></div><div class="pill" id="isW"><b id="hIsl">🏝️</b></div><div class="pill">💎 <b id="hGems">0/10</b></div><div class="pill">💰 <b id="hTr">0/3</b></div>',
   speedMul(){ return P.y<0.35?0.6:1; },
   start(){
-    const sc=this.scene, I=this.I=ISL[this.ii=clamp(nivS('isl').l|0,0,ISL.length-1)]; setupScene(sc,I.sky.top,I.sky.bot,40,130);
+    const sc=this.scene, I=this.I=ISL[this.ii=nivNet(nivS('isl').l,ISL.length)]; setupScene(sc,I.sky.top,I.sky.bot,40,130);
     this.skyM=addSky(this,Object.assign({near:40,far:140},I.sky)).material;
     setLights(this,Object.assign({dir:[-16,22,12]},I.lights));
     const N=56, O=N/2; this.N=N; this.O=O; this.limit=240; this.found=0;

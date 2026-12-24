@@ -10,12 +10,14 @@ function nivS(k){ const n=S.niv=S.niv&&typeof S.niv==='object'&&!Array.isArray(S
   o.st=(Array.isArray(o.st)?o.st:[]).slice(0,20).map(v=>Number.isInteger(v)?v&7:0); NIV_OK.add(o); return o; }
 const nivBits=b=>(b&1)+(b>>1&1)+(b>>2&1);
 const nivStars=k=>nivS(k).st.reduce((a,b)=>a+nivBits(b|0),0);
+/* en ligne, tout le monde joue au niveau choisi par l'hôte */
+function nivNet(v,n){ v=clamp(v|0,0,n-1); if(netIsGuest()) return clamp(netGet('niv',v)|0,0,n-1); netShare('niv',v); return v; }
 const nivOpen=(k,i)=>i===0||!!((nivS(k).st[i-1]|0)&1);
 function nivWin(k,i,bits){ const s=nivS(k); while(s.st.length<=i) s.st.push(0); const av=s.st[i]; s.st[i]=av|bits; const plus=nivBits(s.st[i])-nivBits(av); if(plus>0) addCoins(plus*15); saveSoon(); return {plus,first:!(av&1)&&!!(bits&1),n:nivBits(s.st[i])}; }
 /* menu de choix d'un niveau ; start = la partie vient de commencer (on ne redemande pas après un choix) */
 function nivMenu(g,k,list,o){ const s=nivS(k);
   openChoice({title:o.title,sub:o.sub,items:list.map((w,i)=>({ic:w.ic,t:w.n,lock:!nivOpen(k,i),on:i===s.l,bg:w.bg,d:nivOpen(k,i)?'⭐ '+nivBits(s.st[i]|0)+'/3'+(w.d?' · '+w.d:''):o.lock||'Gagne le niveau d\'avant',cb:()=>{ if(i===g.nivI&&g.time<3) return; s.l=i; save(); NIV_PK=true; startGame(g.id); }})) }); }
-function nivAsk(g,i,menu,k){ g.nivI=i; const p=NIV_PK; NIV_PK=false; if(!p&&nivOpen(k,1)) setTimeout(()=>{ if(G===g&&g.time<2&&!g.choiceOpen) menu(); },420); }
+function nivAsk(g,i,menu,k){ g.nivI=i; const p=NIV_PK; NIV_PK=false; if(!p&&nivOpen(k,1)&&!netIsGuest()) setTimeout(()=>{ if(G===g&&g.time<2&&!g.choiceOpen) menu(); },420); }
 
 /* ---------- cercles d'alerte au sol (partagés) ---------- */
 function telAdd(g,x,z,r,d,o){ o=o||{}; const y=o.y||0, gr=new THREE.Group(), m1=new THREE.MeshBasicMaterial({color:o.c||'#ff3b3b',transparent:true,opacity:0.32,depthWrite:false}), m2=new THREE.MeshBasicMaterial({color:o.c||'#ff3b3b',transparent:true,opacity:0.5,depthWrite:false}); m1.userData.own=m2.userData.own=true;

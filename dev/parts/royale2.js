@@ -57,9 +57,10 @@ function rbPadMesh(){
     this.dealt=0; this.streak=0; this.lastKill=-99; this.allyKills=0; this.glide=false; this.kart=null; this.nearK=null; this.hook=null; this.padCd=0; this.fw=0; this._kv=null; this._kl=null; this._kTip=0;
     this.pEnt.team=0; this.bots.forEach((b,i)=>{ b.team=i+1; });
     this.decorate(); this.renderHotbar();
-    openChoice({title:'🪂 Bataille Royale',sub:'Comment veux-tu jouer ?',close:false,
-      items:Object.keys(RB_MODES).map(k=>{ const m=RB_MODES[k]; return {ic:m.ic,t:m.t,d:m.d,on:k===this.mode,cb:()=>this.setMode(k)}; })});
+    this.modeMenu();
   };
+  R.modeMenu=function(){ openChoice({title:'🪂 Bataille Royale',sub:'Comment veux-tu jouer ?',close:false,
+      items:Object.keys(RB_MODES).map(k=>{ const m=RB_MODES[k]; return {ic:m.ic,t:m.t,d:m.d,on:k===this.mode,cb:()=>this.setMode(k)}; }).concat(this.mapItem?[this.mapItem()]:[])}); };
   R.setMode=function(k){
     if(this.modeChosen) return; closeChoice();
     this.mode=RB_MODES[k]?k:'classic'; this.diff=RB_MODES[this.mode]; S.rb=S.rb||{}; S.rb.mode=this.mode; saveSoon();
@@ -76,17 +77,17 @@ function rbPadMesh(){
     addSky(this,{top:'#3d94ff',mid:'#8fd4ff',bot:'#eaf8ff',sun:{u:0.28,el:34,r:20,c:'#fff8dc',glow:'rgba(255,244,200,.85)',gl:7},near:70,far:200});
     setLights(this,{hemi:['#ffffff','#7f9a6a',0.66],sun:['#fff4e0',0.74],dir:[16,30,10]});
     for(const m of sc.children){ const pr=m.isMesh&&m.geometry&&m.geometry.parameters; if(!pr) continue;
-      if(pr.width===140&&m.position.y===-0.5){ const om=m.material; m.material=texMat('meadow','#ffffff',35); if(om&&om.userData&&om.userData.own){ if(om.map) om.map.dispose(); om.dispose(); } }
+      if(m===this.gndM||pr.width===140&&m.position.y===-0.5){ const om=m.material; m.material=texMat('meadow','#ffffff',35); if(om&&om.userData&&om.userData.own){ if(om.map) om.map.dispose(); om.dispose(); } }
       else if(pr.width===500) m.material=lam('#1b86cc'); }
     // plage, eau turquoise, écume
-    addBox(this,-77,-1.2,-77,77,-0.12,77,texMat('sand','#ffffff',30),null,null,false);
+    this.beachM=addBox(this,-77,-1.2,-77,77,-0.12,77,texMat('sand','#ffffff',30),null,null,false).m; this.pathM=[];
     const wg=new THREE.PlaneGeometry(600,600); wg.userData.own=true; const wm=new THREE.MeshLambertMaterial({color:'#38d2f0',transparent:true,opacity:0.62}); wm.userData.own=true;
     const water=new THREE.Mesh(wg,wm); water.rotation.x=-Math.PI/2; water.position.y=-0.2; sc.add(water);
     const fm=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.6,depthWrite:false}); fm.userData.own=true;
     for(const s of [-1,1]){ put(mk(box(156,0.05,0.9),fm,false),0,-0.17,s*77.3); put(mk(box(0.9,0.05,156),fm,false),s*77.3,-0.17,0); }
     // chemins de terre de la place vers les villages
     for(const p of POIS){ const D=Math.hypot(p.x,p.z), L=D-6, k=(3.5+L/2)/D, m=mk(box(2.6,0.04,+L.toFixed(1)),texMat('dirt','#ecd6ad',1,Math.round(L/3)),false);
-      m.rotation.y=Math.atan2(p.x,p.z); put(m,p.x*k,0.015,p.z*k); }
+      m.rotation.y=Math.atan2(p.x,p.z); put(m,p.x*k,0.015,p.z*k); this.pathM.push([m,L]); }
     // fontaine de la Place Centrale
     { const st=texC('stone','#e6e0f0'), wM=new THREE.MeshLambertMaterial({color:'#5fd3ff',emissive:'#1a6fa0',emissiveIntensity:0.35}); wM.userData.own=true;
       put(mk(cyl(2.4,2.5,0.6,24),st),0,0.3,0); put(mk(cyl(2.05,2.05,0.06,24),wM,false),0,0.56,0);
