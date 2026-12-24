@@ -216,6 +216,7 @@ T.exitGame(); frames(5);
 
 // ---- 8. championnat : 3 courses ----
 T.startGame('race'); G = T.getG(); frames(5); choose('Championnat');
+choose('Coupe de la Terre'); frames(3);
 check(RC.RC_CHAMP.on && G.circ === 'ville' && G.phase === 'pick', 'championnat : première course en ville');
 hero(G, 'mina'); frames(270); drive(G, 600); G.finish();
 check(RC.RC_CHAMP.i === 1 && document.getElementById('rAgain').textContent.indexOf('Course suivante') >= 0, 'après la course 1 : classement et bouton « Course suivante »');

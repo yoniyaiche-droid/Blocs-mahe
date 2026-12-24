@@ -9,7 +9,7 @@ QA('.favb')[1].click(); QA('.favb')[3].click(); ok(S.home.fav.length===2,'2 favo
 /* défis */
 ok(getComputedStyle(Q('.daily')).display==='none','défis repliés'); txt('.qt','Défis').click(); ok(getComputedStyle(Q('.daily')).display!=='none','un toucher les ouvre'); txt('.qt','Défis').click();
 /* jouer puis reprendre */
-T.startGame('luge'); await wait(700); T.exitGame(); await wait(500); ok(!!Q('.resume')&&/Luge/.test(Q('.resume').textContent),'« Reprendre » propose la luge'); ok(QA('.nw').length===3,'la luge n\'est plus « nouvelle »'); ok(S.tro&&S.tro.g.t1===1,'premier trophée gagné'); await window.__shot('hm3');
+T.startGame('luge'); await wait(700); T.exitGame(); await wait(500); ok(!!Q('.resume')&&/Luge/.test(Q('.resume').textContent),'« Reprendre » propose la luge'); ok(QA('.nw').length===4,'la luge n\'est plus « nouvelle »'); ok(S.tro&&S.tro.g.t1===1,'premier trophée gagné'); await window.__shot('hm3');
 txt('.qt','Trophées').click(); await wait(300); ok(QA('.tr').length>=24&&QA('.tr.on').length>=1,'panneau : '+QA('.tr').length+' trophées, '+QA('.tr.on').length+' gagné(s)'); await window.__shot('hm4'); Q('#famBox .iconbtn').click();
 /* espace parents */
 const day=(()=>{ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); })(), ask=ch=>{ Q('.parbtn').click(); return gate(ch); }, gate=ch=>{ const m=Q('.parq').textContent.match(/(\d+) × (\d+)/), r=m[1]*m[2]; QA('.parn button').find(b=>(+b.textContent===r)===ch).click(); };

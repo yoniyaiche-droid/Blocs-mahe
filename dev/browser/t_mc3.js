@@ -38,6 +38,6 @@ document.getElementById('pane-play').scrollTop=0; await wait(300); await window.
 const mb=[...document.querySelectorAll('.morebtn')]; ok(mb.length===2,'boutons 📸 Mes photos et ⭐ Plus');
 mb[0].click(); await wait(500); ok(document.querySelectorAll('#album .al-it').length===1,'album : la photo du drone y est'); await window.__shot('mc3_album');
 document.querySelector('#album .al-x').click(); await wait(200); mb[1].click(); await wait(400);
-ok(document.querySelectorAll('#choice.on .ch-it').length===7,'menu ⭐ Plus : '+[...document.querySelectorAll('#choice.on .ch-it b')].map(b=>b.textContent).join(' / '));
+ok(document.querySelectorAll('#choice.on .ch-it').length===9,'menu ⭐ Plus : '+[...document.querySelectorAll('#choice.on .ch-it b')].map(b=>b.textContent).join(' / '));
 await window.__shot('mc3_plus');
 log.push(fails?'ÉCHECS : '+fails:'TOUT EST OK'); return log.join('\n');

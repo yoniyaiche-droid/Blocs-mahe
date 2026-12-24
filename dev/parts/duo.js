@@ -31,7 +31,7 @@ GAMES.duo={
   hint:'Souris : joue dans ta moitié · Espace : joueur du bas · A : joueur du haut',
   hudHTML:'<div class="pill" id="duR">🆚 Duel</div><div class="pill" id="duT">⏱️ 0</div>',
   far:160, bloom:0.35, bloomTh:0.85, noAutoCam:true, introS:'À deux sur le même téléphone, ou contre un robot !',
-  tutoReady(){ return this.ph==='menu'; },
+  tutoReady(){ return this.ph==='ready'||this.ph==='play'; },
   netScore(){ return '🏅 '+(S.duo?S.duo.w:0); },
   start(){ duoS(); this.frozen=true; this.fp=true; this.ph='menu'; this.t=0; this.pt=0; this.bots=[null,null]; this.sc=[0,0]; this.tp=new Map(); this.two=false; this.M=null; this.parts=[]; this.up=new THREE.Vector3(0,0,-1); this.pub=null; this.vit=null;
     const sc=this.scene; setupScene(sc,'#8fd8ff','#d8f4ff',60,150); { const k=sc.userData.sun.shadow.camera; k.left=-9; k.right=9; k.top=12; k.bottom=-12; } setLights(this,{hemi:['#ffffff','#a898c8',0.56],sun:['#fff6e0',0.5],dir:[5,18,7]}); this.decor(); this.near0=camera.near;

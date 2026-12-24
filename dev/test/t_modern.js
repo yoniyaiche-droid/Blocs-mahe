@@ -128,7 +128,7 @@ for(let w=0;w<4;w++){
   place(G.fin.x0+3,G.fin.y1,G.fin.z0+3); frames(3); check(G.over&&SS.ob.done[w],'monde '+(w+1)+' : le trophée termine le monde');
   T.exitGame();
 }
-check(SS.ob.best.every(t=>t>0),'meilleurs temps des 4 mondes enregistrés');
+check(SS.ob.best.slice(0,4).every(t=>t>0),'meilleurs temps des 4 mondes enregistrés');
 { const gh=JSON.parse(lsData.get('blocsmahe-ghost-v1')||'{}'); check(Array.isArray(gh[3])&&gh[3].length>=8,'le fantôme du record est sauvegardé'); }
 SS.ob.w=0; T.startGame('obby'); { const G=T.getG(); frames(5); check(!!G.ghost,'le fantôme apparaît à la partie suivante'); } T.exitGame();
 

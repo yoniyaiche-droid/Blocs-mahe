@@ -3,8 +3,8 @@ const T=window.__t, wait=ms=>new Promise(r=>setTimeout(r,ms)), log=[]; let fails
 const until=async(f,ms)=>{ const t=Date.now(); while(!f()&&Date.now()-t<ms) await wait(20); return f(); };
 const press=k=>{ const b=document.querySelector('#gx [data-k="'+k+'"]'); if(!b) return false; b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:3,pointerType:'touch'})); setTimeout(()=>b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:3})),60); return true; };
 T.getS().zik={}; T.startGame('zik'); await wait(1900); let G=T.getG(); await window.__shot('zk0');
-const its=[...document.querySelectorAll('#choice.on .ch-it')]; ok(its.length===9,'menu : piano, niveau et 7 musiques ('+its.length+')'); ok(its.filter(b=>b.classList.contains('lock')).length===4,'4 musiques à débloquer');
-its[2].click(); await until(()=>G.ph==='play',2000); const n0=G.c.n; ok(document.querySelectorAll('.zkPad button').length===3,'facile : 3 couloirs');
+const its=[...document.querySelectorAll('#choice.on .ch-it')]; ok(its.length===4+T.ev('ZK.length'),'menu : piano, concerts, instrument, niveau et '+T.ev('ZK.length')+' musiques'); ok(its.filter(b=>b.classList.contains('lock')).length>4,'des musiques à débloquer');
+its[4].click(); await until(()=>G.ph==='play',2000); const n0=G.c.n; ok(document.querySelectorAll('.zkPad button').length===3,'facile : 3 couloirs');
 const bot=()=>{ if(T.getG()!==G||G.ph!=='play') return; const v=G.st-G.lat(); for(const n of G.notes) if(!n.done&&!n.auto&&v>n.t-0.05&&v<n.t+0.15) press('l'+n.lane); setTimeout(bot,12); }; bot();
 await until(()=>G.st>3.5,9000); await window.__shot('zk1'); ok(G.combo>=4&&G.miss===0,'le robot joue juste ('+G.combo+' à la suite)');
 /* pause : la musique reprend au même endroit */

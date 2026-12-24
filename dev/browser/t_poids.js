@@ -1,0 +1,6 @@
+// Poids de l'accueil pendant les fêtes, du Duel et de quelques jeux : objets à dessiner et temps de calcul par image
+const T=window.__t, wait=ms=>new Promise(r=>setTimeout(r,ms)), log=[], ev=T.ev, S=T.getS(); S.gfx='low'; T.gfxApply(); const nb=g=>{ let n=0; g.traverse(o=>{ if((o.isMesh||o.isPoints||o.isSprite)&&o.visible) n++; }); return n; };
+const R=T.getR(), cpu=f=>{ const t=performance.now(); for(let i=0;i<200;i++) f(); return ((performance.now()-t)/200).toFixed(2); };
+for(const [n,m,d] of [['rien',9,20],['carnaval',2,6],['printemps',4,3],['ete',7,14],['citrouille',10,31],['hiver',12,24]]){ ev('EVX').now=()=>new Date(2027,m-1,d,15); ev('EVX.lk=""'); await wait(400); const a=nb(ev('lobby').scene); R.info.autoReset=false; R.info.reset(); R.render(ev('lobby').scene,T.getCam()); log.push('accueil '+n+' : '+a+' objets, '+R.info.render.calls+' dessins, calcul '+cpu(()=>ev('EVX.g')&&ev('EVX.g').upd(1,0.016))+' ms'); R.info.autoReset=true; }
+for(const k of ['palet','sumo','star','corde','paires','nenu','fruits','peinture']){ ev('DU_GO={bot:2,k:"'+k+'"}'); T.startGame('duo'); const G=T.getG(); await wait(600); R.info.autoReset=false; R.info.reset(); R.render(G.scene,T.getCam()); log.push('duo '+k+' : '+nb(G.scene)+' objets, '+R.info.render.calls+' dessins'); R.info.autoReset=true; T.exitGame(); }
+return log.join('\n');
