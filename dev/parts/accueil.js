@@ -31,7 +31,7 @@ function homeDraw(p){
   const H=homeD(), hi=el('div','hi'); hi.appendChild(document.createTextNode('Salut ')); const nm=el('span'); nm.textContent=S.name; hi.appendChild(nm); hi.appendChild(document.createTextNode(' ! À quoi on joue ?')); p.appendChild(hi);
   if(HM.cat==='fav'&&!H.fav.length) HM.cat='all';
   const live=NET.role==='host'||NET.role==='guest'; if(live) netCard(p);   /* en ligne : la grande carte avec le code */
-  const mc=GAME_LIST[0], all=HM.cat==='all'; if(all) p.appendChild(gameCard(mc,true));
+  const mc=GAME_LIST[0], all=HM.cat==='all'; if(all){ p.appendChild(gameCard(mc,true)); voyCard(p); }   /* section 57 */
   /* tuiles rapides */
   const q=el('div','qk'), tile=(ic,t,bdg,fn,id)=>{ const b=el('button','qt'), i=el('span','qi'), s=el('b'); i.textContent=ic; s.textContent=t; b.appendChild(i); b.appendChild(s); if(bdg){ const e=el('em'); e.textContent=bdg; b.appendChild(e); } if(id) b.id=id; b.addEventListener('click',fn); q.appendChild(b); return b; };
   const D=dailyEnsure(), nd=D.list.filter((c,i)=>D.done[i]).length, netOk=!(S.par&&S.par.net===false);
