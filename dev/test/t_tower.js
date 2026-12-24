@@ -93,7 +93,7 @@ function place(x, y, z) { Object.assign(P, { x, y, z, vx: 0, vy: 0, vz: 0, onGro
 console.log('Tour des Nuages 🏢 : règles du jeu');
 const S=T.getS();
 S.best.tower=0; S.ez.aim=false;               /* tolérance normale (0,1) */
-T.startGame('tower'); let G=T.getG(); frames(30);
+T.ev('TW_GO=-1'); T.startGame('tower'); let G=T.getG(); frames(30);
 check(G.n===0&&!!G.cur&&G.cur.st==='move', 'un bloc glisse au départ');
 const x0=G.cur.ax==='x'?G.cur.x:G.cur.z; frames(10);
 const x1=G.cur.ax==='x'?G.cur.x:G.cur.z; check(Math.abs(x1-x0)>0.1, 'le bloc avance tout seul');
@@ -128,7 +128,7 @@ let ok=true; try{ G.drop(); G.onDown(); G.onKey('Space'); frames(5); }catch(e){ 
 check(ok&&G.n===30, 'toucher après la fin ne fait rien');
 T.exitGame(); frames(5);
 /* mode aide : plus de tolérance et plus lent */
-S.ez.aim=true; T.startGame('tower'); G=T.getG(); frames(10);
+S.ez.aim=true; T.ev('TW_GO=-1'); T.startGame('tower'); G=T.getG(); frames(10);
 check(G.help===true&&G.speed<2, 'mode aide : bloc plus lent ('+G.speed.toFixed(2)+')');
 put(0.15); check(G.perf===1, 'mode aide : 0,15 de décalage compte comme parfait');
 T.exitGame(); frames(5);

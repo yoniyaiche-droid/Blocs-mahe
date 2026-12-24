@@ -1,7 +1,7 @@
 /* Tour des Nuages 🏢 dans Chrome : un robot empile 62 blocs, photos à chaque étage, puis fin de partie.
    Lancer : node run.js http://127.0.0.1:8767/game_t.html tw.png t_tower_look.js */
 const T=window.__t, wait=ms=>new Promise(r=>setTimeout(r,ms)), log=[]; let fails=0; const ok=(c,t)=>{ log.push((c?'✔ ':'✘ ')+t); if(!c) fails++; };
-T.getS().best.tower=0; T.startGame('tower'); await wait(1500);
+T.getS().best.tower=0; T.ev('TW_GO=-1'); T.startGame('tower'); await wait(1500);
 let G=T.getG(); ok(G.n===0&&!!G.cur,'un bloc glisse au départ');
 ok(getComputedStyle(document.getElementById('joy')).display==='none','pas de joystick dans ce jeu');
 await window.__shot('tw0');

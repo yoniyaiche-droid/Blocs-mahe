@@ -7,7 +7,7 @@ const puppeteer=require('/opt/npm-tools/node_modules/puppeteer'), O='/home/claud
   if(process.argv[2]!=='partage'){
   await one(1,"S.coins=240; T.switchTab('play'); T.exitGame(); document.querySelector('#pane-play .hi span').textContent='toi'; await wait(4200);");
   await one(2,"T.startGame('foot'); await wait(900); Q('#choice.on .ch-it')[0].click(); await wait(2300); const G=T.getG(), s=G.star.position; G.shoot(s.x,s.y,0.4,0.7); while(!(G.b.t>0.4)) await wait(16);");
-  await one(3,"T.startGame('luge'); await wait(3600); T.getG().inv=9;");
+  await one(3,"T.ev('LG_GO=-1'); T.startGame('luge'); await wait(3600); T.getG().inv=9;");
   await one(4,"S.piz={day:4}; T.startGame('pizza'); await wait(900); Q('#choice.on .ch-it')[0].click(); await wait(3000); const G=T.getG(); for(let a=-1;a<=1;a+=0.16) for(let c=-1;c<=1;c+=0.16) if(Math.hypot(a,c)<0.92) G.paint(G.o.s,a,c); for(let a=-1;a<=1;a+=0.2) for(let c=-1;c<=1;c+=0.2) if(Math.hypot(a,c)<0.8) G.paint('fro',a,c); ['chp','oli','poi','mai','ana','chp','oli'].forEach((k,i)=>G.put(k,Math.cos(i*0.9)*0.6,Math.sin(i*0.9)*0.6)); await wait(600);");
   }
   const p=await b.newPage(); await p.setViewport({width:1200,height:630}); const L=['luge','foot','mc','pizza','race','zik','tower','jungle','arena'];

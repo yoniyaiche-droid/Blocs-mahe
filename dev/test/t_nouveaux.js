@@ -92,7 +92,7 @@ function place(x, y, z) { Object.assign(P, { x, y, z, vx: 0, vy: 0, vz: 0, onGro
 
 /* Jeux 16 à 19 : règles, équilibre et sauvegardes abîmées.  SEED=1 node t_nouveaux.js */
 const S = T.getS(); const RND = Math.random;
-const start = id => { T.startGame(id); frames(5); return T.getG(); };
+const start = id => { T.ev('LG_GO=TW_GO=-1'); T.startGame(id); frames(5); return T.getG(); };
 
 console.log('Coupe des Tirs ⚽');
 S.foot = { r: 99, cups: 'x', serie: -4 }; let G = start('foot');
@@ -130,14 +130,14 @@ G.over = false; G.play('jacques', 0); q = 0; while (!G.over && q++ < 6000) frame
 
 console.log('Pizzeria des Monstres 🍕');
 S.piz = { day: -3, up: { four: 9 } }; T.GAMES.pizza.redo = 0; G = start('pizza'); check(S.piz.day === 1 && S.piz.up.four === 3, 'sauvegarde abîmée réparée'); S.piz.up.four = 0;
-{ let bad = 0; const DAY = { chp: 1, oli: 1, poi: 2, mai: 3, ana: 4, ver: 5, oei: 7, eto: 9, tom: 1, crm: 3, pes: 6 }; for (let d = 1; d <= 14; d++) for (let i = 0; i < 40; i++) { const o = G.order(d, i % 6); if (DAY[o.s] > d || !o.it.length || o.it.length > 3 || new Set(o.it.map(t => t.k)).size !== o.it.length || o.it.some(t => DAY[t.k] > d || t.n < 2 || t.n > 5)) bad++; } check(!bad, '560 commandes : seulement des ingrédients déjà ouverts'); }
+{ let bad = 0; const DAY = { chp: 1, oli: 1, poi: 2, mai: 3, ana: 4, ver: 5, oei: 7, eto: 9, tom: 1, crm: 3, pes: 6, bro: 10, fra: 12, gui: 16, pim: 18, cho: 14, arc: 20 }; for (let d = 1; d <= 14; d++) for (let i = 0; i < 40; i++) { const o = G.order(d, i % 6); if (DAY[o.s] > d || !o.it.length || o.it.length > 3 || new Set(o.it.map(t => t.k)).size !== o.it.length || o.it.some(t => DAY[t.k] > d || t.n < 2 || t.n > 5)) bad++; } check(!bad, '560 commandes : seulement des ingrédients déjà ouverts'); }
 const cook = (perfect) => { let k = 0; while (G.ph !== 'prep' && k++ < 900) frames(1); if (perfect) { for (let a = -1; a <= 1; a += 0.15) for (let b = -1; b <= 1; b += 0.15) if (Math.hypot(a, b) < 0.95) { G.paint(G.o.s, a, b); G.paint('fro', a, b); } for (const t of G.o.it) for (let i = 0; i < t.n; i++) G.put(t.k, i * 0.2 - 0.4, 0.1); } else { G.paint('fro', 0, 0); G.put('oli', 0, 0); G.put('oli', 0.2, 0); G.put('oli', 0.4, 0); G.put('oli', 0.6, 0); }
   G.bake(); if (G.ph === 'prep') G.bake(); k = 0; while (G.ph !== 'bake' && k++ < 300) frames(1); while (perfect ? G.cook < 0.62 : G.cook < 0.99) frames(1); G.out(); k = 0; while (G.ph !== 'eat' && k++ < 300) frames(1); return G.st; };
 G.day(); const n1 = G.n; let c0 = S.coins; const st = []; for (let i = 0; i < n1; i++) st.push(cook(true)); q = 0; while (!G.over && q++ < 600) frames(1); check(st.every(x => x === 3) && G.over && S.piz.day === 2, 'journée parfaite : ' + n1 + ' clients, 3 cœurs chacun, +' + (S.coins - c0) + ' pièces'); T.exitGame(); T.GAMES.pizza.redo = 0; frames(2);
 G = start('pizza'); G.day(); check(cook(false) === 1, 'pizza ratée : 1 cœur, le client mange quand même'); T.exitGame(); frames(2);
 
 console.log('Trophées et temps de jeu');
-S.coins = 600; T.startGame('luge'); frames(400); T.exitGame(); check(S.tro && S.tro.g.c5 === 1 && S.tro.g.t1 === 1, 'trophées donnés une fois (' + Object.keys(S.tro.g).length + ')'); c0 = S.coins; T.startGame('luge'); frames(30); T.exitGame(); check(S.coins - c0 < 60, 'jamais donnés deux fois');
+S.coins = 600; T.ev('LG_GO=-1'); T.startGame('luge'); frames(400); T.exitGame(); check(S.tro && S.tro.g.c5 === 1 && S.tro.g.t1 === 1, 'trophées donnés une fois (' + Object.keys(S.tro.g).length + ')'); c0 = S.coins; T.ev('LG_GO=-1'); T.startGame('luge'); frames(30); T.exitGame(); check(S.coins - c0 < 60, 'jamais donnés deux fois');
 check(Object.values(S.par.d)[0] >= 5 && S.par.g.luge >= 5, 'temps de jeu compté (' + Math.round(Object.values(S.par.d)[0]) + ' s)');
 S.par.lim = 15; const dk = Object.keys(S.par.d)[0]; S.par.d[dk] = 5000; T.startGame('luge'); frames(3); check(T.getG() === null, 'limite atteinte : le jeu ne démarre pas'); S.par.lim = 0;
 console.log(fails.length ? '\n✘ ' + fails.length + ' ÉCHEC(S) : ' + fails.join(' | ') : '\nTOUT EST OK'); process.exit(fails.length ? 1 : 0);

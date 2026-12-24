@@ -35,11 +35,11 @@ function twBalloon(){
 }
 GAMES.tower={
   hint:'Espace, Entrée ou clic : lâcher le bloc',
-  hudHTML:'<div class="pill">🏢 <b id="twN">0</b></div><div class="pill" id="twC">✨ ×0</div><div class="pill" id="twB">🎈 1</div><div class="pill">🏆 <b id="twR">0</b></div>',
+  hudHTML:'<div class="pill">🏢 <b id="twN">0</b></div><div class="pill" id="twC">✨ ×0</div><div class="pill" id="twB">🎈 1</div><div class="pill ia" id="twR" role="button">🏆 0</div>',
   far:420, bloom:0.42, bloomTh:0.84, noAutoCam:true,
-  introS:'Touche l\'écran au bon moment pour empiler !',
+  introS:'Touche l\'écran au bon moment pour empiler !', tutoReady(){ return !this.wait; },
   start(){
-    this.frozen=true; this.n=0; this.perf=0; this.combo=0; this.bestCombo=0; this.bal=1; this.blocks=[]; this.falls=[]; this.batched=0;
+    this.frozen=true; this.L=null; this.wait=0; this.used=0; this.bt=[]; this.n=0; this.perf=0; this.combo=0; this.bestCombo=0; this.bal=1; this.blocks=[]; this.falls=[]; this.batched=0;
     this.stage=0; this.endT=-1; this.help=S.ez.aim!==false; this.camY=0; this.balY=0; this.t=0; this.popT=0;
     const sc=this.scene, sun=setupScene(sc,'#8fd3ff','#cfeaff',60,230);
     if(sc.background&&sc.background.isTexture) sc.background.dispose(); sc.background=new THREE.Color(TW.ST[0].bg); sc.fog.color.copy(sc.background);
@@ -52,7 +52,7 @@ GAMES.tower={
     this.balPos();
     P.yaw=0.9;   /* le héros regarde la caméra et la tour */
     gxSet('<div id="twPop" class="twPop"></div><div class="twTip" id="twTip">👆 Touche l\'écran pour lâcher le bloc</div>');
-    this.spawn();
+    twStart(this);
   },
   /* le parc, la petite ville, les nuages, les étoiles et une planète à anneaux */
   world(){
@@ -98,20 +98,20 @@ GAMES.tower={
   /* derrière la tour, un peu à gauche et plus haut : toujours dans l'image, même sur un téléphone en hauteur, et jamais sur le chemin des blocs */
   balPos(){ const B=this.bal3.g; B.position.set(-4.4,this.balY+1.2+Math.sin(this.t*1.3)*0.12,-2.7); P.x=B.position.x; P.y=B.position.y+0.72; P.z=B.position.z; P.vx=P.vz=P.vy=0; P.onGround=true; },
   spawn(){
-    const T=this.top, ax=this.n%2?'z':'x', side=Math.floor(this.n/2)%2?1:-1, col=twColor(this.n);
+    const T=this.top, ax=this.n%2?'z':'x', side=Math.floor(this.n/2)%2?1:-1, col=this.L?twPal(this.L,this.n):twColor(this.n);
     const m=new THREE.Mesh(twGeo(T.w,T.d,col),twMat()); m.castShadow=true; m.receiveShadow=true;
     const c={m,ax,col,x:T.x,z:T.z,dir:-side,pos:side*TW.R,st:'move'};
     if(ax==='x') c.x=T.x+c.pos; else c.z=T.z+c.pos;
     m.position.set(c.x,T.y+TW.H/2,c.z); this.scene.add(m); this.cur=c;
-    this.speed=Math.min(5.2,2.0+0.05*this.n)*(this.help?0.82:1);
+    this.speed=(this.L?Math.min(5.2,this.L.sp+0.035*this.n):Math.min(5.2,2.0+0.05*this.n))*(this.help?0.82:1); if(this.L) c.ph=0;
   },
   drop(){
-    const c=this.cur; if(this.over||!c||c.st!=='move') return;
+    const c=this.cur; if(this.over||this.wait||!c||c.st!=='move') return; c.m.visible=true;
     const T=this.top, ax=c.ax, size=ax==='x'?T.w:T.d, tol=this.help?0.17:0.1;
     let off=ax==='x'?c.x-T.x:c.z-T.z, perfect=false, saved=false;
     if(Math.abs(off)<=tol){ perfect=true; off=0; }
     else if(size-Math.abs(off)<=0.05){
-      if(this.bal>0){ this.bal--; saved=true; off=0; banner('🎈 Ton ballon de secours t\'a sauvé !'); sfx('boing'); vib(40); confetti(this.scene,c.m.position.x,c.m.position.y,c.m.position.z); }
+      if(this.bal>0){ this.bal--; this.used++; saved=true; off=0; banner('🎈 Ton ballon de secours t\'a sauvé !'); sfx('boing'); vib(40); confetti(this.scene,c.m.position.x,c.m.position.y,c.m.position.z); }
       else return this.miss();
     }
     let w=T.w, d=T.d, x=T.x, z=T.z;
@@ -132,9 +132,10 @@ GAMES.tower={
     this.top={x,z,w,d,y:T.y+TW.H}; this.n++;
     addCoins(perfect?2:1);
     if(this.n%10===0){ addCoins(5); sfx('win'); confetti(this.scene,x,this.top.y+1,z); PA.waveT=1.3; this.pop('🏢 '+this.n+' blocs ! +5 🪙'); }
-    const st=TW.ST.findIndex((s,i)=>i>this.stage&&this.n>=s.n); if(st>0){ this.stage=st; banner(TW.ST[st].t); }
+    const st=this.L?0:TW.ST.findIndex((s,i)=>i>this.stage&&this.n>=s.n); if(st>0){ this.stage=st; banner(TW.ST[st].t); }
     if(this.n===1){ const tp=$('twTip'); if(tp) tp.classList.add('off'); }
     this.batch();
+    if(this.L&&this.n>=this.L.h) return twWin(this);
     this.spawn();
   },
   /* les étages du bas sont fusionnés par paquets de 12 : la tour peut monter très haut sans ralentir */
@@ -142,7 +143,7 @@ GAMES.tower={
     if(this.blocks.length-this.batched<24) return;
     const g=new THREE.Group(), list=this.blocks.slice(this.batched,this.batched+12), geos=list.map(m=>m.geometry);
     for(const m of list) g.add(m);
-    this.scene.add(g); staticMerge(g); geos.forEach(ge=>ge.dispose()); this.batched+=12;
+    this.scene.add(g); staticMerge(g); this.bt.push(g); geos.forEach(ge=>ge.dispose()); this.batched+=12;
   },
   fall(w,d,x,z,y,col,sx,sz){
     const m=new THREE.Mesh(twGeo(w,d,col),twMat()); m.castShadow=true; m.position.set(x,y,z); this.scene.add(m);
@@ -157,7 +158,7 @@ GAMES.tower={
   miss(){
     const c=this.cur; c.st='fall'; this.cur=null;
     this.falls.push({m:c.m,vx:(c.ax==='x'?Math.sign(c.pos||1):0)*2,vy:0.5,vz:(c.ax==='z'?Math.sign(c.pos||1):0)*2,rx:rand(-3,3),rz:rand(-3,3),t:-1.5});
-    sfx('hurt'); vib(80); this.endT=0; this.over=true;
+    sfx('hurt'); vib(80); this.endT=0; this.over=true; if(this.L) return twLose(this);
     const rec=this.n>(S.best.tower||0); if(rec) S.best.tower=this.n; save();
     showResult({icon:rec?'🏆':'🏢',title:rec?'Nouveau record : '+this.n+' blocs !':'Ta tour : '+this.n+' blocs',
       sub:TW.ST[this.stage].t+(rec?'':' · record : '+(S.best.tower||0)),
@@ -167,8 +168,8 @@ GAMES.tower={
   idle(dt){ this.tick(dt); },
   tick(dt){
     this.t+=dt; const c=this.cur;
-    if(c&&c.st==='move'&&!this.over){
-      c.pos+=c.dir*this.speed*dt; if(c.pos>TW.R){ c.pos=TW.R; c.dir=-1; } if(c.pos<-TW.R){ c.pos=-TW.R; c.dir=1; }
+    if(c&&c.st==='move'&&!this.over&&!this.wait){
+      c.pos+=c.dir*this.speed*(this.L?twMod(this,c,dt):1)*dt; if(c.pos>TW.R){ c.pos=TW.R; c.dir=-1; } if(c.pos<-TW.R){ c.pos=-TW.R; c.dir=1; }
       if(c.ax==='x') c.x=this.top.x+c.pos; else c.z=this.top.z+c.pos; c.m.position.x=c.x; c.m.position.z=c.z; }
     for(let i=this.falls.length-1;i>=0;i--){ const f=this.falls[i]; f.t+=dt;
       if(f.ring){ const k=1+f.t*2.2; f.m.scale.set(f.w*k,f.d*k,1); f.m.material.opacity=Math.max(0,0.9-f.t*1.8); if(f.t>0.5){ this.scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); this.falls.splice(i,1); } continue; }
@@ -178,11 +179,12 @@ GAMES.tower={
     this.balY=lerp(this.balY,this.top.y,damp(2.2,dt)); this.balPos();
     if(this.bal3){ this.bal3.fl.scale.setScalar(0.8+Math.sin(this.t*20)*0.15+0.1); }
     if(this.clouds) this.clouds.rotation.y+=dt*0.02;
+    if(this.end2) twEnd(this,dt);
     this.sky(dt);
   },
   /* ciel : la couleur change avec la hauteur, les étoiles et la planète apparaissent */
   sky(){
-    const n=this.n, S_=TW.ST; let i=0; while(i<S_.length-1&&n>=S_[i+1].n) i++;
+    const n=this.L?this.L.sk+this.n*(this.L.sg||0.4):this.n, S_=TW.ST; let i=0; while(i<S_.length-1&&n>=S_[i+1].n) i++;
     const a=S_[i], b=S_[Math.min(i+1,S_.length-1)], f=b===a?0:Math.max(0,Math.min(1,(n-a.n-(b.n-a.n)*0.5)/((b.n-a.n)*0.5)));
     const sc=this.scene; sc.background.copy(_twC1.set(a.bg)).lerp(_twC2.set(b.bg),f); sc.fog.color.copy(sc.background);
     const h=sc.userData.hemi, s=sc.userData.sun;
@@ -198,18 +200,18 @@ GAMES.tower={
     this.camY=lerp(this.camY,tgt,k);
     const D=over?Math.max(13,this.top.y*1.25+6):12.5+Math.min(3,this.n*0.03), y=this.camY+(over?3:5.4);
     this.camD=lerp(this.camD||D,D,k);
-    camera.position.set(Math.sin(TW.YAW)*this.camD,y,Math.cos(TW.YAW)*this.camD); camera.lookAt(0,this.camY+0.5,0);
+    const yw=TW.YAW+(this.L&&this.L.mod==='tourne'&&!this.over?Math.sin(this.t*0.45)*0.6:0); camera.position.set(Math.sin(yw)*this.camD,y,Math.cos(yw)*this.camD); camera.lookAt(0,this.camY+0.5,0);
   },
   onDown(){ this.drop(); },
   onAction(){ this.drop(); },
   onKey(code){ if(code==='Space') this.drop(); },
-  hud(){ setText('twN',this.n); setText('twC','✨ ×'+this.combo); setText('twB','🎈 '+this.bal); setText('twR',Math.max(S.best.tower||0,this.n)); },
+  hud(){ setText('twN',this.n); setText('twC','✨ ×'+this.combo); setText('twB','🎈 '+this.bal); setText('twR',this.L?this.L.ic+' '+this.n+'/'+this.L.h:'🏆 '+Math.max(S.best.tower||0,this.n)); },
   netHide(){ return true; },   /* en ligne : chacun chez soi, on compare les scores */
   netScore(){ return '🏢 '+this.n; },
   stop(){ this.cur=null; this.falls=[]; }
 };
-GAME_EXTRA.push({id:'tower',ic:'🏢',t:'Tour des Nuages',d:'Empile les blocs au bon moment et monte au-dessus des nuages, jusqu\'aux étoiles et aux planètes !',bg:'linear-gradient(140deg,#4fc3ff,#b06bff)',
-  best:()=>S.best.tower?'🏢 Record : '+S.best.tower+' blocs':'Nouveau !'});
+GAME_EXTRA.push({id:'tower',ic:'🏢',t:'Tour des Nuages',d:'9 chantiers à finir (gâteau géant, phare, fusée…) et la tour sans fin jusqu\'aux planètes !',bg:'linear-gradient(140deg,#4fc3ff,#b06bff)',
+  best:()=>{ const n=nivStars('tw'); return n?'⭐ '+n+'/27'+(S.best.tower?' · 🏢 '+S.best.tower:''):S.best.tower?'🏢 Record : '+S.best.tower+' blocs':'Nouveau !'; }});
 TUTO.tower=[{g:'none',t:'🏢 Tour des Nuages : empile les blocs le plus haut possible !'},
   {g:'tap',at:{x:0.5,y:0.5},t:'Touche l\'écran quand le bloc qui glisse est juste au-dessus de la tour.'},
   {g:'none',t:'✂️ Le morceau qui dépasse tombe. ✨ Trois blocs parfaits de suite et la tour grandit !'},

@@ -10,7 +10,7 @@
    ========================================================= */
 /* mel : « degré/durée » (durée en noires, 1 par défaut, r = silence) ; ch : un accord par 2 noires */
 const ZK=[
-  {id:'lune',ic:'🌙',t:'Au clair de la lune',bpm:104,root:60,need:0,rep:1,mel:'0,0,0,1,2/2,1/2,0,2,1,1,0/4,0,0,0,1,2/2,1/2,0,2,1,1,0/4,1,1,1,1,-2/2,-2/2,1,0,-1,-2,-3/4,0,0,0,1,2/2,1/2,0,2,1,1,0/4',ch:'00040400000404000 4455444400040400',c:'#4f7bff'},
+  {id:'lune',ic:'🌙',t:'Au clair de la lune',bpm:104,root:60,need:0,rep:1,mel:'0,0,0,1,2/2,1/2,0,2,1,1,0/4,0,0,0,1,2/2,1/2,0,2,1,1,0/4,1,1,1,1,-2/2,-2/2,1,0,-1,-2,-3/4,0,0,0,1,2/2,1/2,0,2,1,1,0/4',ch:'0004040000040400 4455444400040400',c:'#4f7bff'},
   {id:'jacques',ic:'🔔',t:'Frère Jacques',bpm:112,root:62,need:0,rep:2,mel:'0,1,2,0,0,1,2,0,2,3,4/2,2,3,4/2,4/.5,5/.5,4/.5,3/.5,2,0,4/.5,5/.5,4/.5,3/.5,2,0,0,-3,0/2,0,-3,0/2',ch:'0000000000004040',c:'#ff8a1f'},
   {id:'vent',ic:'🎄',t:'Vive le vent',bpm:132,root:62,need:0,rep:1,mel:'2,2,2/2,2,2,2/2,2,4,0/1.5,1/.5,2/4,3,3,3/1.5,3/.5,3,2,2,2/.5,2/.5,2,1,1,2,1/2,4/2,2,2,2/2,2,2,2/2,2,4,0/1.5,1/.5,2/4,3,3,3/1.5,3/.5,3,2,2,2/.5,2/.5,4,4,3,1,0/4',ch:'00000000330044440000000033004400',c:'#22b573'},
   {id:'maman',ic:'⭐',t:'Ah ! vous dirai-je maman',bpm:116,root:60,need:4,rep:1,mel:'0,0,4,4,5,5,4/2,3,3,2,2,1,1,0/2,4,4,3,3,2,2,1/2,4,4,3,3,2,2,1/2,0,0,4,4,5,5,4/2,3,3,2,2,1,1,0/2',ch:'003030400304030400303040',c:'#ffb020'},
@@ -20,16 +20,16 @@ const ZK=[
 const ZKL=[['Facile','3 couloirs, tout doux',3],['Normal','4 couloirs',4],['Expert','4 couloirs et des accords !',4]], ZKC=['#ff4f8b','#ffc933','#3ad17a','#4fa8ff'], ZKM=[0,2,4,5,7,9,11];
 function zikS(){ const d=S.zik&&typeof S.zik==='object'?S.zik:{}, st={}, s=d.st&&typeof d.st==='object'?d.st:{}; for(const k of ZK){ const a=Array.isArray(s[k.id])?s[k.id]:[]; st[k.id]=[0,1,2].map(i=>Number.isFinite(a[i])?Math.max(0,Math.min(5,Math.floor(a[i]))):0); }
   const rec=Array.isArray(d.rec)?d.rec.filter(n=>Array.isArray(n)&&Number.isFinite(n[0])&&n[0]>=0&&n[0]<200&&n[1]>=0&&n[1]<8).slice(0,300).map(n=>[+n[0],n[1]|0,(n[2]|0)&3]):[];
-  return S.zik=ZK.ok={st,rec,lv:d.lv===1||d.lv===2?d.lv:0,w:d.w?1:0}; }
+  return S.zik=ZK.ok={st,rec,lv:d.lv===1||d.lv===2?d.lv:0,w:d.w?1:0,ins:[1,2,3].includes(d.ins)?d.ins:0}; }
 const zikStars=()=>{ const Z=S.zik&&S.zik.st&&S.zik===ZK.ok?S.zik:zikS();   /* une seule vérification : les autres gardent la même référence */
   return ZK.reduce((n,k)=>n+Math.max(...Z.st[k.id]),0); };
 const zkNote=(k,d)=>{ const o=Math.floor(d/7); return k.root+ZKM[((d%7)+7)%7]+12*o; };
 /* morceau → liste de notes {t (s), d, m, lane, gold} et accords ; n couloirs */
 function zkChart(k,lv){
-  const sp=60/k.bpm, raw=[]; let b=0; for(let r=0;r<k.rep;r++) for(const x of k.mel.split(',')){ const [a,l]=x.split('/'), len=l?+l:1; if(a!=='r') raw.push({b,len,g:+a}); b+=len; }
+  const sp=60/k.bpm, raw=[]; let b=0; for(let r=0;r<k.rep;r++) for(const x of k.mel.split(',')){ const [a,l]=x.split('/'), len=l?+l:1; if(a!=='r') raw.push({b,len,g:parseInt(a,10),al:a.endsWith('#')?1:a.endsWith('b')?-1:0}); b+=len; }
   const L=ZKL[lv][2], gs=[...new Set(raw.map(n=>n.g))].sort((x,y)=>x-y), out=[]; let pl=-1, pg=null, pb=-9;
   raw.forEach((n,i)=>{ const auto=lv===0&&(n.b%1!==0||(k.bpm>=130&&n.b%2!==0&&n.len<1.5&&i%2)); let q=Math.min(L-1,Math.floor(gs.indexOf(n.g)/gs.length*L)); if(!auto){ if(q===pl&&n.g!==pg&&n.b-pb<=1) q=n.g>pg?Math.min(L-1,q+1):Math.max(0,q-1); pl=q; pg=n.g; pb=n.b; }
-    out.push({t:n.b*sp,len:n.len*sp,m:zkNote(k,n.g),lane:q,auto}); if(lv===2&&n.b%8===0&&n.len>=1) out.push({t:n.b*sp,len:n.len*sp,m:zkNote(k,n.g+2),lane:(q+2)%L}); });
+    out.push({t:n.b*sp,len:n.len*sp,m:zkNote(k,n.g)+n.al,lane:q,auto}); if(lv===2&&(k.me?(n.b-(k.pk||0))%6===0:n.b%8===0)&&n.len>=1) out.push({t:n.b*sp,len:n.len*sp,m:zkNote(k,n.g+2),lane:(q+2)%L}); });
   let c=0; for(const n of out) if(!n.auto&&++c%12===0) n.gold=1;
   return {notes:out,dur:b*sp,sp,beats:b,ch:k.ch.replace(/ /g,''),n:c}; }
 GAMES.zik={
@@ -43,6 +43,8 @@ GAMES.zik={
   menu(){ const Z=S.zik, n=zikStars(); this.ph='menu'; gxSet(''); this.lay='';
     openChoice({title:'🎵 Étoiles en Musique',close:false,wide:true,sub:'⭐ '+n+' étoiles gagnées · niveau '+ZKL[Z.lv][0].toLowerCase(),items:[
       {ic:'🎹',t:'Piano libre',d:'Invente ta musique et enregistre-la !',bg:'linear-gradient(140deg,#7b4ff0,#ff4f8b)',cb:()=>this.piano()},
+      {ic:'🎤',t:'Les concerts',d:'3 musiques à la suite · ⭐ '+nivStars('zk')+'/'+ZKT.length*3,bg:'linear-gradient(140deg,#ff4f8b,#ffb020)',cb:()=>zkTours(this)},
+      {ic:['🎹','🔔','🎶','🤖'][Z.ins],t:'Instrument : '+['piano','clochettes','flûte','robot'][Z.ins],d:'Touche pour changer',bg:'linear-gradient(140deg,#0ea5a5,#1d1846)',cb:()=>{ Z.ins=(Z.ins+1)%4; save(); this.menu(); [0,2,4].forEach((q,i)=>AC&&this.snd(64+[0,4,7][i],AC.currentTime+i*0.14,0.6,Z.ins,0.15)); }},
       {ic:['🐣','🎧','🔥'][Z.lv],t:'Niveau : '+ZKL[Z.lv][0],d:ZKL[Z.lv][1]+' · touche pour changer',bg:'linear-gradient(140deg,#3b4a78,#1d1846)',cb:()=>{ Z.lv=(Z.lv+1)%3; save(); this.menu(); }},
       ...ZK.map(k=>({ic:k.ic,t:k.t,lock:n<k.need,d:n<k.need?'Gagne '+k.need+' ⭐ pour l\'ouvrir':(Z.st[k.id][Z.lv]?'⭐'.repeat(Z.st[k.id][Z.lv])+'☆'.repeat(5-Z.st[k.id][Z.lv]):'Pas encore jouée'),bg:'linear-gradient(140deg,'+k.c+',#1d1846)',cb:()=>this.play(k.id,Z.lv)}))]}); },
   /* ---------- la scène de concert ---------- */
@@ -73,7 +75,7 @@ GAMES.zik={
   fit(){ const a=innerWidth/innerHeight, land=a>1, lw=Math.min(1.5,(land?0.62:1.0)*8.3*0.577*a*2*0.95/this.L); if(Math.abs(lw-this.lw)<0.001&&this._w===innerWidth) return; this.lw=lw; this._w=innerWidth; this.rail.scale.set(lw,Math.min(1,lw),1); this.rail.position.z=2.2;
     const e=$('zkPad'); if(e){ const w=lw*this.L/(8.3*0.577*a*2)*innerWidth; e.style.width=Math.min(innerWidth,w*1.02)+'px'; } },
   /* ---------- jouer un morceau ---------- */
-  play(id,lv){ closeChoice();
+  play(id,lv,tour){ closeChoice(); if(!tour) this.tour=null; this.ins=S.zik.ins;
     const k=ZK.find(x=>x.id===id)||ZK[0]; this.k=k; this.lv=lv; this.c=zkChart(k,lv); this.lanes(ZKL[lv][2]); this.ph='play'; this.pts=0; this.combo=0; this.maxc=0; this.perf=0; this.good=0; this.miss=0; this.idx=0; this.stp=0; this.notes=this.c.notes.map(n=>Object.assign({},n)); this.st=-(this.c.sp*4+0.6); this.t0=null; this.cnt=0; this.gold=0; this.over=false;
     bgmStop(); this.gain(); gxSet('<div class="zkPad" id="zkPad">'+Array.from({length:this.L},(_,i)=>'<button data-k="l'+i+'" style="--c:'+ZKC[i]+'" aria-label="Couleur '+(i+1)+'"></button>').join('')+'</div><div class="zkMsg" id="zkMsg"></div><div class="zkBar"><i id="zkBar"></i></div>'); this.fit(); $('hud').classList.add('zkPl'); banner(k.ic+' '+k.t); },
   gain(){ if(!AC) return null; if(!this.g){ this.g=AC.createGain(); this.g.gain.value=0.95; this.g.connect(AC.destination); } return this.g; },
@@ -86,20 +88,20 @@ GAMES.zik={
   lat(){ return AC&&this.t0!==null?clamp(Number.isFinite(AC.outputLatency)&&AC.outputLatency||AC.baseLatency||0,0,0.25):0; },
   at(t){ return this.t0+t; },
   band(){ /* basse, accords et batterie, préparés 0,25 s à l'avance */
-    const c=this.c, h=c.sp/2; while(this.stp*h<this.st+0.25&&this.stp<c.beats*2){ const i=this.stp++, t=i*h; if(this.t0===null) continue; const w=this.at(t), ro=+(c.ch[Math.floor(i/4)%c.ch.length]||0), b=zkNote(this.k,ro)-24;
+    const c=this.c, h=c.sp/2; while(this.stp*h<this.st+0.25&&this.stp<c.beats*2){ const i=this.stp++, t=i*h; if(this.t0===null) continue; if(this.k.me){ zkValse(this,i-(this.k.pk||0)*2,t); continue; } const w=this.at(t), ro=+(c.ch[Math.floor(i/4)%c.ch.length]||0), b=zkNote(this.k,ro)-24;
       if(i%4===0){ this.snd(b+(b<40?12:0),w,c.sp*1.7,2,0.16); for(const q of [0,2,4]) this.snd(zkNote(this.k,ro+q)-(ro>3?12:0),w,c.sp*1.8,2,0.024); } if(i%4===2) this.snd(b+12,w,c.sp*0.8,2,0.07); const dk='k.h.s.h.'[i%8]; if(dk!=='.') this.drum(dk,w); }
     /* notes laissées au jeu en facile */
-    for(const n of this.notes) if(n.auto&&!n.done&&n.t<this.st+0.2){ n.done=1; if(this.t0!==null) this.snd(n.m,this.at(n.t),n.len*0.95,0,0.07); } },
+    for(const n of this.notes) if(n.auto&&!n.done&&n.t<this.st+0.2){ n.done=1; if(this.t0!==null) this.snd(n.m,this.at(n.t),n.len*0.95,this.ins,0.07); } },
   win(){ const h=S.ez.aim!==false; return h?[0.12,0.24]:[0.075,0.16]; },
   press(l){
     if(this.ph==='piano'){ this.key(l); return; } if(this.ph!=='play'||PAUSE||l>=this.L) return; const pd=this.pads[l]; if(pd) pd.on=1; const v=this.st-this.lat(), W=this.win(); let b=null, bd=9; for(const n of this.notes){ if(n.done||n.auto||n.lane!==l) continue; const d=Math.abs(n.t-v); if(n.t-v>W[1]) break; if(d<bd){ bd=d; b=n; } }
     if(!b||bd>W[1]){ if(this.t0!==null) this.drum('h',AC.currentTime); return; }
-    b.done=1; const pf=bd<=W[0]; this.combo++; this.maxc=Math.max(this.maxc,this.combo); if(pf) this.perf++; else this.good++; this.pts+=(pf?100:60)*this.mul()+(b.gold?200:0); this.snd(b.m,AC?AC.currentTime:0,Math.max(0.3,b.len*1.05),0,pf?0.2:0.15); vib(12); if(b.gold){ this.gold++; addCoins(2); }
+    b.done=1; const pf=bd<=W[0]; this.combo++; this.maxc=Math.max(this.maxc,this.combo); if(pf) this.perf++; else this.good++; this.pts+=(pf?100:60)*this.mul()+(b.gold?200:0); this.snd(b.m,AC?AC.currentTime:0,Math.max(0.3,b.len*1.05),this.ins,(pf?0.2:0.15)*(this.ins===3?0.8:1)); vib(12); if(b.gold){ this.gold++; addCoins(2); }
     this.msg(b.gold?'🌟 Étoile d\'or !':pf?'Parfait !':'Bien !',b.gold?'#ffe066':pf?'#fff':'#bfe6ff'); burst(this.scene,(l-(this.L-1)/2)*this.lw,0.4,2.2,b.gold?'#ffe066':ZKC[l],pf?8:4,3.4,true); this.pul=1; if([10,25,50,100].includes(this.combo)){ this.msg('🔥 '+this.combo+' à la suite !','#ffd23f'); if(PA) PA.waveT=1; }
   },
   mul(){ return this.combo>=50?4:this.combo>=25?3:this.combo>=10?2:1; },
   msg(t,c){ const e=$('zkMsg'); if(!e) return; e.textContent=t; e.style.color=c||'#fff'; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); },
-  fin(){ const n=this.c.n, a=n?(this.perf+this.good*0.65)/n:0, st=a>=0.93?5:a>=0.8?4:a>=0.62?3:a>=0.4?2:1, Z=S.zik, o=Z.st[this.k.id][this.lv], b0=zikStars(); this.ph='fin'; this.over=true; $('hud').classList.remove('zkPl'); if(st>o) Z.st[this.k.id][this.lv]=st; const b1=zikStars(), nw=ZK.find(k=>k.need>b0&&k.need<=b1); addCoins(st*5*(1+this.lv)+Math.floor(this.maxc/5)); save(); sfx('win'); if(PA) PA.waveT=5; confetti(this.scene,0,4,-12); confetti(this.scene,-3,3.5,-12); GAMES.zik.redo=[this.k.id,this.lv];
+  fin(){ const n=this.c.n, a=n?(this.perf+this.good*0.65)/n:0, st=a>=0.93?5:a>=0.8?4:a>=0.62?3:a>=0.4?2:1, Z=S.zik, o=Z.st[this.k.id][this.lv], b0=zikStars(); this.ph='fin'; this.over=true; $('hud').classList.remove('zkPl'); if(st>o) Z.st[this.k.id][this.lv]=st; const b1=zikStars(), nw=ZK.find(k=>k.need>b0&&k.need<=b1); addCoins(st*5*(1+this.lv)+Math.floor(this.maxc/5)); save(); sfx('win'); if(PA) PA.waveT=5; confetti(this.scene,0,4,-12); confetti(this.scene,-3,3.5,-12); if(this.tour) return zkSuite(this,a); GAMES.zik.redo=[this.k.id,this.lv];
     setTimeout(()=>{ if(G===this&&this.ph==='fin') showResult({icon:st>=4?'🌟':'🎵',title:'⭐'.repeat(st)+'☆'.repeat(5-st),sub:nw?'🔓 Nouvelle musique : '+nw.t+' !':this.k.t+' · '+ZKL[this.lv][0]+(st<5?' · encore un petit effort pour 5 étoiles !':' · c\'est parfait !'),stats:[['🎯 Parfait',this.perf],['👍 Bien',this.good],['💨 Ratées',this.miss],['🔥 Meilleure série',this.maxc],['🪙 Pièces','+'+this.earned]]}); },900); },
   /* ---------- piano libre ---------- */
   piano(){ closeChoice(); this.ph='piano'; this.ins=0; this.rec=null; this.pb=null; this.lanes(4); this.rail.visible=false; this.st=0; bgmStop(); this.gain(); const N=['Do','Ré','Mi','Fa','Sol','La','Si','Do'], C=['#ff4f6b','#ff8a1f','#ffc933','#3ad17a','#22c5c5','#4f8bff','#8b5cf6','#ff4fb0'];
@@ -135,8 +137,8 @@ GAMES.zik={
   netScore(){ return this.ph==='piano'?'🎹 Piano':'⭐ '+this.pts; },
   stop(){ $('hud').classList.remove('zkPl'); if(PA) PA.root.scale.setScalar(1); const g=this.g; this.g=null; this.pb=this.rec=null; if(g&&AC){ try{ g.gain.setTargetAtTime(0,AC.currentTime,0.08); setTimeout(()=>{ try{ g.disconnect(); }catch(e){} },700); }catch(e){} } }
 };
-GAME_EXTRA.unshift({id:'zik',ic:'🎵',t:'Étoiles en Musique',d:'Joue tes chansons en rythme avec les étoiles, ou invente ta musique au piano libre !',bg:'linear-gradient(140deg,#8b5cf6,#ff4f8b)',
-  best:()=>{ const n=zikStars(); return n?'⭐ '+n+' étoiles sur '+ZK.length*5:'Nouveau !'; }});
+GAME_EXTRA.unshift({id:'zik',ic:'🎵',t:'Étoiles en Musique',d:'20 musiques à jouer en rythme avec les étoiles, 5 concerts, et un piano pour inventer !',bg:'linear-gradient(140deg,#8b5cf6,#ff4f8b)',
+  best:()=>{ const n=zikStars(); return n?'⭐ '+(n+nivStars('zk'))+' étoiles sur '+(ZK.length*5+ZKT.length*3):'Nouveau !'; }});
 TUTO.zik=[{g:'none',t:'🎵 Étoiles en Musique : c\'est toi qui joues la chanson !'},{g:'tap',at:{x:0.35,y:0.84},t:'Quand une étoile arrive sur son anneau, touche la même couleur en bas.'},
   {g:'none',t:'🔥 Plus tu en réussis à la suite, plus tu marques. Si tu rates, ce n\'est pas grave !'},{g:'none',t:'🎹 Avec le piano libre, invente ta musique et enregistre-la. À toi !'}];
 SONGS.zik={bpm:108,root:64,scale:[0,2,4,7,9],lead:'triangle',bass:'sine',prog:[0,3,5,4],mel:[0,null,2,null,4,null,2,null, 5,null,4,null,2,null,null,null, 4,null,5,null,7,null,5,null, 4,null,2,null,0,null,null,null],drum:'k.h.s.h.k.h.s.h.',vol:0.7,pluck:true};
