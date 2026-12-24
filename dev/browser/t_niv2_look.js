@@ -1,0 +1,10 @@
+// Section 53 en images.  Q='?part=arene' (ile, bati) bash dev/browser/par.sh t_niv2_look.js
+const T=window.__t, wait=ms=>new Promise(r=>setTimeout(r,ms)), log=[], q=new URLSearchParams(location.search), part=q.get('part')||'arene', ev=T.ev;
+window.addEventListener('error',e=>log.push('erreur: '+e.message+' @'+e.lineno));
+const S=T.getS(); S.gfx='high'; T.gfxApply(); const ids=(q.get('ids')||'').split(',').filter(Boolean).map(Number), nv=ev('nivS'), go=async(id,k,i)=>{ nv(k).l=i; ev('NIV_PK=true'); T.startGame(id); await wait(700); return T.getG(); };
+if(part==='arene') for(const i of ids.length?ids:[0,1,2,3,4]){ const G=await go('arena','ar',i); G.wave=9; G.breakT=0.05; G.hearts=5; await wait(300); G.queue=[ev('ARN')[i].mob||'tank','fly',ev('ARN')[i].boss]; G.toSpawn=3; await wait(2600); const b=G.slimes.find(s=>s.T.boss); if(b){ b.k=0.05; T.P.x=b.x+Math.sin(0)*5; T.P.z=clampZ(b.z+7); T.cam.yaw=0; T.P.yaw=Math.PI; } await wait(1100); await window.__shot('ar'+i); T.exitGame(); await wait(200); }
+function clampZ(z){ return Math.max(-18,Math.min(18,z)); }
+if(part==='ile') for(const i of ids.length?ids:[0,1,2,3,4]){ const G=await go('island','isl',i); await wait(500); if(G.erT) G.erT=0.05; const c=G.crabs[0]; if(c&&i!==3&&i!==4){ T.P.x=c.x; T.P.z=c.z+5; T.P.y=6; } if(G.gh){ const g=G.gh[0]; g.x=T.P.x+1; g.z=T.P.z-6; } await wait(1300); await window.__shot('is'+i); T.exitGame(); await wait(200); }
+if(part==='bati'){ S.build=[]; for(const i of ids.length?ids:[3,5,10,13]){ S.buildEnv=[4,5,6,7][i%4]; T.startGame('build'); await wait(500); const G=T.getG(); if(i===3){ G.modMenu(); await wait(400); await window.__shot('mo_menu'); ev('closeChoice()'); } G.clearAll(); G.modNew(i); let n=0; const stop=i===5?60:900; while(G.mod&&!G.mod.won&&n++<stop) G.modPut(0); T.P.z=G.mod.at[1]+11; T.P.y=0; T.cam.yaw=0.35; T.cam.pitch=0.35; await wait(1500); await window.__shot('mo'+i); G.modStop(); G.clearAll(); T.exitGame(); await wait(200); } }
+if(part==='menu'){ nv('ar').st=[7,3,1,0,0]; T.startGame('arena'); await wait(1100); await window.__shot('ar_menu'); T.exitGame(); }
+return log.join('\n')||'ok';

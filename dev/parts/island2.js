@@ -19,12 +19,12 @@ function crabMesh(){
 }
 GAMES.island={
   hint:MOVE_HINT+' · E : creuser', autoJump:true, jumpV:11.5,
-  hudHTML:'<div class="pill" id="pTime">⏱ <b id="hTime">4:00</b></div><div class="pill">💎 <b id="hGems">0/10</b></div><div class="pill">💰 <b id="hTr">0/3</b></div>',
+  hudHTML:'<div class="pill" id="pTime">⏱ <b id="hTime">4:00</b></div><div class="pill" id="isW"><b id="hIsl">🏝️</b></div><div class="pill">💎 <b id="hGems">0/10</b></div><div class="pill">💰 <b id="hTr">0/3</b></div>',
   speedMul(){ return P.y<0.35?0.6:1; },
   start(){
-    const sc=this.scene; setupScene(sc,'#3aa0ff','#ffe0b0',40,130);
-    this.skyM=addSky(this,{top:'#3a9cf0',mid:'#8fd0ff',bot:'#ffe6b8',sun:{u:0.3,el:18,r:20,c:'#fff3c4',glow:'rgba(255,220,150,.85)',gl:7},near:40,far:140}).material;
-    setLights(this,{hemi:['#fff4dc','#7a6a50',0.66],sun:['#fff0d0',0.72],dir:[-16,22,12]});
+    const sc=this.scene, I=this.I=ISL[this.ii=clamp(nivS('isl').l|0,0,ISL.length-1)]; setupScene(sc,I.sky.top,I.sky.bot,40,130);
+    this.skyM=addSky(this,Object.assign({near:40,far:140},I.sky)).material;
+    setLights(this,Object.assign({dir:[-16,22,12]},I.lights));
     const N=56, O=N/2; this.N=N; this.O=O; this.limit=240; this.found=0;
     const rng=mulberry32((Math.random()*1e9)|0); this.rng=rng;
     const n1=valueNoise(rng,9), n2=valueNoise(rng,4);
@@ -44,7 +44,7 @@ GAMES.island={
     const cnt=cubes.length/4;
     const imat=new THREE.MeshLambertMaterial({map:tileTex}); imat.userData.own=true;
     const im=new THREE.InstancedMesh(box(1,1,1),imat,cnt), mtx=new THREE.Matrix4(), col=new THREE.Color();
-    const tcol=(h,k)=>{ if(h<=0) return '#e8d08e'; if(h<=2) return k===h-1?'#f7e2a3':'#e8cf8a'; if(k===h-1){ if(h>=8) return '#f4f8ff'; if(h>=7) return '#a3a9b4'; if(h>=5) return '#3e9e4c'; return '#5cc95a'; } if(h-1-k>=3||h>=7) return '#8f95a0'; return '#a9774a'; };
+    const C_=I.pal, tcol=(h,k)=>{ if(h<=0) return C_[0]; if(h<=2) return k===h-1?C_[1]:C_[2]; if(k===h-1){ if(h>=8) return C_[3]; if(h>=7) return C_[4]; if(h>=5) return C_[5]; return C_[6]; } if(h-1-k>=3||h>=7) return C_[7]; return C_[8]; };   /* couleurs de l'île choisie (section 53) */
     for(let n=0;n<cnt;n++){ const i=cubes[n*4], j=cubes[n*4+1], k=cubes[n*4+2], h=cubes[n*4+3];
       mtx.makeTranslation(i-O+0.5,k+0.5,j-O+0.5); im.setMatrixAt(n,mtx);
       col.set(tcol(h,k)); col.offsetHSL(0,0,(rng()-0.5)*0.07); im.setColorAt(n,col); }
@@ -52,12 +52,12 @@ GAMES.island={
     im.castShadow=true; im.receiveShadow=true; im.frustumCulled=false; sc.add(im);
     // mer turquoise, fond de sable et écume
     const pg=new THREE.PlaneGeometry(N+240,N+240); pg.userData.own=true;
-    const wm=new THREE.MeshLambertMaterial({color:'#1fc3d6',transparent:true,opacity:0.7}); wm.userData.own=true;
+    const wm=(I.lava?new THREE.MeshBasicMaterial({color:'#ff6a1a'}):new THREE.MeshLambertMaterial({color:I.water,transparent:true,opacity:0.7})); wm.userData.own=true;
     const water=new THREE.Mesh(pg,wm); water.rotation.x=-Math.PI/2; water.position.y=0.62; sc.add(water); this.water=water;
-    const deep=new THREE.Mesh(pg,lam('#1b6f9e')); deep.rotation.x=-Math.PI/2; deep.position.y=-3; sc.add(deep);
-    const sand=new THREE.Mesh(new THREE.PlaneGeometry(N,N),texMat('sand','#e8d08e',N/4)); sand.geometry.userData.own=true; sand.rotation.x=-Math.PI/2; sand.position.y=-0.99; sc.add(sand);
+    const deep=new THREE.Mesh(pg,lam(I.deep)); deep.rotation.x=-Math.PI/2; deep.position.y=-3; sc.add(deep);
+    const sand=new THREE.Mesh(new THREE.PlaneGeometry(N,N),texMat('sand',C_[0],N/4)); sand.geometry.userData.own=true; sand.rotation.x=-Math.PI/2; sand.position.y=-0.99; sc.add(sand);
     const foam=[]; for(let j=1;j<N-1;j++) for(let i=1;i<N-1;i++) if(H[j*N+i]===0&&(Hc(i-1,j)>0||Hc(i+1,j)>0||Hc(i,j-1)>0||Hc(i,j+1)>0)) foam.push([i-O+0.5,j-O+0.5]);
-    if(foam.length){ const fm=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.55,depthWrite:false}); fm.userData.own=true;
+    if(foam.length){ const fm=new THREE.MeshBasicMaterial({color:I.foam||'#ffffff',transparent:true,opacity:0.55,depthWrite:false}); fm.userData.own=true;
       const fi=new THREE.InstancedMesh(box(1.05,0.02,1.05),fm,foam.length); foam.forEach(([x,z],n)=>{ mtx.makeTranslation(x,0.64,z); fi.setMatrixAt(n,mtx); }); fi.instanceMatrix.needsUpdate=true; fi.frustumCulled=false; sc.add(fi); this.foam=fi; }
     // départ
     let sp=null, bd=1e9;
@@ -73,10 +73,11 @@ GAMES.island={
       for(let b=-1;b<=1;b++) for(let a=-1;a<=1;a++) taken.add((j+b)*N+(i+a));
       tPos.push([i-O,j-O,h]); }
     const jungle=tPos.filter(t=>t[2]>=4), palms=tPos.filter(t=>t[2]<4);
-    for(const [x,z,h] of palms){ const ph=rand(3.4,4.6), P_=palmMesh(ph,rand(0.3,1.1)*(rng()<0.5?-1:1),rng); P_.g.position.set(x+0.5,h,z+0.5); P_.g.rotation.y=rng()*TAU; sc.add(P_.g);
-      this.trees.push({x0:x+0.3,x1:x+0.7,y0:h,y1:h+ph,z0:z+0.3,z1:z+0.7}); }
+    for(const [x,z,h] of palms){ const ph=rand(3.4,4.6), P_=(I.tree||palmMesh)(ph,rand(0.3,1.1)*(rng()<0.5?-1:1),rng); P_.g.position.set(x+0.5,h,z+0.5); P_.g.rotation.y=rng()*TAU; sc.add(P_.g);
+      if(I.cap) this.trees.push({x0:x+0.5-1.15,x1:x+0.5+1.15,y0:h+I.cap-0.4,y1:h+I.cap,z0:z+0.5-1.15,z1:z+0.5+1.15,noCam:true,bounce:17,m:P_.g});
+      this.trees.push({x0:x+0.3,x1:x+0.7,y0:h,y1:h+(I.cap?I.cap-0.4:ph),z0:z+0.3,z1:z+0.7}); }
     if(jungle.length){
-      const trm=new THREE.MeshLambertMaterial({color:'#8a5a2b'}); trm.userData.own=true;
+      const trm=new THREE.MeshLambertMaterial({color:I.trunk||'#8a5a2b'}); trm.userData.own=true;
       const lfm=new THREE.MeshLambertMaterial({map:tileTex}); lfm.userData.own=true;
       const tim=new THREE.InstancedMesh(box(1,1,1),trm,jungle.length), lim=new THREE.InstancedMesh(box(1,1,1),lfm,jungle.length*2);
       const sc3=new THREE.Vector3(), q=new THREE.Quaternion(), ps=new THREE.Vector3();
@@ -84,7 +85,7 @@ GAMES.island={
         mtx.compose(ps.set(x+0.5,h+1.1,z+0.5),q,sc3.set(0.45,2.2,0.45)); tim.setMatrixAt(n,mtx);
         mtx.compose(ps.set(x+0.5,h+2.6,z+0.5),q,sc3.set(2.4,1.6,2.4)); lim.setMatrixAt(n*2,mtx);
         mtx.compose(ps.set(x+0.5,h+3.8,z+0.5),q,sc3.set(1.4,0.8,1.4)); lim.setMatrixAt(n*2+1,mtx);
-        col.set(['#2f9a44','#3fae4a','#25803a'][n%3]); lim.setColorAt(n*2,col); col.offsetHSL(0,0,0.05); lim.setColorAt(n*2+1,col);
+        col.set(I.leaf[n%3]); lim.setColorAt(n*2,col); col.offsetHSL(0,0,0.05); lim.setColorAt(n*2+1,col);
         this.trees.push({x0:x+0.275,x1:x+0.725,y0:h,y1:h+2.2,z0:z+0.275,z1:z+0.725});
         this.trees.push({x0:x+0.5-1.2,x1:x+0.5+1.2,y0:h+1.8,y1:h+3.4,z0:z+0.5-1.2,z1:z+0.5+1.2,noCam:true});
         this.trees.push({x0:x+0.5-0.7,x1:x+0.5+0.7,y0:h+3.4,y1:h+4.2,z0:z+0.5-0.7,z1:z+0.5+0.7,noCam:true}); });
@@ -92,7 +93,7 @@ GAMES.island={
       if(lim.instanceColor) lim.instanceColor.needsUpdate=true; }
     // fleurs et rochers
     for(let k=0;k<70;k++){ const i=3+Math.floor(rng()*(N-6)), j=3+Math.floor(rng()*(N-6)), h=H[j*N+i]; if(h<3||h>5||taken.has(j*N+i)) continue;
-      const f=mk(box(0.18,0.18,0.18),lam(['#ff4d6d','#ffd23f','#ffffff','#ff8fc7','#9b5de5'][k%5]),false); f.position.set(i-O+0.5+rand(-0.3,0.3),h+0.09,j-O+0.5+rand(-0.3,0.3)); sc.add(f); }
+      const f=mk(box(0.18,0.18,0.18),lam((I.flow||['#ff4d6d','#ffd23f','#ffffff','#ff8fc7','#9b5de5'])[k%5]),false); f.position.set(i-O+0.5+rand(-0.3,0.3),h+0.09,j-O+0.5+rand(-0.3,0.3)); sc.add(f); }
     // gemmes
     this.gems=[]; let tries=0;
     while(this.gems.length<10&&tries<5000){ tries++;
@@ -120,15 +121,15 @@ GAMES.island={
     this.trFound=0;
     // crabes et mouettes
     this.crabs=[]; const beach=[]; for(let j=3;j<N-3;j++) for(let i=3;i<N-3;i++) if(H[j*N+i]===1&&!taken.has(j*N+i)) beach.push([i-O+0.5,j-O+0.5]);
-    for(let k=0;k<6&&beach.length;k++){ const [x,z]=beach[Math.floor(rng()*beach.length)]; if(Math.hypot(x-P.x,z-P.z)<8) continue; const m=crabMesh(); m.position.set(x,1,z); sc.add(m);
+    for(let k=0;k<6&&beach.length;k++){ const [x,z]=beach[Math.floor(rng()*beach.length)]; if(Math.hypot(x-P.x,z-P.z)<8) continue; const m=(I.crit||crabMesh)(); m.position.set(x,1,z); sc.add(m);
       this.crabs.push({m,x,z,hx:x,hz:z,dir:rng()*TAU,t:rand(1,3),pinch:0}); }
     this.birds=[]; for(let k=0;k<5;k++){ const g=new THREE.Group(), wm2=lam('#ffffff'), b=mk(box(0.25,0.18,0.6),wm2,false); g.add(b);
       const ws=[]; for(const s of [-1,1]){ const w=new THREE.Group(); w.position.set(s*0.12,0.05,0); const p=mk(box(0.9,0.05,0.35),wm2,false); p.position.x=s*0.45; w.add(p); g.add(w); ws.push([w,s]); }
       const bk=mk(box(0.08,0.08,0.18),lam('#ffb020'),false); bk.position.z=0.38; g.add(bk); sc.add(g); this.birds.push({g,ws,r:rand(10,24),h:rand(12,18),a:rand(0,TAU),sp:rand(0.25,0.45)*(k%2?1:-1)}); }
-    addClouds(this,16,[0,50],[16,28],[-50,50]);
-    addAmb(this,{kind:'dust',color:'#fff3c4',size:0.12,n:120,glow:true,rel:true});
+    if(!I.noCloud) addClouds(this,16,[0,50],[16,28],[-50,50]);
+    addAmb(this,Object.assign({size:0.12,n:120,rel:true},I.amb)); this.safe={x:P.x,y:P.y,z:P.z}; this.isT=0; this.tel=[]; if(I.start) I.start(this,rng);
     this.bounds=[-O+1.3,O-1.3,-O+1.3,O-1.3];
-    this.introS='10 gemmes, 3 trésors enfouis, avant le coucher du soleil !';
+    this.introS=I.ic+' '+I.n+' : 10 gemmes et 3 trésors enfouis !'; isPick(this);
     this.c0={sky:new THREE.Color('#ffffff'),fog:new THREE.Color('#ffe6b8')};
     banner('Trouve les '+this.total+' gemmes 💎 · creuse les ❌ pour des trésors !');
   },
@@ -154,12 +155,12 @@ GAMES.island={
   onTap(){},
   update(dt){
     if(this.time>=this.limit) return this.end(false);
-    const t=this.time;
+    const t=this.time; isUpd(this,dt);
     this.water.position.y=0.62+Math.sin(t*1.3)*0.04;
     if(this.foam){ this.foam.material.opacity=0.35+Math.sin(t*1.8)*0.2; this.foam.position.y=Math.sin(t*1.3)*0.04; }
     // coucher de soleil : le ciel se réchauffe puis s'assombrit à la fin
     const u=clamp((t/this.limit-0.45)/0.55,0,1), s=this.skyM;
-    if(s){ s.color.setRGB(1,lerp(1,0.62,u),lerp(1,0.5,u)); if(u>0.75){ const k=(u-0.75)/0.25; s.color.multiplyScalar(1-k*0.45); }
+    if(s&&this.I.sunset){ s.color.setRGB(1,lerp(1,0.62,u),lerp(1,0.5,u)); if(u>0.75){ const k=(u-0.75)/0.25; s.color.multiplyScalar(1-k*0.45); }
       this.scene.fog.color.setRGB(1,lerp(0.9,0.62,u),lerp(0.72,0.55,u)); const sn=this.scene.userData.sun, hm=this.scene.userData.hemi; if(sn) sn.color.setRGB(1,lerp(0.94,0.66,u),lerp(0.82,0.5,u)); if(hm) hm.intensity=lerp(0.66,0.48,u); }
     for(const g of this.gems){ if(g.taken) continue; g.t+=dt; g.m.rotation.y+=dt*2; g.g.position.y=g.y+Math.sin(g.t*2.4)*0.15;
       if(Math.hypot(P.x-g.x,P.y+0.9-g.y,P.z-g.z)<1.4){ g.taken=true; this.scene.remove(g.g); this.found++; addCoins(5); sfx('gem');
@@ -171,7 +172,7 @@ GAMES.island={
       if(h<1||h>2||Math.hypot(nx-c.hx,nz-c.hz)>6){ c.dir+=Math.PI; } else { c.x=nx; c.z=nz; }
       const gy=Math.max(1,this.hgt(c.x,c.z)); c.m.position.set(c.x,gy,c.z); c.m.rotation.y=-c.dir; c.m.position.y+=Math.abs(Math.sin(t*14))*0.04;
       if(c.pinch>0) c.pinch-=dt;
-      else if(Math.hypot(P.x-c.x,P.z-c.z)<0.8&&Math.abs(P.y-gy)<0.8&&P.inv<=0){ c.pinch=2; const dx=P.x-c.x, dz=P.z-c.z, d=Math.hypot(dx,dz)||1; P.vx=dx/d*7; P.vz=dz/d*7; P.vy=5; P.onGround=false; P.knock=0.25; P.inv=0.8; sfx('hurt'); banner('🦀 Aïe, un crabe !'); } }
+      else if(Math.hypot(P.x-c.x,P.z-c.z)<0.8&&Math.abs(P.y-gy)<0.8&&P.inv<=0){ c.pinch=2; const dx=P.x-c.x, dz=P.z-c.z, d=Math.hypot(dx,dz)||1; P.vx=dx/d*7; P.vz=dz/d*7; P.vy=5; P.onGround=false; P.knock=0.25; P.inv=0.8; sfx('hurt'); banner(this.I.critS||'🦀 Aïe, un crabe !'); } }
     for(const b of this.birds){ b.a+=b.sp*dt; b.g.position.set(Math.cos(b.a)*b.r,b.h+Math.sin(t+b.r)*0.6,Math.sin(b.a)*b.r); b.g.rotation.y=-b.a+(b.sp>0?0:Math.PI); for(const [w,s2] of b.ws) w.rotation.z=s2*Math.sin(t*6+b.r)*0.5; }
     this.compass();
     updateCoins(this,dt,1);
@@ -186,10 +187,10 @@ GAMES.island={
     let rec=false;
     if(this.found>S.best.island){ S.best.island=this.found; rec=!all; }
     if(all&&(!S.best.islandTime||t<S.best.islandTime)){ S.best.islandTime=t; rec=true; }
-    save();
-    showResult(all?{icon:'💎',title:'Trésor complet !',sub:'Tu as trouvé toutes les gemmes de l\'île.',stats:[['Temps',fmtTime(t)+(rec?' ⭐ Record !':'')],['Gemmes',this.found+' / '+this.total],['Trésors enfouis',this.trFound+' / 3'],['Pièces gagnées','+'+this.earned]]}
-      :{icon:'🌅',title:'Le soleil est couché !',sub:'Une nouvelle île t\'attend à la prochaine partie.',stats:[['Gemmes',this.found+' / '+this.total+(rec?' ⭐':'')],['Trésors enfouis',this.trFound+' / 3'],['Pièces gagnées','+'+this.earned]]});
+    const is=isEnd(this,all); save();
+    showResult(all?{icon:'💎',title:'Trésor complet !',sub:is.sub,stats:[['Étoiles',is.txt],['Temps',fmtTime(t)+(rec?' ⭐ Record !':'')],['Gemmes',this.found+' / '+this.total],['Trésors enfouis',this.trFound+' / 3'],['Pièces gagnées','+'+this.earned]]}
+      :{icon:'🌅',title:'Le soleil est couché !',sub:'Une nouvelle île t\'attend à la prochaine partie.',stats:[['Étoiles',is.txt],['Gemmes',this.found+' / '+this.total+(rec?' ⭐':'')],['Trésors enfouis',this.trFound+' / 3'],['Pièces gagnées','+'+this.earned]]});
   },
   hud(){ const rem=this.limit-this.time; setText('hTime',fmtTime(rem)); setText('hGems',this.found+'/'+this.total); setText('hTr',this.trFound+'/3');
-    const p=$('pTime'); if(p) p.classList.toggle('warn',rem<30); }
+    setText('hIsl',this.I.ic); const p=$('pTime'); if(p) p.classList.toggle('warn',rem<30); }
 };
