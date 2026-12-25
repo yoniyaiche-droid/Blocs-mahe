@@ -157,6 +157,6 @@ check(Array.isArray(ad)&&ad.length===2,'les défenses sont sauvegardées avec le
 T.exitGame(); frames(5); T.startGame('mc'); G=T.getG(); frames(30); check(G.defs.length===2,'… et reviennent quand on relance le monde');
 // 10. réglage Jamais / Souvent
 S.mc.ab='never'; G.abT=undefined; run(150); check(!G.raid,'« Jamais » : aucune soucoupe en 2 min 30');
-S.mc.ab='often'; G.abT=undefined; P.fly=false; run(80,()=>!!G.raid); check(!!G.raid,'« Souvent » : une soucoupe arrive vite');
+S.mc.ab='often'; G.abT=undefined; P.fly=false; run(80,()=>!!(G.raid||G.boss)); check(!!(G.raid||G.boss),'« Souvent » : une soucoupe (ou le Grand Glouton) arrive vite');
 check(T.getS()&&G&&true,'(fin)'); 
 console.log(fails.length?'\nÉCHECS : '+fails.length:'\nTOUT EST OK');

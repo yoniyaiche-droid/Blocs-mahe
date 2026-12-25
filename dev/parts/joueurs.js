@@ -68,7 +68,7 @@ setTimeout(async()=>{ try{ if(mode!=='menu') return; if(/[#&]partie=/.test(locat
 /* ---------- mode gaucher : le joystick à droite, les boutons à gauche ----------
    Les règles CSS des commandes sont relues et recopiées en échangeant left et right. */
 const famS=()=>{ const f=S.fam&&typeof S.fam==='object'&&!Array.isArray(S.fam)?S.fam:(S.fam={}); return f; };
-const GAU=/(^|\s)#(joy|bJump|bAct|bDown|bFire|bBuild|bpBtns|bKart|bPow|bForm|bBoat|bFruit|mcSpec|rcSpd|hotbar)$/;
+const GAU=/(^|\s)#(joy|bJump|bAct|bDown|bFire|bBuild|bpBtns|bKart|bPow|bForm|bBoat|bFruit|mcSpec|mcPow|mcPowSel|mcPowPal|mcWgB|rcSpd|hotbar)$/;
 const gauOn=()=>famS().gau===1;
 function gauCss(){ let out=''; const lire=(R,pre)=>{ for(const r of Array.from(R||[])){ if(r.cssRules&&r.conditionText!==undefined||r.media&&r.cssRules){ lire(r.cssRules,'@media '+(r.conditionText||r.media.mediaText)); continue; } if(!r.selectorText||!r.style) continue; const l=r.style.getPropertyValue('left'), d=r.style.getPropertyValue('right'); if(!l&&!d) continue; const sel=r.selectorText.split(',').map(s=>s.trim()).filter(s=>GAU.test(s)).map(s=>/^body\b/.test(s)?s.replace(/^body/,'body.gauche'):'body.gauche '+s); if(!sel.length) continue;
       const p=k=>r.style.getPropertyPriority(k)?'!important':'', mil=/50%/.test(l+d), t=sel.join(',')+(mil?'{left:'+(l||'auto')+p('left')+';right:'+(d||'auto')+p('right')+'}':'{left:'+(d||'auto')+p('right')+';right:'+(l||'auto')+p('left')+'}'); out+=pre?pre+'{'+t+'}\n':t+'\n'; } }; for(const s of Array.from(document.styleSheets||[])) try{ lire(s.cssRules,''); }catch(e){} return out; }

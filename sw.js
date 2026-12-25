@@ -2,8 +2,8 @@
 // (three.js, la police et les images sont hébergés avec le jeu : tout marche sans internet)
 // CACHE = la page, renouvelée à chaque version ; FIXE = les gros fichiers, gardés tant qu'ils ne changent pas.
 // CACHE, FIXE et IMGS sont remplis par deploy.py.
-const CACHE='blocs-mahe-1798138519';
-const FIXE='blocs-mahe-fixe-6ec28dfe14';
+const CACHE='blocs-mahe-1798213994';
+const FIXE='blocs-mahe-fixe-9860fbcbc9';
 const PAGE=['./index.html','./manifest.webmanifest'];
 const CORE=['./three.min.js','./baloo2.woff2','./icon-192.png','./icon-512.png'];
 const IMGS=['./img/arena.webp','./img/beast.webp','./img/brainrot.webp','./img/build.webp','./img/duo.webp','./img/eggs.webp','./img/foot.webp','./img/island.webp','./img/jungle.webp','./img/luge.webp','./img/mc.webp','./img/obby.webp','./img/pirates.webp','./img/pizza.webp','./img/plat.webp','./img/race.webp','./img/royale.webp','./img/temple.webp','./img/tower.webp','./img/zik.webp'];
