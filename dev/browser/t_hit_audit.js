@@ -9,6 +9,7 @@ const puppeteer=require('/opt/npm-tools/node_modules/puppeteer'); const fs=requi
   await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
   await p.goto('http://127.0.0.1:8767/game_t.html',{waitUntil:'load'}); await new Promise(r=>setTimeout(r,1500));
   const ids=(process.env.IDS||'').split(',').filter(Boolean); const all=ids.length?ids:await p.evaluate(()=>Object.keys(__t.GAMES));
+  await p.evaluate(()=>{ __t.ev('famS().nw=99'); });   // pas de fenêtre « Quoi de neuf ? » pendant l'essai
   let bad=0;
   for(const [w,h] of VP){ await p.setViewport({width:w,height:h,isMobile:true,hasTouch:true});
     for(const id of all){

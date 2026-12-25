@@ -1,0 +1,22 @@
+/* 62. costumes, onglets des pouvoirs, palette à 12 pouvoirs (Monde de Blocs) */
+.pwtabs{display:flex;gap:7px;margin:0 0 10px;position:sticky;top:0;z-index:2;background:#fff;padding:2px 0 7px}
+.pwtabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:4px 6px;border-radius:14px;background:#ece9f7;color:#1d1846;font-weight:800;font-size:14px;line-height:1.1}
+.pwtabs button i{font-style:normal;font-size:19px}
+.pwtabs button.on{background:#1d1846;color:#fff}
+.cosg{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:9px}
+.cosc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:7px 7px 9px;border-radius:18px;background:#f4f1ff;border:3px solid transparent}
+.cosc.on{border-color:#ffd23f;background:#fff8dc}
+.cosi{width:104px;height:104px;border-radius:16px;background:radial-gradient(circle at 50% 38%,#fff,#d6e6ff);display:grid;place-items:center;font-size:52px;overflow:hidden}
+.cosi img{width:104px;height:104px;display:block}
+.cosc b{font-size:15px;line-height:1.15}
+.cosc small{font-size:12.5px;line-height:1.25;color:#4b4670;flex:1}
+.cosf{font-size:12.5px;font-weight:800;color:#6a35d9}
+.cosc .buy{margin-top:4px;min-height:42px;width:100%;border-radius:14px;background:#ffd23f;color:#1d1846;font-weight:800;font-size:15px;box-shadow:0 3px 0 rgba(29,24,70,.18)}
+.cosc.on .buy{background:#fff}
+#mcPowPal{grid-template-columns:repeat(4,62px)}
+#mcPowPal button.cos{--c:#ff5da2}
+@media (max-height:440px){ body.touch #mcPowPal{grid-template-columns:repeat(auto-fit,54px);width:min(445px,calc(100vw - 230px));gap:5px}body.touch #mcPowPal button{height:54px;font-size:11px;border-width:3px}body.touch #mcPowPal button i{font-size:21px} }
+.plArr{display:inline-block;font-style:normal;font-size:20px;line-height:1;margin:0 5px 0 12px;color:#ffd23f}
+.plDis{display:inline-block;font-style:normal;min-width:42px}
+@media (max-width:400px){ #plHud{left:auto;right:10px;transform:none} }
+@media (max-height:350px){ #plHud{font-size:13px;gap:5px;padding:4px 4px 4px 10px}#plHud button{padding:6px 9px}#plHud .plDis{display:none}#plHud .plArr{margin:0 2px 0 7px} }

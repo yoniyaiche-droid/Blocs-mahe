@@ -35,7 +35,7 @@ const SMON={
     {id:'neptuneb',n:'Base de Neptune',ic:'🛰️',x:-3300,z:800,y:300,R:18,top:'#c9ced8',side:'#6f7686',deco:'#3f6fe0',grav:1,station:1,sur:'à la base de Neptune',fact:'Neptune est la planète la plus loin du Soleil. Ses vents sont les plus forts !'});
 }
 const SOLAR=[
-  {id:'sun',n:'Soleil',ic:'☀️',x:3300,y:360,z:0,R:460,sun:1,fact:'Le Soleil est une étoile. Il est si chaud qu\'on ne peut pas s\'en approcher !'},
+  {id:'sun',n:'Soleil',ic:'☀️',x:3300,y:360,z:0,R:460,sun:1,fact:'Le Soleil est une étoile, une énorme boule de gaz brûlant. Pour de vrai, personne ne peut y aller !'},
   {id:'jupiter',n:'Jupiter',ic:'🟠',x:-1300,y:340,z:-250,R:300,bands:['#d8b48a','#b9825a','#efd9b8','#a86a45','#e3c49a'],spot:1,fact:'Jupiter est la plus grande planète. C\'est une boule de gaz : impossible d\'y marcher !'},
   {id:'saturn',n:'Saturne',ic:'🪐',x:-2450,y:380,z:950,R:250,bands:['#e8d3a0','#cfae74','#f2e3bd','#bf9a62'],ring:[320,520,'#e9d6b0'],fact:'Les anneaux de Saturne sont faits de glace et de cailloux.'},
   {id:'uranus',n:'Uranus',ic:'🔵',x:-3050,y:330,z:-1650,R:170,bands:['#a8e8ee','#93d9e2'],ring:[215,240,'#cdeff3'],tilt:1.45,fact:'Uranus est une planète de gaz qui tourne couchée sur le côté.'},
@@ -238,7 +238,7 @@ const SOLAR=[
     items.push({ic:'🌍',t:'Terre',d:'Rentrer à la maison',cb:()=>this.warpTo({id:'earth',n:'Terre',ic:'🌍',x:(this.spawn||[0])[0],z:(this.spawn||[0,0,0])[2],y:150,earth:1})});
     const all=SPACE.concat(SOLAR).map(B=>({B,d:Math.hypot(B.x-ref.x,B.z-ref.z)}));
     for(const {B,d} of all){ const land=SPACE.indexOf(B)>=0, seen=S.mc.st['v_'+B.id];
-      items.push({ic:B.ic,t:B.n+(seen?' ✅':''),d:(land?'On peut s\'y poser · ':B.sun?'Trop chaud pour s\'approcher · ':'Planète de gaz · ')+Math.round(d)+' m',cb:()=>this.warpTo(B)}); }
+      items.push({ic:B.ic,t:B.n+(seen?' ✅':''),d:(land?'On peut s\'y poser · ':B.sun?'Avec ta combinaison solaire · ':'Planète de gaz · ')+Math.round(d)+' m',cb:()=>this.warpTo(B)}); }
     openChoice({title:'🌌 Système solaire',sub:'Choisis où aller : saut en hyperespace !',items}); };
   M.warpTo=function(B){ const v=this.ride; if(!v||(v.type!=='rocket'&&v.type!=='ufo')){ banner('🚀 Il faut être dans la fusée ou la soucoupe'); return; }
     let fx=$('warpFx'); if(!fx){ fx=el('div',''); fx.id='warpFx'; document.body.appendChild(fx); } fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on'); sfx('boing'); tone(220,880,0.8,'sawtooth',0.04);
@@ -260,7 +260,7 @@ const SOLAR=[
     if(w) w.style.display=can?'':'none';
     if(v&&(v.type==='rocket'||v.type==='ufo')&&show){ for(const B of SOLAR){ const dx=v.x-B.x, dy=v.y-B.y, dz=v.z-B.z, d=Math.hypot(dx,dy,dz)||1, lim=B.R*1.06+(B.sun?380:8);
         if(d<lim){ v.x=B.x+dx/d*lim; v.y=B.y+dy/d*lim; v.z=B.z+dz/d*lim; const dot=(v.vx*dx+(v.vy||0)*dy+v.vz*dz)/d; if(dot<0){ v.vx-=dx/d*dot*1.6; v.vz-=dz/d*dot*1.6; v.vy-=dy/d*dot*1.6; }
-          if(this.time>(B.warnT||0)){ B.warnT=this.time+6; banner(B.sun?'🔥 Trop chaud ! On ne peut pas s\'approcher du Soleil':(B.ic+' '+B.n+' est une planète de gaz : impossible de s\'y poser !')); S.mc.st['v_'+B.id]=1; if(B.fact) setTimeout(()=>{ if(G&&G.id==='mc') banner('💡 '+B.fact); },2600); } } } }
+          if(this.time>(B.warnT||0)){ B.warnT=this.time+6; if(!B.sun) banner(B.ic+' '+B.n+' est une planète de gaz : impossible de s\'y poser !'); else if(this.enterPlanet&&this.enterPlanet('sun')) return; S.mc.st['v_'+B.id]=1; if(B.fact) setTimeout(()=>{ if(G&&G.id==='mc') banner('💡 '+B.fact); },2600); } } } }
   };
   /* un fait à apprendre en se posant */
   W('driveRocket',function(o,v,K,dt){ const air0=v.air; const r=o.call(this,v,K,dt);
