@@ -1,6 +1,6 @@
 // Monde de Blocs : 6 pouvoirs de plus, grimper aux murs, costumes et Soleil (section 62)
 const {T,P,S,ev,frames,check,fin,start}=require('./base.js');
-S.sound=false; S.mc.mode='survival'; S.mc.cash=5000; S.mc.time='day'; S.mc.ab='never'; S.mc.view='short'; S.mc.pw=undefined; S.mc.wg=undefined; S.mc.cs=undefined;
+S.sound=false; S.mc.fo={rb:false}; S.mc.mode='survival'; S.mc.cash=5000; S.mc.time='day'; S.mc.ab='never'; S.mc.view='short'; S.mc.pw=undefined; S.mc.wg=undefined; S.mc.cs=undefined;
 start('mc'); frames(20); const G=()=>T.getG(); let g=G(); g.setMode('survival'); g.closePanel(); g.hp=20;
 const jump=v=>ev('jumpHeld='+v), down=v=>ev('downHeld='+v), joy=(x,y)=>ev(`joy.x=${x};joy.y=${y}`);
 const plat=(cx,cz,y,r)=>{ for(let a=-r;a<=r;a++) for(let b=-r;b<=r;b++){ g.setB(cx+a,y-1,cz+b,3); for(let h=0;h<18&&y+h<39;h++) if(g.get(cx+a,y+h,cz+b)) g.setB(cx+a,y+h,cz+b,0); } };

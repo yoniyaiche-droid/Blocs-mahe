@@ -1,6 +1,6 @@
 // Monde de Blocs : pouvoirs des 6 éléments et ailes de dragon (section 61)
 const {T,P,S,ev,frames,check,fin,start}=require('./base.js');
-S.sound=false; S.mc.mode='survival'; S.mc.cash=30; S.mc.time='day'; S.mc.ab='never'; S.mc.view='short'; S.mc.pw=undefined; S.mc.wg=undefined;
+S.sound=false; S.mc.fo={rb:false}; S.mc.mode='survival'; S.mc.cash=30; S.mc.time='day'; S.mc.ab='never'; S.mc.view='short'; S.mc.pw=undefined; S.mc.wg=undefined;
 start('mc'); frames(20); const G=()=>T.getG(); let g=G(); g.setMode('survival'); g.closePanel(); g.hp=20;
 const rl=(k,v)=>ev(k+'='+v), jump=v=>ev('jumpHeld='+v), down=v=>ev('downHeld='+v), joy=(x,y)=>ev(`joy.x=${x};joy.y=${y}`);
 /* un endroit plat et dégagé : grande dalle de pierre en hauteur, loin des monstres marins */

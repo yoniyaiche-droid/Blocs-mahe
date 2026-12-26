@@ -427,6 +427,7 @@ check(T.getS().coins > c0 && T.getS().best.royalePlace > 0, 'pièces et meilleur
 {
 console.log('MONDE DE BLOCS');
 const t0 = Date.now();
+T.getS().mc.fo = { rb: false, bt: false }; // vrais dégâts de chute, et on coule dans l'eau (sections 1 à 60)
 T.startGame('mc'); G = T.getG();
 console.log('    génération + maillage : ' + (Date.now() - t0) + ' ms');
 check(G.panel === 'mode', 'au premier lancement, on choisit son mode');

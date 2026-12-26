@@ -41,11 +41,11 @@ ACCS.push({id:'orbit',name:'Étoiles tournantes',ic:'💫',price:0,won:'Niveau 5
 const AVP=new Map();
 function avaPic(av,cos){ const k=JSON.stringify(av)+(cos||''); if(AVP.has(k)) return AVP.get(k); let url='';
   try{ const N=192, sc=new THREE.Scene(), cm=new THREE.PerspectiveCamera(24,1,0.1,30), A=makeAvatar(av,null); sc.add(A.root); sc.add(new THREE.HemisphereLight(0xffffff,0xb0a8c8,0.75)); const s=new THREE.DirectionalLight(0xffffff,0.6); s.position.set(3,5,6); sc.add(s);
-    A.root.rotation.y=-0.32; cm.position.set(0,1.72,3.7); cm.lookAt(0,1.6,0); if(cos&&cos[0]==='@') anView(A,cos.slice(1),cm); else if(cos){ cosOn(A,cos); A.root.rotation.y=-0.5; cm.position.set(0,1.45,5.9); cm.lookAt(0,1.05,0); } for(let i=0;i<4;i++) animAvatar(A,0.05,0,true);
+    A.root.rotation.y=-0.32; cm.position.set(0,1.72,3.7); cm.lookAt(0,1.6,0); if(cos&&cos[0]==='@') anView(A,cos.slice(1),cm); else if(cos&&cos[0]==='#') apView(A,cos.slice(1),cm); else if(cos){ cosOn(A,cos); A.root.rotation.y=-0.5; cm.position.set(0,1.45,5.9); cm.lookAt(0,1.05,0); } for(let i=0;i<4;i++) animAvatar(A,0.05,0,true);
     const rt=new THREE.WebGLRenderTarget(N,N,{format:THREE.RGBAFormat}), px=new Uint8Array(N*N*4), cc=new THREE.Color(), ca=renderer.getClearAlpha(); rt.texture.encoding=renderer.outputEncoding; renderer.getClearColor(cc); const sh=renderer.shadowMap.enabled; renderer.shadowMap.enabled=false;
     try{ renderer.setRenderTarget(rt); renderer.setClearColor(0,0); renderer.clear(); renderer.render(sc,cm); renderer.readRenderTargetPixels(rt,0,0,N,N,px); } finally{ renderer.setRenderTarget(null); renderer.setClearColor(cc,ca); renderer.shadowMap.enabled=sh; rt.dispose(); disposeAvatar(A); }
     const c=makeCanvas(N,N), g=c.getContext('2d'), im=g.createImageData(N,N); for(let y=0;y<N;y++) im.data.set(px.subarray((N-1-y)*N*4,(N-y)*N*4),y*N*4); g.putImageData(im,0,0); const d=makeCanvas(96,96), q=d.getContext('2d'); q.imageSmoothingQuality='high'; q.drawImage(c,0,0,96,96); url=d.toDataURL(); if(typeof url!=='string') url=''; }catch(e){ url=''; }
-  if(AVP.size>90) AVP.clear(); AVP.set(k,url); return url; }
+  if(AVP.size>170) AVP.clear(); AVP.set(k,url); return url; }
 function avaEl(av,cls){ const w=el('span','avp '+(cls||'')), u=avaPic(av); if(u){ const i=el('img'); i.alt=''; i.src=u; w.appendChild(i); } else w.textContent='🙂'; return w; }
 
 /* ---------- les étapes ---------- */

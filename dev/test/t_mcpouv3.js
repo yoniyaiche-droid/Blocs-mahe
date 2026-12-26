@@ -1,6 +1,6 @@
 // Monde de Blocs : lancer des toiles, super-héros, se transformer en animal (section 63)
 const {T,P,S,ev,frames,check,fin,start}=require('./base.js');
-S.sound=false; S.mc.mode='survival'; S.mc.cash=5000; S.mc.time='day'; S.mc.ab='never'; S.mc.view='short'; S.mc.pw=undefined; S.mc.wg=undefined; S.mc.cs=undefined; S.mc.an=undefined;
+S.sound=false; S.mc.fo={rb:false}; S.mc.mode='survival'; S.mc.cash=5000; S.mc.time='day'; S.mc.ab='never'; S.mc.view='short'; S.mc.pw=undefined; S.mc.wg=undefined; S.mc.cs=undefined; S.mc.an=undefined;
 start('mc'); frames(20); const G=()=>T.getG(); let g=G(); g.setMode('survival'); g.closePanel(); g.hp=20;
 const jump=v=>ev('jumpHeld='+v), down=v=>ev('downHeld='+v), joy=(x,y)=>ev(`joy.x=${x};joy.y=${y}`), PA=()=>T.getPA?T.getPA():ev('PA'), f1=v=>v.toFixed(1);
 const plat=(cx,cz,y,r)=>{ for(let a=-r;a<=r;a++) for(let b=-r;b<=r;b++){ g.setB(cx+a,y-1,cz+b,3); for(let h=0;h<18&&y+h<39;h++) if(g.get(cx+a,y+h,cz+b)) g.setB(cx+a,y+h,cz+b,0); } };
@@ -11,7 +11,7 @@ const vide=()=>{ for(const e of g.mobs) if(e.kind==='zombie') e.dead=true; frame
 const tap=()=>{ g.pwE=100; g.pwCd=0; g.anCd=0; g.pwDown(); g.pwUp(); };
 
 /* ---------------- les toiles ---------------- */
-pose(); check(!g.pwOk()||!S.mc.pw||!S.mc.pw.own.includes('toile'),'pas de toile avant d\'avoir un pouvoir'); g.pwBuy('feu'); g.closePanel(); frames(5); check(S.mc.pw.own.join()==='feu,toile','le pouvoir des toiles est offert avec le premier pouvoir');
+pose(); check(!g.pwOk()||!S.mc.pw||!S.mc.pw.own.includes('toile'),'pas de toile avant d\'avoir un pouvoir'); g.pwBuy('feu'); g.closePanel(); frames(5); check(S.mc.pw.own.slice(0,2).join()==='feu,toile','le pouvoir des toiles est offert avec le premier pouvoir');
 S.mc.wg.on=false; g.pwChoose('toile'); check(g.pwSel()==='toile','choisi'); vide(); pose(); g.pwDown(); { let m=0, on=0, re=0, was=false, vmax=0; for(let i=0;i<420;i++){ g.pwE=Math.max(g.pwE,60); frames(1); m=Math.max(m,P.y-g.vGround(P.x,P.z,P.y+0.3)); vmax=Math.max(vmax,Math.hypot(P.vx,P.vz)); if(g.wb.on) on++; if(g.wb.on&&!was) re++; was=g.wb.on; } const d=Math.hypot(P.x-X0,P.z-Z0); check(on>150&&re>=3,'garder appuyé : on se balance de toile en toile ('+re+' toiles en 7 s)'); check(d>30,'on avance ('+f1(d)+' m, pointe '+f1(vmax)+' m/s)'); check(m>4&&m<24,'on vole haut au-dessus du sol (jusqu\'à '+f1(m)+' m)'); check(P.z-Z0>Math.abs(P.x-X0),'dans la direction regardée'); }
 g.pwUp(); check(!g.wb.on&&g.wbS.length===0,'lâcher : la toile se décroche'); { let v=20; for(let i=0;i<900&&!P.onGround&&!g.inWater;i++) frames(1); check(P.onGround||g.inWater,'on retombe'); check(g.hp===20,'sans se faire mal'); }
 pose(); vide(); P.y=Y0+14; P.onGround=false; P.vy=-24; g.pwDown(); { frames(10); check(g.wb.on,'en pleine chute : on se rattrape'); let y=99; for(let i=0;i<70;i++){ g.pwE=90; frames(1); y=Math.min(y,P.y); } check(g.hp===20&&y>Y0-0.1,'aucun mal (vie '+g.hp+')'); g.pwUp(); }
