@@ -20,6 +20,8 @@ PWK.push('toile');
 PW.toile={n:'Toiles',de:'des toiles',ic:'🕸️',c:'#8c9bd6',cost:9,cd:0.35,price:60,d:'Garde le bouton appuyé : tu te balances de toile en toile ! Devant un monstre, la toile l\'attrape. Et une deuxième toile le tire vers toi.'};
 PW.animal={n:'',de:'',ic:'🐾',c:'#ffb02e',cost:0,cd:0,price:0,d:''};   /* pas dans PWK : c'est l'attaque de l'animal du moment */
 for(const [k,l] of Object.entries({toile:['#ffffff','#eef2fb','#cdd6ec'],vent_toile:['#ffffff','#dfe6f5','#b9c4de'],carotte:['#ff8a1f','#ffb35a','#4fc34a'],hstar:['#ffffff','#ffe14a','#ffb72e'],hcy:['#ffffff','#a8fff6','#5ffbf1'],hro:['#ffffff','#ffc2e6','#ff7ac0'],hli:['#ffffff','#f0ff9a','#c6f03a']})) PWP[k]=l.map(pwRgb);
+/* héros qui ont leur touche dans la palette 🔄 : le pouvoir choisi avec le costume */
+const HPW={mygalo:'toile'};
 const symX=l=>l.concat(l.map(q=>[q[0],q[1],q[2],q[3],-q[4],q[5],q[6]]));
 
 /* ---------------- symboles des héros : 7×7 pixels ---------------- */
@@ -185,13 +187,14 @@ function anPose(A,dt,spd,gr){ const N=A.an, K=AN[N.k], t=A.t, L=N.L, k=damp(14,d
 
   /* ================= super-héros ================= */
   M.heroGo=function(){ const k=this._cosK, K=CS[k]; if(!K||!K.hr||!PA) return; PA.hpo=1.3; csS().hr[k]=1; const c=K.tr||(this.cosP()||{}).tr||'hstar'; ring(this,P.x,P.y,P.z,18,5,c,0.2); for(let i=0;i<16;i++) this.pwFx(P.x+rand(-0.5,0.5),P.y+rand(0,0.5),P.z+rand(-0.5,0.5),rand(-1,1),rand(4,9),rand(-1,1),6,rand(0.6,1),0.14,0.2,c); [523,659,784,1047].forEach((f,i)=>tone(f,f,0.16,'square',0.035,i*0.09)); vib(40); saveSoon(); };
-  { const cw=M.cosWear; M.cosWear=function(k){ const r=cw.apply(this,arguments), on=csS().on===k; this.mygEnd(); if(k==='mygalo') this.mygSel(on); if(on&&this.dim!=='sun') k==='mygalo'&&PA&&PA.body?this.mygCoc():this.heroGo(); return r; }; }
+  { const cw=M.cosWear; M.cosWear=function(k){ const r=cw.apply(this,arguments), on=csS().on===k; this.mygEnd(); if(HPW[k]) this.mygSel(on,k); if(on&&this.dim!=='sun') k==='mygalo'&&PA&&PA.body?this.mygCoc():this.heroGo(); return r; }; }
   /* ---------------- Mygalo : la touche 🕷️ de la palette, le cocon et les 8 yeux ---------------- */
-  M.mygOn=function(){ return csS().on==='mygalo'&&!this.anK&&!this.apK; };
-  M.mygGo=function(){ if(this.dim==='sun'){ toast('☀️ Sur le Soleil, tu gardes ta combinaison solaire'); sfx('nope'); return; } if(this.mygOn()){ this.cosWear('mygalo'); toast('🧒 Te revoilà !'); return; } if(this.anK) this.anOut(); if(this.apK) this.apOut(); if(csS().on==='mygalo'){ this.mygSel(true); this.mygCoc(); } else this.cosWear('mygalo');
-    banner(this.pwHas('toile')?'🕷️ Tu es Mygalo ! Garde le gros bouton appuyé et balance-toi':'🕷️ Tu es Mygalo ! Choisis ton premier pouvoir 🎁 et tu auras aussi les toiles'); };
-  /* les toiles sont choisies tout de suite, et l'ancien pouvoir revient quand on enlève le costume */
-  M.mygSel=function(on){ const W=pwS(); if(on){ if(this.pwHas('toile')&&W.sel!=='toile'){ this._myP=W.sel; W.sel='toile'; this.pwJet=null; } } else { if(this._myP&&W.sel==='toile'&&this.pwHas(this._myP)) W.sel=this._myP; this._myP=''; } saveSoon(); };
+  M.heOn=function(k){ return csS().on===k&&!this.anK&&!this.apK; };
+  M.heGo=function(k){ const K=CS[k], p=HPW[k]; if(this.dim==='sun'){ toast('☀️ Sur le Soleil, tu gardes ta combinaison solaire'); sfx('nope'); return; } if(this.heOn(k)){ this.cosWear(k); toast('🧒 Te revoilà !'); return; } if(this.anK) this.anOut(); if(this.apK) this.apOut(); if(csS().on===k){ this.mygSel(true,k); k==='mygalo'?this.mygCoc():this.heroGo(); } else this.cosWear(k);
+    banner(K.ic+' Tu es '+K.n+' ! '+(!this.pwHas(p)?'Choisis ton premier pouvoir 🎁 et tu auras aussi : '+PW[p].n:k==='mygalo'?'Garde le gros bouton appuyé et balance-toi':'Garde le gros bouton appuyé, puis lâche !')); };
+  M.mygOn=function(){ return this.heOn('mygalo'); }; M.mygGo=function(){ this.heGo('mygalo'); };
+  /* le pouvoir du héros est choisi tout de suite, et l'ancien revient quand on enlève le costume */
+  M.mygSel=function(on,k){ const W=pwS(), p=HPW[k]; if(on){ if(this.pwHas(p)&&W.sel!==p){ if(!(this._myP&&Object.values(HPW).indexOf(W.sel)>=0)) this._myP=W.sel; W.sel=p; this.pwJet=null; } } else { if(this._myP&&W.sel===p&&this.pwHas(this._myP)) W.sel=this._myP; this._myP=''; } saveSoon(); };
   M.mygCoc=function(){ if(this.myC) this.mygEnd(); const m=mk(voxGeo('coc',COC),colM(),false); PA.body.add(m); this.myC={t:0,m,A:PA}; m.scale.set(1.1,0.06,1.1); for(let i=0;i<5;i++) tone(500+i*130,900+i*130,0.09,'triangle',0.035,i*0.09); pwNoise(0.5,3400,900,0.8,0.05); };
   M.mygEnd=function(){ const C=this.myC; if(!C) return; this.myC=null; if(C.A&&C.A.body) C.A.body.remove(C.m); };
   const EYE=[[0.17,0.42,0.17,'#ff4f6d',0,0.3,0],[0.17,0.15,0.17,'#ff4f6d',0,-0.08,0]], eyM=()=>matC('WBY',()=>new THREE.MeshBasicMaterial({color:'#ff4f6d',transparent:true,opacity:0.92,depthTest:false,depthWrite:false}));

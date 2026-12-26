@@ -12,7 +12,7 @@ const eau=(on,p)=>{ for(let a=-10;a<=10;a++) for(let b=-10;b<=10;b++) for(let h=
 S.mc.wg&&(S.mc.wg.on=false);
 
 /* ---------------- cadeaux ---------------- */
-pose(); g.pwBuy('feu'); g.closePanel(); frames(5); S.mc.wg.on=false; check(S.mc.pw.own.join()==='feu,toile,invisible,dompteur,objets','les 3 nouveaux pouvoirs sont offerts ('+S.mc.pw.own.join()+')');
+pose(); g.pwBuy('feu'); g.closePanel(); frames(5); S.mc.wg.on=false; check(S.mc.pw.own.join()==='feu,toile,invisible,dompteur,objets,poing','les 4 nouveaux pouvoirs sont offerts ('+S.mc.pw.own.join()+')');
 { const HNB=ev('HNB'), HEM=ev('HEM'), HFO=ev('HFO'); check(HNB[3]===HEM.length&&HNB[5]===HFO.length&&HEM[HNB[3]-1][0]==='araignee','atelier : symbole araignée et super-force « Toiles »'); const heroE=ev('heroE'); g.cosWear('perso'); S.mc.cs.mh=heroE([0,1,0,8,0,7]); frames(3); check(g.cosP().wb===1.4&&g.cosP().cl===1.5,'la super-force « Toiles » agit'); g.cosWear('perso'); frames(2); }
 
 /* ---------------- invisible ---------------- */

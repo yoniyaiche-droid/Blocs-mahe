@@ -228,13 +228,15 @@ function pwNoise(dur,f0,f1,q,vol,type){ if(!AC||!S.sound) return; try{ const t=A
     if(gift&&!this._pwTip&&on&&!this.panel&&this.time>5&&S.mc.mode){ this._pwTip=1; toast('🎁 Un cadeau t\'attend : touche 🎁 !'); } };
   M.pwChoose=function(k){ const W=pwS(); if(!this.pwHas(k)){ this.openPanel('pouv'); return; } W.sel=k; this.pwJet=null; saveSoon(); sfx('click'); banner(PW[k].ic+' '+PW[k].n+' : '+(PW[k].d.match(/^.*?[!.?](?= |$)/)||[PW[k].d])[0]); };
   M.pwPal=function(on){ const p=$('mcPowPal'); if(!p||!p.classList) return; if(on===undefined) on=!p.classList.contains('on'); if(!on){ if(p.classList.contains('on')) p.classList.remove('on'); return; } p.innerHTML='';
-    for(const k of PWK){ const K=PW[k], has=this.pwHas(k), b=el('button',(pwS().sel===k?'on':'')+(has?'':' no'),'<i>'+(has?K.ic:'🔒')+'</i><span>'+K.n+'</span>'); b.style.setProperty('--c',K.c==='#ffffff'?'#8fc4ff':K.c); b.addEventListener('click',()=>{ this.pwPal(false); this.pwChoose(k); }); p.appendChild(b); }
-    { const on=this.mygOn(), b=el('button','myg'+(on?' on':''),'<i>🕷️</i><span>Araignée</span>'); b.setAttribute('aria-label',on?'Enlever le costume de Mygalo':'Devenir Mygalo, le héros araignée'); b.addEventListener('click',()=>{ this.pwPal(false); this.mygGo(); }); p.appendChild(b); }
+    for(const k of PWK){ const K=PW[k], has=this.pwHas(k), b=el('button',(pwS().sel===k?'on':'')+(has?'':' no'),'<i>'+(has?K.ic:'🔒')+'</i><span>'+(K.s||K.n)+'</span>'); b.style.setProperty('--c',K.c==='#ffffff'?'#8fc4ff':K.c); b.addEventListener('click',()=>{ this.pwPal(false); this.pwChoose(k); }); p.appendChild(b); }
     { const b=el('button','cos','<i>🎭</i><span>Costumes</span>'); b.addEventListener('click',()=>{ this.pwPal(false); this.openPanel('cost'); }); p.appendChild(b); }
     { const b=el('button','ani','<i>🐾</i><span>Animaux</span>'); b.addEventListener('click',()=>{ this.pwPal(false); this.openPanel('anim'); }); p.appendChild(b); }
     { const b=el('button','app','<i>🦎</i><span>Formes</span>'); b.addEventListener('click',()=>{ this.pwPal(false); this.openPanel('form'); }); p.appendChild(b); }
-    if(wgS().lv&&!this.anK&&!this.apK){ const on=wgS().on, b=el('button','ail'+(on?' on':''),'<i>🐉</i><span>'+(on?'Ailes ✅':'Ailes ❌')+'</span>'); b.setAttribute('aria-label',on?'Enlever les ailes':'Mettre les ailes'); b.addEventListener('click',()=>{ this.pwPal(false); this.wgSet(!on); }); p.appendChild(b); }
-    if(this.anK||this.apK){ const b=el('button','moi','<i>🧒</i><span>Moi !</span>'); b.addEventListener('click',()=>{ this.pwPal(false); this.anK?this.anOut():this.apOut(); }); p.insertBefore(b,p.children[0]||null); }
+    /* dernière ligne, plus large : redevenir soi, les deux héros, les ailes */
+    const w=el('div','plw'), add=(c,h,t,f)=>{ const b=el('button',c,h); if(t) b.setAttribute('aria-label',t); b.addEventListener('click',()=>{ this.pwPal(false); f(); }); w.appendChild(b); }; p.appendChild(w);
+    if(this.anK||this.apK) add('moi','<i>🧒</i><span>Moi !</span>','',()=>{ this.anK?this.anOut():this.apOut(); });
+    for(const [k,c,t] of [['mygalo','myg','Araignée'],['biscoto','bis','Biscoto']]){ const on=this.heOn(k); add(c+(on?' on':''),'<i>'+CS[k].ic+'</i><span>'+t+'</span>',(on?'Enlever le costume de ':'Devenir ')+CS[k].n,()=>this.heGo(k)); }
+    if(wgS().lv&&!this.anK&&!this.apK){ const on=wgS().on; add('ail'+(on?' on':''),'<i>🐉</i><span>'+(on?'Ailes ✅':'Ailes ❌')+'</span>',on?'Enlever les ailes':'Mettre les ailes',()=>this.wgSet(!on)); }
     p.classList.add('on'); sfx('click'); };
   M.pwNext=function(){ const L=PWK.filter(k=>this.pwHas(k)); if(!this.pwSel()||L.length<2){ this.openPanel('pouv'); return; } this.pwChoose(L[(L.indexOf(pwS().sel)+1)%L.length]); };
 

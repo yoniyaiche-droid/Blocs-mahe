@@ -1,0 +1,7 @@
+/* 65. Biscoto et le méga coup : dernière ligne de la palette (héros, ailes, « Moi ! ») */
+#mcPowPal .plw{grid-column:1/-1;display:flex;gap:6px;min-width:0}
+#mcPowPal .plw button{flex:1 1 0;min-width:0;flex-direction:row;gap:5px;height:46px;font-size:13px;padding:0 2px}
+#mcPowPal .plw button i{font-size:20px}
+#mcPowPal button.bis{--c:#19b8a6}
+@media (max-width:365px){ #mcPowPal .plw{gap:4px}#mcPowPal .plw button{font-size:11.5px;gap:2px;border-width:3px;padding:0}#mcPowPal .plw button i{font-size:15px} }
+@media (max-height:440px){ body.touch #mcPowPal .plw button{height:44px;font-size:12px}body.touch #mcPowPal .plw button i{font-size:17px} }

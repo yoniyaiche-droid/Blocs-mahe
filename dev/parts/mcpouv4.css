@@ -26,5 +26,4 @@ body.touch #hud[data-g="mc"].batx #bDown{display:grid}
 .wgch button{min-height:50px;padding:6px 8px;border-radius:15px;background:#ece9f7;color:#1d1846;font-weight:800;font-size:14.5px;line-height:1.15}
 .wgch button.on{background:#8fe05a;box-shadow:0 3px 0 rgba(29,24,70,.18)}
 #mcPowPal button.myg{--c:#ff8a3d}
-@media (min-height:441px){ #mcPowPal button.ail,#mcPowPal button.moi{grid-column:1/-1;flex-direction:row;gap:8px;height:46px;font-size:15px}#mcPowPal button.ail i,#mcPowPal button.moi i{font-size:22px} }
 @media (max-height:440px) and (max-width:640px){ body.touch #mcPowPal{gap:4px;padding:5px}body.touch #mcPowPal button{height:44px;gap:0}body.touch #mcPowPal button i{font-size:17px} }

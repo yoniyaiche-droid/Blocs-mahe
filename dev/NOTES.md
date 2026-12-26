@@ -16,7 +16,7 @@ Jeu fait pour le fils de Yaiche, en français, sur téléphone. Tous les noms et
 | `three.min.js`, `baloo2.woff2` (+ `baloo2-OFL.txt`) | three.js r128 et la police Baloo 2 (licence libre SIL OFL) hébergés avec l'appli : plus besoin d'Internet pour la lancer, gardés en cache par `sw.js` et un an par Vercel (`vercel.json`). |
 | `sw.js`, `manifest.webmanifest`, icônes | PWA (hors connexion, mise à jour auto au menu seulement, jamais en pleine partie). |
 | `dev/parts/*.js`, `*.css` | Morceaux ajoutés récemment, **déjà intégrés** dans `index.master.html` (gardés pour référence ; les derniers : `mcfarm.js` (42), `mcdrag.js` (43), `power.js` (44), `tower.js` (45), `foot.js` (46), `luge.js` (47), `zik.js` (48), `pizza.js` (49), `accueil.js` (50), `famille.js` (51), `niveaux.js` à `niveaux5.js` (52 à 56), `voyage.js` (57), `duo.js` (58), `joueurs.js` (59), `fetes.js` (60), avec leurs `.css`). |
-| `dev/integre.py` | Recopie les morceaux 44 à 64 dans `index.master.html` : modifier `dev/parts/x.js`, puis `python3 integre.py` (`--verif` dit seulement si tout est à jour). |
+| `dev/integre.py` | Recopie les morceaux 44 à 65 dans `index.master.html` : modifier `dev/parts/x.js`, puis `python3 integre.py` (`--verif` dit seulement si tout est à jour). |
 | `img/` | Vraies images des jeux (`<id>.webp`, 640×460, faites par `dev/browser/images.js`), fiche d'installation (`ecran-1…4.webp`, `large.webp`) et aperçu du lien (`partage.jpg`), faits par `dev/browser/vitrine.js`. |
 | `version.txt` | Numéro de la version en ligne (écrit par `deploy.py`) : c'est lui que l'appli regarde pour savoir s'il y a une mise à jour (11 octets au lieu de toute la page). |
 | `dev/test/` | Tests simulés sous Node (faux DOM, faux three.js). |
@@ -265,6 +265,14 @@ Demande : « améliore l'application au maximum, rajoute des niveaux et tout ce 
 - **Images des fenêtres** : `cosPic` les dessine une par une (`avaPic(av,'@loup')`, `avaPic(av,'perso:CODE')`) pour que la fenêtre s'ouvre tout de suite.
 - **Sauvegarde** : `S.mc.an={own,n}`, `S.mc.cs.mh`, `S.mc.cs.hr`. **En ligne** : `s[5]` bits 11 à 16 = costume (rang + 1), 17 à 20 = animal (rang + 1) ; messages `{wb:[x,y,z,nuage,main]}` / `{wb:0}`, `{mh}`, `{pw:'animal'|'toile',a}`.
 - Tests : `t_mcpouv3.js` (Node) ; Chrome `t_pouv3_look.js?ids=toile,cocon,mygalo,mygalo2,heros,atelier,animaux,actions,fenetres&k=loup`, `t_pouv_tailles.js` (états `animal` et `palanim`), `N=3 node t_pouv_net.js` (deux téléphones).
+
+## Déc. 2026 (20) : Biscoto 💪 et le méga coup 👊 (section 65, `mcpouv5.js` + `mcpouv5.css`)
+- Demande : « se transformer en Saitama ». Personnage protégé : pas de copie ni de sosie. À la place, **Biscoto**, hercule de cirque inventé ici (cheveux et moustaches rousses en guidon, maillot rayé, ceinture à étoile, gants géants turquoise). Ne pas le rapprocher du personnage demandé (crâne chauve, combinaison jaune, cape blanche, gants rouges).
+- **Pouvoir `poing`** (17e de `PWK`, offert avec le premier) : garder appuyé = charger (`this.pg.q`, 0 à 1, limité par l'énergie), lâcher = `pgUp` → `go_poing` : gant géant sur ressort (`this.pgF`, 4 au plus, réutilisés) et cri « BOUM ! ». Charge > 0,85 (ou Biscoto > 0,5) : les monstres montent (`this.pgS`, 0,95 s) puis éclatent en étoiles. Gros monstres (boss, soucoupe…) : dégâts normaux. Ne casse aucun bloc, ne touche ni animaux ni villageois.
+- **Biscoto** : `CS.biscoto` (`lib:1` gratuit, `pg:1` charge plus vite et plus loin, `hit`, `arm`, `soft`), à la fin de `CSK`. Super-force « Méga coup » à la fin de `HFO` pour l'atelier.
+- **Palette** : dernière ligne large `.plw` = « Moi ! », Araignée, Biscoto, Ailes. `HPW` = pouvoir choisi avec chaque héros ; `M.heGo(k)`, `heOn(k)`, `mygSel(on,k)` (rend l'ancien pouvoir ensuite). `PW[k].s` = nom court.
+- **En ligne** : `{pw:'poing',a:[x,y,z,dx,dz,niveau,charge]}`. Trophées `pg1`, `pg2` (`S.mc.fo.pg`), mission `mega`.
+- Tests : `t_mcpouv5.js` (Node), Chrome `t_pouv5_look.js?ids=pal,coup,fiche`. `harness.js` repart d'une graine connue avant le Monde de Blocs (`regraine`), sinon la durée de la Royale changeait la carte.
 
 ## Déc. 2026 (19) : invisible, dompteur, objets, bateau, reconstruction et formes (section 64, `mcpouv4.js` + `mcpouv4.css`)
 - Demande : « se déguiser en Spider-Man, être invisible, contrôler les animaux et les objets, devenir un bateau dans l'eau, se reconstruire en tombant, prendre l'apparence de tout ». Spider-Man est un personnage protégé : on ne le copie pas. À la place, l'atelier « Crée ton héros » gagne le symbole araignée 🕷️ et la super-force « Toiles » 🕸️ (ajoutés à la **fin** de `HEM` et `HFO`, `HNB` agrandi : les anciens codes de héros restent bons).
