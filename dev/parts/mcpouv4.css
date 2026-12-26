@@ -21,3 +21,7 @@ body.touch #hud[data-g="mc"].batx #bDown{display:grid}
 @media (prefers-reduced-motion:reduce){ #mcPow.actif{animation:none;box-shadow:0 0 0 6px rgba(255,255,255,.55)} }
 @media (min-height:560px){ #hud[data-g="mc"].monte #mcExitV{top:282px;left:auto;right:12px;transform:none} }
 @media (max-height:440px){ #hud[data-g="mc"].monte #mcExitV{top:52px;left:auto;right:124px;transform:none;padding:8px 13px;font-size:14px} }
+#mcPowPal button.ail{--c:#d64545}#mcPowPal button.ail.on{--c:#5cc83a}
+.wgch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.wgch button{min-height:50px;padding:6px 8px;border-radius:15px;background:#ece9f7;color:#1d1846;font-weight:800;font-size:14.5px;line-height:1.15}
+.wgch button.on{background:#8fe05a;box-shadow:0 3px 0 rgba(29,24,70,.18)}
