@@ -1,0 +1,22 @@
+/* 63. toiles, super-héros, animaux (Monde de Blocs) */
+.pwtabs{box-shadow:0 -16px 0 #fff}
+.pwtabs button{flex-direction:column;gap:1px;font-size:12.5px;padding:5px 3px;min-width:0}
+.cosi.anim{background:radial-gradient(circle at 50% 38%,#fff,#d8f3cf)}
+.cosc .cosf{font-weight:700;line-height:1.25}
+.cosc .buy+.buy{margin-top:7px}
+.anmoi{width:100%;min-height:46px;margin:0 0 10px;border-radius:15px;background:#8fe05a;color:#1d1846;font-weight:800;font-size:16px;box-shadow:0 3px 0 rgba(29,24,70,.18)}
+.hrtop{display:flex;gap:12px;align-items:center;padding:8px;border-radius:20px;background:#f4f1ff}
+.hrpic{flex:none;width:128px;height:128px}.hrpic img{width:128px;height:128px}
+.hrtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.hrtx b{font-size:20px;line-height:1.1}.hrtx small{font-size:13px;line-height:1.25;color:#4b4670}
+.hrtx .buy{min-height:42px;border-radius:14px;background:#fff;color:#1d1846;font-weight:800;font-size:15px;box-shadow:0 3px 0 rgba(29,24,70,.18)}
+.hrtx .hrgo{background:#ffd23f}
+.hrg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
+.hrc{width:44px;height:44px;border-radius:50%;padding:0;border:3px solid rgba(29,24,70,.16);font-size:17px;color:#1d1846;background:#fff}
+.hrc.on{border-color:#1d1846;box-shadow:0 0 0 3px #ffd23f}
+.hrb{min-height:44px;min-width:48px;padding:4px 12px;border-radius:14px;background:#ece9f7;color:#1d1846;font-weight:800;font-size:14px}
+.hrb.on{background:#1d1846;color:#fff}
+#mcPowPal button.ani{--c:#3fbf5a}
+#mcPowPal button.moi{--c:#ffb02e;background:#fff3c4}
+body.touch #hud[data-g="mc"].dauph #bDown{display:grid}
+@media (max-width:350px){ .hrtop{gap:8px}.hrpic,.hrpic img{width:104px;height:104px} }

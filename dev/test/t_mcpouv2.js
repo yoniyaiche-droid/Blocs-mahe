@@ -57,7 +57,7 @@ pose(); const PA=()=>T.getPA?T.getPA():ev('PA'); S.mc.cs.own=[]; const c0=S.mc.c
 let paye=0; for(const k of ['heros','ninja','chevalier','robot','astro','dino','chimiste','yeti','requin','licorne']){ const c1=S.mc.cash; g.cosBuy(k); paye+=c1-S.mc.cash; frames(3); if(PA().cst.k!==k) check(false,k+' pas porté'); } check(S.mc.cs.own.length===11&&paye===750,'10 autres costumes achetés ('+paye+' 🪙)');
 pose(); g.cosWear('chevalier'); if(S.mc.cs.on!=='chevalier') g.cosWear('chevalier'); g.hp=20; g.hurt(4); check(g.hp===18,'chevalier : moitié moins de dégâts'); const j0=g.jumpV; g.cosWear('licorne'); check(g.jumpV>j0,'licorne : saute plus haut'); g.cosWear('astro'); check(g.grav<0.6,'astronaute : gravité légère');
 { const a=g.speedMul(); g.cosWear('ninja'); check(g.speedMul()>a,'ninja : plus rapide'); } g.cosWear('ninja'); check(!PA().cst&&PA().torso.visible,'enlever le costume rend les habits');
-g.openPanel('cost'); frames(2); g.openPanel('plus'); frames(2); g.openPanel('pouv'); frames(2); g.openPanel('inv'); g.closePanel(); check(true,'les 3 onglets s\'ouvrent');
+g.openPanel('cost'); frames(2); g.openPanel('plus'); frames(2); g.openPanel('pouv'); frames(2); g.openPanel('inv'); g.closePanel(); check(true,'les onglets s\'ouvrent');
 { g.cosWear('dino'); frames(2); const s=g.netState(); check(((s[5]>>11)&15)===8,'le costume est envoyé en ligne'); g.cosWear('dino'); }
 
 /* ---------------- Soleil ---------------- */
