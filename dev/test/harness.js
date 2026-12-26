@@ -74,7 +74,8 @@ const ctx = {
 };
 ctx.window = ctx;
 // SEEDED : hasard reproductible
-{ let a = +(process.env.SEED || Date.now() % 100000); const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+let regraine = null;   // regraine(n) : repartir d'une graine connue (la Royale dure un temps variable et décale le hasard)
+{ let a = +(process.env.SEED || Date.now() % 100000); const a0 = a; regraine = n => { a = a0 * 7919 + n; }; const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const M = Object.create(Math); M.random = r; ctx.Math = M; console.log('graine ' + (process.env.SEED || 'auto')); }
 const hb = document.getElementById('hotbar'); for (let i = 0; i < 5; i++) hb.appendChild(new FakeEl('button'));
 vm.createContext(ctx);
@@ -425,6 +426,7 @@ check(T.getS().coins > c0 && T.getS().best.royalePlace > 0, 'pièces et meilleur
 
 
 {
+regraine(1);
 console.log('MONDE DE BLOCS');
 const t0 = Date.now();
 T.getS().mc.fo = { rb: false, bt: false }; // vrais dégâts de chute, et on coule dans l'eau (sections 1 à 60)
