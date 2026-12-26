@@ -266,6 +266,13 @@ Demande : « améliore l'application au maximum, rajoute des niveaux et tout ce 
 - **Sauvegarde** : `S.mc.an={own,n}`, `S.mc.cs.mh`, `S.mc.cs.hr`. **En ligne** : `s[5]` bits 11 à 16 = costume (rang + 1), 17 à 20 = animal (rang + 1) ; messages `{wb:[x,y,z,nuage,main]}` / `{wb:0}`, `{mh}`, `{pw:'animal'|'toile',a}`.
 - Tests : `t_mcpouv3.js` (Node) ; Chrome `t_pouv3_look.js?ids=toile,cocon,mygalo,mygalo2,heros,atelier,animaux,actions,fenetres&k=loup`, `t_pouv_tailles.js` (états `animal` et `palanim`), `N=3 node t_pouv_net.js` (deux téléphones).
 
+## Déc. 2026 (21) : les tenues de Biscoto 👕 (section 65)
+- Demande : « changer son esthétique ». Biscoto a 6 tenues gratuites, toutes dessinées ici : `BIT` = Champion ⚡ (par défaut), Cirque 🎪 (l'ancienne), Volcan 🌋, Robot 🤖, Galaxie 🌌, Yéti ❄️. Numéro dans `S.mc.cs.bk`. Une nouvelle tenue s'ajoute à la FIN (le numéro voyage en ligne) : `mk()` rend `b,h,a,l` (cubes) et `g,gb,ga,gl` (cubes lumineux : tête, corps, bras, jambes) ; `gl0` = couleurs du gant géant, `fx` = étincelles. Penser au dos : c'est ce qu'on voit le plus.
+- `cosId(k,mh,bk)` (`mcpouv2.js`) = identifiant du costume avec son réglage : `perso:123`, `biscoto:3`. `cosOn` accepte maintenant des cubes lumineux partout.
+- Fenêtre : `openPanel('tenue')` → `M.tenPanel`, choix `M.tenSet(i)`. Accès : 🔄 → « Tenue » (seulement si Biscoto est porté ; la ligne passe à 4 touches, classe `.q4`) ou 🎭 Costumes → « Ses tenues ».
+- En ligne : `{bk:n}` au changement puis toutes les 4 s ; le méga coup envoie aussi `k:n` (couleur du gant).
+- `NEWSV` = 8. Tests : fin de `t_mcpouv5.js`, `t_pouv5_look.js?ids=ten,tenp&k=0,1,2`, `N=5 node t_pouv_net.js`, taille `ST=palbis,tenue` dans `t_pouv_tailles.js`.
+
 ## Déc. 2026 (20) : Biscoto 💪 et le méga coup 👊 (section 65, `mcpouv5.js` + `mcpouv5.css`)
 - Demande : « se transformer en Saitama ». Personnage protégé : pas de copie ni de sosie. À la place, **Biscoto**, hercule de cirque inventé ici (cheveux et moustaches rousses en guidon, maillot rayé, ceinture à étoile, gants géants turquoise). Ne pas le rapprocher du personnage demandé (crâne chauve, combinaison jaune, cape blanche, gants rouges).
 - **Pouvoir `poing`** (17e de `PWK`, offert avec le premier) : garder appuyé = charger (`this.pg.q`, 0 à 1, limité par l'énergie), lâcher = `pgUp` → `go_poing` : gant géant sur ressort (`this.pgF`, 4 au plus, réutilisés) et cri « BOUM ! ». Charge > 0,85 (ou Biscoto > 0,5) : les monstres montent (`this.pgS`, 0,95 s) puis éclatent en étoiles. Gros monstres (boss, soucoupe…) : dégâts normaux. Ne casse aucun bloc, ne touche ni animaux ni villageois.

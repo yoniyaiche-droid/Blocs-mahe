@@ -5,3 +5,10 @@
 #mcPowPal button.bis{--c:#19b8a6}
 @media (max-width:365px){ #mcPowPal .plw{gap:4px}#mcPowPal .plw button{font-size:11.5px;gap:2px;border-width:3px;padding:0}#mcPowPal .plw button i{font-size:15px} }
 @media (max-height:440px){ body.touch #mcPowPal .plw button{height:44px;font-size:12px}body.touch #mcPowPal .plw button i{font-size:17px} }
+#mcPowPal button.ten{--c:#7a5cff}
+#mcPowPal .plw.q4{gap:4px}
+#mcPowPal .plw.q4 button{flex-direction:column;gap:0;height:50px;font-size:11.5px;line-height:1.1;border-width:3px;padding:0}
+#mcPowPal .plw.q4 button i{font-size:18px;line-height:1.15}
+@media (max-height:440px){ body.touch #mcPowPal .plw.q4 button{height:44px;font-size:10.5px}body.touch #mcPowPal .plw.q4 button i{font-size:15px} }
+.tend{margin:2px 2px 10px;font-size:15px;line-height:1.3;color:#4b4670}
+.tenc{font:inherit;color:inherit;cursor:pointer;width:100%}

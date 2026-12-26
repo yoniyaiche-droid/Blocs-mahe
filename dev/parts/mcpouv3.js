@@ -72,7 +72,7 @@ function heroMk(n){ const [a,b,cp,em,mk0,fo]=heroD(n|0), c1=HCO[a][1], c2=HCO[a=
   else { o.hat=1; o.h=[[0.545,0.07,0.545,c2,0,0.2,0]]; }
   if(cp){ o.cp=HCO[cp-1][1]; o.cp2=o.cp===c2?or:c2; } return o; }
 const HDEF=heroE([6,2,1,0,0,1]);
-{ const c0=csS; csS=function(){ const W=c0(); if(!Number.isInteger(W.mh)) W.mh=HDEF; if(!W.hr||typeof W.hr!=='object') W.hr={}; return W; }; }
+{ const c0=csS; csS=function(){ const W=c0(); if(!Number.isInteger(W.mh)) W.mh=HDEF; if(!(Number.isInteger(W.bk)&&W.bk>=0&&W.bk<16)) W.bk=0; if(!W.hr||typeof W.hr!=='object') W.hr={}; return W; }; }
 
 /* ---------------- les animaux ----------------
    b corps, h tête (pivot hp), L pattes [x,y,z,boîtes] (avant droite, avant gauche, arrière droite, arrière gauche), q queue (pivot qp), W ailes
