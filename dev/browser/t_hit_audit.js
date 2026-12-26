@@ -1,3 +1,4 @@
+// (long : 20 jeux × 2 écrans ; à découper avec IDS=foot,luge et VP=390x844)
 // Chaque bouton visible de chaque jeu reçoit-il bien le doigt ? (elementFromPoint au centre)
 const puppeteer=require('/opt/npm-tools/node_modules/puppeteer'); const fs=require('fs');
 (async()=>{
@@ -14,7 +15,7 @@ const puppeteer=require('/opt/npm-tools/node_modules/puppeteer'); const fs=requi
   for(const [w,h] of VP){ await p.setViewport({width:w,height:h,isMobile:true,hasTouch:true});
     for(const id of all){
       await p.evaluate(id=>{ __t.startGame(id); },id); await new Promise(r=>setTimeout(r,1500));
-      for(let k=0;k<4;k++){ await p.evaluate(()=>{ const G=__t.getG(); if(G&&G.closePanel&&G.panel) G.closePanel(); const it=document.querySelectorAll('#choice.on .ch-it'); if(it.length) it[0].click(); }); await new Promise(r=>setTimeout(r,700)); }
+      for(let k=0;k<4;k++){ await p.evaluate(()=>{ __t.ev('famClose()'); /* « Niveau 2 ! » s'ouvre à l'accueil entre deux jeux */ const G=__t.getG(); if(G&&G.closePanel&&G.panel) G.closePanel(); const it=document.querySelectorAll('#choice.on .ch-it'); if(it.length) it[0].click(); }); await new Promise(r=>setTimeout(r,700)); }
       await new Promise(r=>setTimeout(r,2500));
       const res=await p.evaluate(()=>{ const out=[]; const W=innerWidth, H=innerHeight;
         const els=[...document.querySelectorAll('#hud button, #hud [data-k], #hud .ia')];
