@@ -1,0 +1,22 @@
+/* 66. Voler en survie, autres mondes, golem en bonbon */
+#mcFly.neuf{animation:pwGift 1.1s ease-in-out infinite}
+#goEat{position:absolute;right:18px;bottom:234px;width:68px;height:68px;border-radius:50%;padding:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#ff4f97;border:4px solid #fff;color:#fff;box-shadow:0 5px 0 rgba(29,24,70,.22);z-index:2;touch-action:manipulation}
+#goEat i{font-style:normal;font-size:27px;line-height:1}
+#goEat b{font-size:12.5px;line-height:1.1;font-weight:800}
+#goEat:active{transform:scale(.93)}
+body:not(.touch) #goEat{right:24px;bottom:100px}
+@media (max-height:440px){ body.touch #goEat{right:36px;bottom:138px;width:62px;height:62px}#goEat i{font-size:23px}#goEat b{font-size:12px} }
+@media (max-height:350px){ body.touch #goEat{right:8px;bottom:138px;width:58px;height:58px} }
+.dimw{display:grid;gap:9px;margin-bottom:10px}
+.dimc{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border:3px solid transparent;border-radius:20px;color:#fff;text-align:left;font:inherit;box-shadow:0 4px 0 rgba(29,24,70,.18);cursor:pointer}
+.dimc i{flex:0 0 46px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:27px;font-style:normal;background:rgba(255,255,255,.9)}
+.dimc span{flex:1 1 auto;min-width:0}
+.dimc b{display:block;font-size:17px;line-height:1.15;text-shadow:0 1px 2px rgba(29,24,70,.35)}
+.dimc small{display:block;font-size:13px;line-height:1.25;font-weight:600;text-shadow:0 1px 2px rgba(29,24,70,.4)}
+.dimc em{flex:0 0 auto;font-style:normal;font-weight:800;font-size:13px;padding:5px 9px;border-radius:99px;background:rgba(255,255,255,.92);color:#1d1846;white-space:nowrap}
+.dimc.on{border-color:#1d1846}
+.dimg{margin:0 2px 6px;font-size:14px;line-height:1.3}
+.gols{display:grid;place-items:center;width:74px;height:74px;border-radius:26px 26px 20px 20px;font-size:32px;box-shadow:inset 0 -5px 0 rgba(29,24,70,.12)}
+.golm{display:flex;flex-wrap:wrap;gap:6px}
+.golm span{padding:6px 10px;border-radius:99px;background:#fff0f7;font-weight:700;font-size:14px}
+@media (prefers-reduced-motion:reduce){ #mcFly.neuf{animation:none;box-shadow:0 0 0 4px #ffd23f} }

@@ -1,6 +1,6 @@
 // Monde de Blocs : invisible, dompteur, objets, bateau, reconstruction, formes (section 64)
 const {T,P,S,ev,frames,check,fin,start}=require('./base.js');
-S.sound=false; S.mc.mode='survival'; S.mc.cash=5000; S.mc.time='day'; S.mc.ab='never'; S.mc.view='short'; S.mc.pw=undefined; S.mc.wg=undefined; S.mc.cs=undefined; S.mc.an=undefined; S.mc.fo=undefined;
+S.sound=false; S.mc.mode='survival'; S.mc.cash=5000; S.mc.time='day'; S.mc.ab='never'; S.mc.di={g:0}; S.mc.view='short'; S.mc.pw=undefined; S.mc.wg=undefined; S.mc.cs=undefined; S.mc.an=undefined; S.mc.fo=undefined;
 start('mc'); frames(20); const G=()=>T.getG(); let g=G(); g.setMode('survival'); g.closePanel(); g.hp=20;
 const jump=v=>ev('jumpHeld='+v), down=v=>ev('downHeld='+v), joy=(x,y)=>ev(`joy.x=${x};joy.y=${y}`), PA=()=>ev('PA'), f1=v=>v.toFixed(1);
 const plat=(cx,cz,y,r)=>{ for(let a=-r;a<=r;a++) for(let b=-r;b<=r;b++){ g.setB(cx+a,y-1,cz+b,3); for(let h=0;h<18&&y+h<39;h++) if(g.get(cx+a,y+h,cz+b)) g.setB(cx+a,y+h,cz+b,0); } };

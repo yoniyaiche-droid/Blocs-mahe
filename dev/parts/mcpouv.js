@@ -28,7 +28,8 @@ const PW={
 const PWLV=[0,20,60], PWE=100;
 const WGC=[{n:'Rouge',a:'#d62839',m:'#ffb02e',m2:'#ff8a1f',h:'#fff3c4'},{n:'Orage',a:'#3a49b8',m:'#8fe0ff',m2:'#54b6f0',h:'#eef6ff'},{n:'Or',a:'#d98a00',m:'#fff0a0',m2:'#ffd23f',h:'#ffffff'},{n:'Phénix',a:'#ff4d1a',m:'#ffe15a',m2:'#ff9a1f',h:'#fffbe0'}];
 const WGL=[null,{n:'Ailes de dragon',e:6,s:1.75,up:6.2},{n:'Ailes d\'orage',e:11,s:2.05,up:7,price:120},{n:'Ailes d\'or',e:20,s:2.35,up:7.8,price:240}];
-function pwS(){ let W=S.mc.pw; if(!W||typeof W!=='object'||!Array.isArray(W.own)) W=S.mc.pw={own:[],sel:'',x:{}}; if(!W.x||typeof W.x!=='object') W.x={}; return W; }
+let pwVu=null;
+function pwS(){ let W=S.mc.pw; if(!W||typeof W!=='object'||!Array.isArray(W.own)) W=S.mc.pw={own:[],sel:'',x:{}}; if(!W.x||typeof W.x!=='object') W.x={}; if(W!==pwVu){ pwVu=W; W.own=W.own.filter(k=>PW[k]); if(W.sel&&!PW[W.sel]) W.sel=''; } return W; }
 function wgS(){ let W=S.mc.wg; if(!W||typeof W!=='object') W=S.mc.wg={lv:0,on:false,c:0,m:0}; return W; }
 const pwLv=k=>{ const n=pwS().x[k]||0; return n>=PWLV[2]?3:n>=PWLV[1]?2:1; };
 const pwRgb=h=>{ const n=parseInt(h.slice(1),16); return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]; };

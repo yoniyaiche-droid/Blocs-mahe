@@ -1,4 +1,4 @@
-// Pouvoirs et ailes à deux téléphones : Mahé lance, Léo voit (et l'inverse).   RT=p2p / RT=relay : vrai transport.   N=2 : nouveaux pouvoirs, costumes et escalade   N=3 : toiles, héros inventé, animaux   N=4 : formes, invisible, objets, monture, bateau
+// Pouvoirs et ailes à deux téléphones : Mahé lance, Léo voit (et l'inverse).   RT=p2p / RT=relay : vrai transport.   N=2 : nouveaux pouvoirs, costumes et escalade   N=3 : toiles, héros inventé, animaux   N=4 : formes, invisible, objets, monture, bateau   N=5 : Biscoto   N=6 : vol, golem
 const puppeteer=require('/opt/npm-tools/node_modules/puppeteer'), fs=require('fs');
 const URL='http://127.0.0.1:8767/game_t.html', FAKE=fs.readFileSync(__dirname+'/run2.js','utf8').split('const FAKE=`')[1].split('`;')[0];
 (async()=>{
@@ -47,6 +47,14 @@ const URL='http://127.0.0.1:8767/game_t.html', FAKE=fs.readFileSync(__dirname+'/
     await wait(1200); await ev(H,()=>__t.getG().tenSet(3)); let t=''; for(let i=0;i<25&&t!=='biscoto:3';i++){ await wait(150); t=await ev(L,()=>{ const q=[...__t.NET.players.values()][0]; return q.A&&q.A.cst?q.A.cst.id:''; }); } ok(t==='biscoto:3','il change de tenue : Léo voit le robot ('+t+')'); await wait(700); await L.screenshot({path:'pn_robot.png'});
     ok(await ev(L,()=>{ const G=__t.getG(), q=[...__t.NET.players.keys()][0]; for(const m of [{bk:99},{bk:'x'},{bk:-1},{bk:'__proto__'},{bk:null}]) G.netMsg(q,m); return __t.NET.players.get(q).bk===3; }),'numéro de tenue bizarre ignoré');
     await ev(H,()=>{ __t.getG().heGo('mygalo'); }); for(let i=0;i<20&&k!=='mygalo';i++){ await wait(150); k=await ev(L,()=>{ const q=[...__t.NET.players.values()][0]; return q.A&&q.A.cst?q.A.cst.k:''; }); } ok(k==='mygalo','puis en Mygalo, avec ses pattes'); await wait(600); ok(await ev(L,()=>{ const q=[...__t.NET.players.values()][0]; return q.A.cst.pt&&q.A.cst.pt.length===4; }),'4 pattes'); await L.screenshot({path:'pn_mygalo.png'});
+    console.log(fails?'ÉCHECS : '+fails:'TOUT EST OK'); await b.close(); process.exit(fails?1:0); }
+  if(process.env.N==='6'){   /* voler en survie, golem en bonbon, mondes fermés */
+    const q0=f=>ev(L,'(()=>{ const q=[...__t.NET.players.values()][0], G=__t.getG(); return '+f+'; })()'), att=async(f,n=30)=>{ let r=null; for(let i=0;i<n&&!r;i++){ await wait(150); r=await q0(f); } return r; }, dit=f=>ev(H,'(()=>{ const G=__t.getG(), P=__t.P, S=__t.getS(), B='+JSON.stringify(B)+'; '+f+' })()');
+    for(const p of [H,L]) await ev(p,()=>{ const S=__t.getS(), G=__t.getG(); S.mc.wg={lv:0,on:false,c:0,m:0}; for(const e of G.mobs) if(e.kind==='zombie') e.dead=true; }); await dit("if(G.go) G.goDel(G.go); (S.mc.di=S.mc.di||{}).go=1; G.goCall(true);"); await ev(L,()=>__t.getG().goCall(false));
+    ok(await att("q.cg===2&&q.gol&&q.gol.o.root.visible&&q.gol.o.f===1",50),'Léo voit le golem à la menthe de Mahé'); await wait(900); ok(await q0("Math.hypot(q.gol.x-q.x,q.gol.z-q.z)<6"),'il reste près de Mahé'); await L.screenshot({path:'pn_golem.png'});
+    await dit("G.setFly(true); P.y+=4; P.x=B[0]+0.5; P.z=B[2]+1.5;"); ok(await att("q.A&&q.A.vol===true&&q.A._vl>0.5"),'Mahé vole en survie : Léo voit sa pose'); ok(await att("q.gol&&q.gol.fl>0.5&&q.gol.o.bu.visible"),'et le golem accroché à sa bulle'); await wait(500); await L.screenshot({path:'pn_vol.png'}); await dit("G.setFly(false);"); ok(await att("q.A.vol===false",40),'puis il se pose');
+    ok(await dit("G.goDim('ciel'); return !G.dim||G.dim==='earth';"),'les autres mondes restent fermés à plusieurs'); await dit("G.goCall(false);"); ok(await att("!q.gol&&q.cg===0",40),'golem rentré à la maison : Léo ne le voit plus');
+    ok(await ev(L,()=>{ const G=__t.getG(), q=[...__t.NET.players.keys()][0]; for(const m of [{cg:99},{cg:'x'},{cg:-1},{cg:null},{cg:{}},{cg:1.5}]) G.netMsg(q,m); return __t.NET.players.get(q).cg===0; }),'messages bizarres ignorés'); await wait(400);
     console.log(fails?'ÉCHECS : '+fails:'TOUT EST OK'); await b.close(); process.exit(fails?1:0); }
   if(process.env.N==='3'){
     const q0=f=>ev(L,f), att=async(f,n=20)=>{ let r=null; for(let i=0;i<n&&!r;i++){ await wait(150); r=await q0(f); } return r; };

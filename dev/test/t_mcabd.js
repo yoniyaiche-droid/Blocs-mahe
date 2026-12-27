@@ -94,7 +94,7 @@ function place(x, y, z) { Object.assign(P, { x, y, z, vx: 0, vy: 0, vz: 0, onGro
 const lsKey='cubiverse-mc-v1';
 console.log('MC : extraterrestres farceurs et défenses');
 const S=T.getS(); S.mc.mods={}; S.mc.mode='creative'; S.mc.ab='never'; S.mc.abtk=[]; S.mc.cash=0;
-T.startGame('mc'); let G=T.getG(); frames(30); if(G.closePanel) G.closePanel(); P.fly=false;
+T.getS().mc.di={g:0}; T.startGame('mc'); let G=T.getG(); frames(30); if(G.closePanel) G.closePanel(); P.fly=false;
 // aller au village le plus proche
 for(let i=0;i<120&&!G.villages.length;i++) frames(5);
 let V=G.villages.slice().sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0];
@@ -112,13 +112,14 @@ run(12,()=>!G.raid); check(!G.raid,'la soucoupe repart dans l\'espace');
 P.x+=220; for(let i=0;i<40;i++) frames(3); check(!V.active,'on s\'éloigne : le village se met en veille'); goV();
 check(V.active&&!vils().some(e=>e.name===v1.name)&&vils().length>=3,'on revient : '+v1.name+' n\'est plus là ('+vils().length+' villageois)');
 // 3. on tire sur la soucoupe : elle s'enfuit, le villageois redescend en parachute
-let v2=vils()[0], cash0=S.mc.cash||0; G.raidStart(true); G.raid.tg={kind:'vil',e:v2}; G.raid.x=v2.x; G.raid.z=v2.z; G.raid.y=v2.y+12;
+const dehors=()=>vils().find(e=>Math.abs(e.y-G.colTop(Math.floor(e.x),Math.floor(e.z)))<0.3); run(10,()=>!!dehors()); let v2=dehors()||vils()[0], cash0=S.mc.cash||0; G.raidStart(true); G.raid.tg={kind:'vil',e:v2}; G.raid.x=v2.x; G.raid.z=v2.z; G.raid.y=v2.y+12;
 run(8,()=>G.raid&&G.raid.lift>3); check(G.raid&&v2.beamed&&G.raid.lift>3,v2.name+' est en train d\'être soulevé ('+G.raid.lift.toFixed(1)+' m)');
 const W=T.MWPN?T.MWPN[150]:{k:'blaster',col:'#ff4fd8',spd:70,dmg:4,cd:0.2};
-for(let k=0;k<8;k++){ const R=G.raid; if(!R) break; const ox=P.x, oy=P.y+1.3, oz=P.z, dx=R.x-ox, dy=R.y-oy, dz=R.z-oz, l=Math.hypot(dx,dy,dz); G.shoot(W,ox,oy,oz,dx/l,dy/l,dz/l,'p',4); run(0.6); }
+let vuP=0, posé=0; const suit=()=>{ if(v2.para) vuP=1; else if(vuP&&!posé) posé=Math.abs(v2.y-G.colTop(Math.floor(v2.x),Math.floor(v2.z)))<0.6?1:-1; return false; };
+for(let k=0;k<8;k++){ const R=G.raid; if(!R) break; const ox=P.x, oy=P.y+1.3, oz=P.z, dx=R.x-ox, dy=R.y-oy, dz=R.z-oz, l=Math.hypot(dx,dy,dz); G.shoot(W,ox,oy,oz,dx/l,dy/l,dz/l,'p',4); run(0.6,suit); }
 check(!G.raid||G.raid.ph==='flee','8 tirs de blaster : la soucoupe est chassée');
-check(!!v2.para&&!v2.dead,'💪 '+v2.name+' redescend en parachute 🪂');
-run(10,()=>!v2.para); check(!v2.para&&!v2.dead&&Math.abs(v2.y-G.colTop(Math.floor(v2.x),Math.floor(v2.z)))<0.6,'il se pose doucement au sol');
+check(!!vuP&&!v2.dead,'💪 '+v2.name+' redescend en parachute 🪂');
+run(10,()=>{ suit(); return !v2.para; }); suit(); check(!v2.para&&!v2.dead&&posé===1,'il se pose doucement au sol');
 check((S.mc.cash||0)>=cash0+25&&S.mc.abw===1,'+25 🪙 et une soucoupe chassée de plus');
 run(12,()=>!G.raid);
 // 4. bouclier : personne n'est enlevé dessous
