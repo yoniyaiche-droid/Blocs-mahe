@@ -239,6 +239,7 @@ function pwNoise(dur,f0,f1,q,vol,type){ if(!AC||!S.sound) return; try{ const t=A
     for(const [k,c,t] of [['mygalo','myg','Araignée'],['biscoto','bis','Biscoto']]){ const on=this.heOn(k); add(c+(on?' on':''),'<i>'+CS[k].ic+'</i><span>'+t+'</span>',(on?'Enlever le costume de ':'Devenir ')+CS[k].n,()=>this.heGo(k)); }
     if(this.heOn('biscoto')) add('ten','<i>👕</i><span>Tenue</span>','Changer la tenue de Biscoto',()=>this.openPanel('tenue'));
     if(wgS().lv&&!this.anK&&!this.apK){ const on=wgS().on; add('ail'+(on?' on':''),'<i>🐉</i><span>'+(on?'Ailes ✅':'Ailes ❌')+'</span>',on?'Enlever les ailes':'Mettre les ailes',()=>this.wgSet(!on)); }
+    if(this.totPanel) add('tot','<i>🗿</i><span>Totem</span>','Le totem de Brumor',()=>this.openPanel('totem'));
     if(w.children.length>3) w.className='plw q4'; p.classList.add('on'); sfx('click'); };
   M.pwNext=function(){ const L=PWK.filter(k=>this.pwHas(k)); if(!this.pwSel()||L.length<2){ this.openPanel('pouv'); return; } this.pwChoose(L[(L.indexOf(pwS().sel)+1)%L.length]); };
 
