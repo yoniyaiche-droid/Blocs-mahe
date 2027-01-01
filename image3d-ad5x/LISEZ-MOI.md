@@ -7,9 +7,11 @@ Transforme une image (JPG, PNG, WebP, TIFF, BMP) en modèle 3D pour la Flashforg
 Le dossier `telephone/` contient la même application en page web, avec en plus deux modes :
 
 - **Sculpture IA** : une photo (et, en option, le dos et les côtés) devient un vrai modèle 3D complet. Le sujet est détouré
-  sur le téléphone, puis envoyé à un serveur public et gratuit qui le sculpte : TRELLIS.2 pour une seule photo (le plus fin, en
-  couleurs), TRELLIS pour plusieurs photos ou en secours (licence MIT, en couleurs), puis TripoSG (sans couleurs). Le téléphone déforme ensuite doucement le modèle pour que ses contours soient ceux des photos
-  (`telephone/contours.js`, pourcentage affiché), puis en fait une pièce fermée, à la bonne taille, avec socle, en 1 à 4 couleurs
+  sur le téléphone, puis envoyé à un serveur public et gratuit qui le sculpte : TRELLIS.2 à partir de la photo de face (le plus
+  fin, en couleurs), en secours TRELLIS (licence MIT, en couleurs), puis TripoSG (sans couleurs). Le téléphone déforme ensuite
+  doucement le modèle pour que ses contours soient ceux des photos (`telephone/contours.js`, pourcentage affiché : la face donne
+  la largeur et la hauteur, le meilleur côté la profondeur), pose sur lui les couleurs des photos et grave leurs motifs en relief
+  (`telephone/details.js`, curseur « Relief des motifs »), puis en fait une pièce fermée, à la bonne taille, avec socle, en 1 à 4 couleurs
   (un STL par bobine). Calcul gratuit par jour : 2 min sans compte, 5 min avec la clé d'un compte Hugging Face gratuit.
   La clé ne va que chez Hugging Face : les serveurs de sculpture ne reçoivent qu'un laissez-passer d'un jour.
   Les modèles restent dans « Modèles », sur le téléphone ; on peut aussi y ouvrir un fichier GLB ou STL.

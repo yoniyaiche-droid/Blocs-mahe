@@ -872,12 +872,15 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       }
       if (q.type === 'modele') {
         // vues : photos dont le modèle doit épouser les contours ; forme : résultat déjà calculé, rangé avec le modèle
-        let contours = null; dernierVolume = null; modele = lireModele(q.tampon).then(m => {
+        let contours = null, habille = false; dernierVolume = null; modele = lireModele(q.tampon).then(async m => {
           if (q.forme && q.forme.length === m.v.length) m.v.set(q.forme);
-          if (q.vues) try { contours = epouserPhotos(m, q.vues, v => postMessage({ type: 'epouse', v })); } catch (e) { console.warn(e); }
+          if (!q.vues && q.textures && m.groupes) await Promise.all(m.groupes.map(async (g, i) => { if (g.image && q.textures[i]) g.image = { ...await decoderImage(q.textures[i], q.textures[i].type), habillee: true }; }));
+          if (!q.vues && q.teintes && q.teintes.length === m.v.length) { m.c = Float32Array.from(q.teintes, x => x / 255); m.groupes ||= [{ debut: 0, nombre: m.f.length, image: null }]; m.uv ||= new Float32Array(m.v.length / 3 * 2); }
+          if (q.vues) try { contours = epouserPhotos(m, q.vues, v => postMessage({ type: 'epouse', v: 0.7 * v })); if (contours.scores.length) habille = habiller(m, q.vues, contours); } catch (e) { console.warn(e); }
           return m;
         }); modele.catch(() => { /* signalé ci-dessous */ }); const m = await modele; if (!q.numero) return;
-        const v = new Float32Array(m.v.length); for (let i = 0; i < v.length; i += 3) { v[i] = m.v[i]; v[i + 1] = -m.v[i + 2]; v[i + 2] = m.v[i + 1]; } postMessage({ type: 'modele', numero: q.numero, forme: contours && contours.scores.length ? m.v : null, contours: contours && { scores: contours.scores.map(s => [s.nom, s.apres]), ecartees: contours.ecartees.map(s => s.nom) }, vue: { v, f: m.f, uv: m.uv, c: m.c, groupes: m.groupes } }, [v.buffer]); return;
+        const textures = habille && m.groupes.some(g => g.image && g.image.habillee) ? await Promise.all(m.groupes.map(({ image: i }) => { if (!i || !i.habillee) return null; const c = new OffscreenCanvas(i.w, i.h); c.getContext('2d').putImageData(new ImageData(i.d, i.w, i.h), 0, 0); return c.convertToBlob({ type: 'image/webp', quality: 0.93 }); })) : null;
+        const v = new Float32Array(m.v.length); for (let i = 0; i < v.length; i += 3) { v[i] = m.v[i]; v[i + 1] = -m.v[i + 2]; v[i + 2] = m.v[i + 1]; } postMessage({ type: 'modele', numero: q.numero, forme: contours && contours.scores.length ? m.v : null, textures, teintes: habille && !textures ? Uint8Array.from(m.c, x => 255 * x) : null, contours: contours && { scores: contours.scores.map(s => [s.nom, s.apres]), ecartees: contours.ecartees.map(s => s.nom) }, vue: { v, f: m.f, uv: m.uv, c: m.c, groupes: m.groupes } }, [v.buffer]); return;
       }
       if (q.type === 'image') {
         sujet = retouche = derniereDecoupe = dernieresFormes = null;
@@ -902,6 +905,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       } else if (q.type === 'final') {
         dernieresFormes = null; const dire = (fraction, texte) => postMessage({ type: 'progres', fraction, texte });
         const M = r.mode === 'sculpture' ? await modele : null, mod = M ? genererSculpture(M, r, CASES_MAXI, dire, q.auto, q.bobines) : generer(pleine, r, palette, undefined, dire, sujet, retouche), fichiers = [];
+        const vue = M ? vueSculpture(mod, q.bobines) : null;          // la pièce du fichier, bien plus fine que l'aperçu
         dire(0.85, 'Écriture des fichiers…');
         if (q.veut.stl) fichiers.push(...(mod.parts ? fichiersSculpture(mod, q.bobines) : [{ nom: q.nom + '.stl', d: ecrireSTL(mod) }]));
         if (q.veut.obj) fichiers.push(...ecrireOBJ(mod, q.nom, q.veut.couleurs && !M, pleine, q.bobines));
@@ -909,7 +913,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
         if (q.veut.txt) fichiers.push({ nom: q.nom + '.txt', d: new TextEncoder().encode(texteFiche(mod, q.bobines, q.nom)) });
         dire(0.93, 'Préparation…');
         const seul = fichiers.length === 1 && !q.veut.obj, blob = seul ? new Blob([fichiers[0].d], { type: 'application/octet-stream' }) : await zipper(fichiers);
-        postMessage({ type: 'final', rev: q.rev, blob, nom: seul ? fichiers[0].nom : q.nom + '.zip', contenu: fichiers.map(f => f.nom), stats: resume(mod, true, pleine) });
+        postMessage({ type: 'final', rev: q.rev, blob, nom: seul ? fichiers[0].nom : q.nom + '.zip', contenu: fichiers.map(f => f.nom), vue, stats: resume(mod, true, pleine) }, vue ? [vue.v.buffer, vue.c.buffer] : []);
       }
     } catch (e) {
       const plantage = typeof WebAssembly === 'object' && e instanceof WebAssembly.RuntimeError, memoire = !plantage && (e instanceof RangeError || /memory|allocation/i.test(e.message));

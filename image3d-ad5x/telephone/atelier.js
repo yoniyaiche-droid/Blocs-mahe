@@ -7,7 +7,7 @@
    Les serveurs sont des pages Gradio : on suit le même dialogue que leur propre page (config, upload, queue/join, queue/data). */
 const Atelier = (() => {
   const SERVEURS = {
-    trellis2: { espace: 'Upsampler/trellis-2', adresse: 'https://upsampler-trellis-2.hf.space', reserve: 68, image: { cote: 1024, marge: 0.02, fond: null } },      // une photo, le plus fin, en couleurs
+    trellis2: { espace: 'Upsampler/trellis-2', adresse: 'https://upsampler-trellis-2.hf.space', reserve: 68, image: { cote: 1024, marge: 0.02, fond: null } },      // le plus fin, en couleurs ; ne prend que la photo de face, les autres servent ensuite aux contours et aux couleurs
     trellis: { espace: 'trellis-community/TRELLIS', adresse: 'https://trellis-community-trellis.hf.space', reserve: 120, image: { cote: 518, marge: 0.1, fond: '#000' } },      // plusieurs photos, modèle en couleurs
     triposg: { espace: 'VAST-AI/TripoSG', adresse: 'https://vast-ai-triposg.hf.space', reserve: 90, image: { cote: 1024, marge: 0.1, fond: '#fff' } }               // une photo, sans couleurs : sert de secours
   };
@@ -105,10 +105,10 @@ const Atelier = (() => {
       await s.appeler(debut, []); return s.appeler(g, [await s.deposer(images[0], 'vue1.png'), graine(), 50, 7, true, 120000], suivre);
     }
   };
-  /* nombre : combien de photos ; preparer(reglages) rend les images (PNG) au format voulu par un serveur, la photo de face en premier ; suivre(etape, valeur, secondes) */
-  async function sculpter({ preparer, suivre, signal, nombre = 1 }) {
+  /* preparer(reglages) rend les images (PNG) au format voulu par un serveur, la photo de face en premier ; suivre(etape, valeur, secondes) */
+  async function sculpter({ preparer, suivre, signal }) {
     let panne = null;
-    for (const nom of nombre === 1 ? ['trellis2', 'trellis', 'triposg'] : ['trellis', 'triposg']) {
+    for (const nom of ['trellis2', 'trellis', 'triposg']) {
       if (panne && panne.reste < SERVEURS[nom].reserve) throw panne;
       try {
         suivre('connexion', 0); const images = await preparer(SERVEURS[nom].image), s = await ouvrir(SERVEURS[nom], signal); suivre('envoi', 0); const f = fichier(await METHODES[nom](s, images, suivre));

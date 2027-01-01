@@ -14,7 +14,7 @@ const E = {
     premiere_couche: 0.2, hauteur_couche: 0.2, nettoyage: 0.6, couches: copie(COUCHES),
     cadre: false, cadre_largeur: 3, cadre_hauteur: 4, finition: 'sans', socle_debord: 5, socle_epaisseur: 1.2,
     anneau_trou: 5, anneau_paroi: 3, anneau_epaisseur: 2, anneau_position: 0.5,
-    fig_taille: 80, fig_dos: 'arrondi', fig_socle: true, fig_volume: 0.8, fig_relief: 0.6, fig_details: 0.6, fig_couleurs: 1, decoupe: 0.5 },
+    fig_taille: 80, fig_dos: 'arrondi', fig_socle: true, fig_volume: 0.8, fig_relief: 0.6, fig_details: 0.6, fig_couleurs: 1, fig_motifs: 0.6, decoupe: 0.5 },
   bobines: [[30, 85, 205], [40, 165, 70], [215, 35, 35], [20, 20, 22]],   // bleu, vert, rouge, noir
   auto: true, proportions: true, libre: false, fondNoir: false, veut: { stl: true, obj: false, couleurs: true, txt: false, glb: false }, onglet: 'type'
 };
@@ -44,7 +44,7 @@ function demarrerMoteur() {
   moteur.onerror = e => { e.preventDefault(); recevoir({ type: 'erreur', origine: occupe, texte: 'Le calcul a échoué (' + (e.message || 'erreur du navigateur') + ').' }); };
   if (!sansSolides) moteur.postMessage({ type: 'moteur', wasm: octets });
   if (photo) envoyerPhoto();
-  if (modele) moteur.postMessage({ type: 'modele', tampon: modele.tampon, forme: modele.forme });
+  if (modele) moteur.postMessage({ type: 'modele', tampon: modele.tampon, forme: modele.forme, textures: modele.textures, teintes: modele.teintes });
 }
 const demandes = new Map(); let numero = 0;      // questions au moteur qui attendent leur réponse
 const demander = (q, passer = []) => new Promise((ok, non) => { demandes.set(++numero, [ok, non]); moteur.postMessage({ ...q, numero }, passer); });
@@ -77,7 +77,7 @@ function recevoir(d) {
     if (E.onglet === 'fichiers') rendre();
     montrerStats(); dessiner2D(); $('attente').textContent = sculpte() ? '' : exemple ? "Image d'exemple" : affinage ? 'Affinage…' : '';
   } else if (d.type === 'final') {
-    if (d.rev === rev) { pret = d; stats = d.stats; montrerStats(); dire(d.stats.etanche ? 'Modèle étanche, prêt à télécharger.' : 'Attention : des trous subsistent, le slicer devra réparer.'); if (E.onglet === 'fichiers') rendre(); } else dire('Réglages modifiés : appuie encore sur « Créer le fichier 3D ».');
+    if (d.rev === rev) { pret = d; stats = d.stats; if (d.vue) montrerPiece(d.vue); d.vue = null; montrerStats(); dire(d.stats.etanche ? 'Modèle étanche, prêt à télécharger.' : 'Attention : des trous subsistent, le slicer devra réparer.'); if (E.onglet === 'fichiers') rendre(); } else dire('Réglages modifiés : appuie encore sur « Créer le fichier 3D ».');
   } else {
     (window.pannes ||= []).push(`${d.origine} : ${d.detail || d.texte}`); finAffinage(); fermerModeles(); $('attente').textContent = '';
     if (d.plantage) sansSolides = true;
@@ -289,15 +289,15 @@ function pageBobines() {
 function pagePhotos() {
   const case_ = (k, image, attend, ote) => `<div><button class="case${image || attend ? ' pleine' : ''}" data-photo="${k}" aria-label="${image ? 'Changer' : 'Ajouter'} la photo : ${NOMS_VUES[k]}">${image ? `<img src="${image}" alt="">` : attend ? '…' : '+'}</button>${ote ? `<button class="oter" data-oter="${k}" aria-label="Retirer la photo : ${NOMS_VUES[k]}"><i>×</i></button>` : ''}<span>${NOMS_VUES[k]}</span></div>`;
   const t = `<div class="photos">${case_('face', face?.vignette, !exemple, false)}${Object.entries(autres).map(([k, v]) => case_(k, v?.vignette, v, v)).join('')}</div>`;
-  const ajuster = texteContours() + (modele && face && (!modele.contours || photosNeuves) ? '<button data-epouser>Donner au modèle la forme de la photo</button>' : '');
+  const ajuster = texteContours() + (modele && face && !exemple && (!(modele.textures || modele.teintes) || photosNeuves) ? '<button data-epouser>Reprendre la forme et les détails de la photo</button>' : '');
   if (!EN_LIGNE) return t + ajuster + "<p>La sculpture par IA marche dans l'application Android. Ici, tu peux ouvrir un fichier 3D dans l'onglet Modèles.</p>";
   return t + '<p>La photo de face suffit. Le dos et les côtés, si tu les as, rendent la pièce plus fidèle.</p>' + ajuster + (modele && !photosNeuves && !exemple ? '<button data-sculpter>Refaire la sculpture</button><p>Chaque essai donne un résultat un peu différent.</p>' : '') +
     "<p>Le sujet détouré est envoyé à un serveur public et gratuit (TRELLIS, sur Hugging Face) qui fait le calcul. N'envoie pas de photo privée.</p>" + pageCle();
 }
 let cleOuverte = false;
 function pageCle() {
-  if (Atelier.cle.lire()) return '<p>Ta clé Hugging Face est enregistrée : environ cinq sculptures par jour.</p><button data-retirer-cle>Retirer ma clé</button>';
-  if (!cleOuverte) return '<p>Sans compte : environ une sculpture par jour. Avec un compte Hugging Face gratuit : environ cinq.</p><button data-ouvrir-cle>Ajouter ma clé gratuite</button>';
+  if (Atelier.cle.lire()) return '<p>Ta clé Hugging Face est enregistrée : environ quatre sculptures par jour.</p><button data-retirer-cle>Retirer ma clé</button>';
+  if (!cleOuverte) return '<p>Sans compte : environ une sculpture par jour. Avec un compte Hugging Face gratuit : environ quatre.</p><button data-ouvrir-cle>Ajouter ma clé gratuite</button>';
   return `<ol><li>Crée un compte gratuit sur <a href="https://huggingface.co/join" target="_blank" rel="noopener">huggingface.co/join</a>.</li><li>Ouvre <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">la page des clés</a> et crée une clé de type « Read ».</li><li>Colle-la ici.</li></ol>
 <label class="ligne"><span>Clé</span><input class="texte" id="cle" type="password" placeholder="hf_…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></label><button data-garder-cle>Enregistrer la clé</button><p>Elle reste sur ce téléphone et n'est envoyée qu'à Hugging Face.</p>`;
 }
@@ -330,6 +330,7 @@ const PAGES = {
   },
   impression() {
     const r = E.r; let t = num('fig_taille', 'Taille (plus grand côté)', 10, 400, 5) + '<button data-remplir>Remplir le plateau 220 × 220</button>' + bas('fig_socle', 'Socle pour tenir debout', r.fig_socle);
+    if (modele?.couleurs) t += cur('fig_motifs', 'Relief des motifs', 0, 1);
     if (modele && !modele.couleurs) t += "<p>Ce modèle n'a pas de couleurs : il s'imprime en une seule.</p>";
     else {
       t += `<div class="seg" role="group" aria-label="Nombre de couleurs">${[1, 2, 3, 4].map(n => `<button data-nombre="${n}" aria-pressed="${r.fig_couleurs === n}">${n > 1 ? n : '1 couleur'}</button>`).join('')}</div>`;
@@ -606,7 +607,7 @@ async function ajouterVue(k, f) {
 }
 function texteTravail() {
   const [quoi, v, s] = etape.e, t = Math.round((Date.now() - etape.t) / 1000);
-  const [titre, detail] = quoi === 'attente' ? [v > 0 ? `${v} personne${v > 1 ? 's' : ''} devant toi` : 'Ton tour arrive', 'Le serveur est gratuit et partagé.'] : quoi === 'calcul' ? [`L'IA sculpte… ${t} s`, 'Environ une minute. Garde cette page ouverte.'] : quoi === 'fichier' ? ['Réception du modèle…', ''] : quoi === 'forme' ? ['Ajustement de la forme à ta photo…', ''] : quoi === 'connexion' ? ['Connexion au serveur…', ''] : ['Envoi du sujet…', ''];
+  const [titre, detail] = quoi === 'attente' ? [v > 0 ? `${v} personne${v > 1 ? 's' : ''} devant toi` : 'Ton tour arrive', 'Le serveur est gratuit et partagé.'] : quoi === 'calcul' ? [`L'IA sculpte… ${t} s`, 'Environ une minute. Garde cette page ouverte.'] : quoi === 'fichier' ? ['Réception du modèle…', ''] : quoi === 'forme' ? ['Reprise de la forme et des détails de ta photo…', ''] : quoi === 'connexion' ? ['Connexion au serveur…', ''] : ['Envoi du sujet…', ''];
   $('action').firstChild.style.width = 100 * (quoi === 'calcul' ? 0.1 + 0.8 * (1 - Math.exp(-t / (s || 45))) : quoi === 'fichier' ? 0.8 + 0.1 * v : quoi === 'forme' ? 0.9 + 0.1 * v : 0.05) + '%'; return `<b>${titre}</b>${detail}`;
 }
 const veiller = oui => { try { window.Telephone?.veille?.(oui); } catch (e) { console.warn(e); } };      // écran allumé pendant le calcul : un confort, jamais un blocage
@@ -614,16 +615,17 @@ async function sculpter() {
   if (travail || !face) return; const moi = travail = new AbortController(), suivre = (...e) => { etape = { e, t: etape?.e[0] === e[0] ? etape.t : Date.now() }; dessiner2D(); }, photos = [face, ...Object.values(autres).filter(v => v?.silhouette)], titre = nom;
   etape = null; suivre('connexion', 0); fermerModeles(); dire(''); pret = null; garde = ''; montrerAction(); veiller(true); const horloge = setInterval(dessiner2D, 1000);
   try {
-    const { blob, serveur } = await Atelier.sculpter({ signal: moi.signal, suivre, nombre: photos.length, preparer: g => Promise.all(photos.map(v => new Promise(ok => cadrerVue(v, g).toBlob(ok, 'image/png')))) });
+    const { blob, serveur } = await Atelier.sculpter({ signal: moi.signal, suivre, preparer: g => Promise.all(photos.map(v => new Promise(ok => cadrerVue(v, g).toBlob(ok, 'image/png')))) });
     suivre('forme', 0); await ouvrirModele3D({ id: Date.now(), nom: titre, blob }, true, lesVues()); photosNeuves = false;
     dire(serveur === 'triposg' ? 'Sculpture faite avec la photo de face, sans couleurs : le serveur des couleurs ne répondait pas.' : 'Sculpture terminée, gardée dans Modèles.');
   } catch (e) { console.warn(e); dire(moi.signal.aborted ? 'Annulé.' : e.message); }
   clearInterval(horloge); travail = null; veiller(false); $('action').firstChild.style.width = 0; montrerAction(); dessiner2D(); if (E.onglet === 'type') rendre();
 }
-const lesVues = () => [['face', face], ...Object.entries(autres)].filter(([, v]) => v?.silhouette).map(([nom, v]) => ({ nom, l: v.l, h: v.h, silhouette: v.silhouette }));
+const lesVues = () => [['face', face], ...Object.entries(autres)].filter(([, v]) => v?.silhouette).map(([nom, v]) => ({ nom, l: v.l, h: v.h, silhouette: v.silhouette, image: pixelsDe(v) }));
+function pixelsDe(v) { const t = toile(1.5e6, '#fff', v); return { w: t.width, h: t.height, d: t.getContext('2d').getImageData(0, 0, t.width, t.height).data }; }
 async function epouser() {                       // un modèle déjà ouvert prend les contours de la photo
   if (travail || !modele || !face) return; const moi = travail = new AbortController(); etape = { e: ['forme', 0], t: Date.now() }; dire(''); montrerAction(); dessiner2D();
-  try { if (!liste) await chargerListe(); const m = liste.find(x => x.id === modele.id) || { id: modele.id, nom: modele.nom, blob: new Blob([modele.tampon]) }; await ouvrirModele3D(m, true, lesVues()); photosNeuves = false; if (modele.contours?.scores.length) dire('Forme ajustée aux photos.'); } catch (e) { dire(moi.signal.aborted ? 'Annulé.' : e.message); }
+  try { if (!liste) await chargerListe(); const m = liste.find(x => x.id === modele.id) || { id: modele.id, nom: modele.nom, blob: new Blob([modele.tampon]) }; await ouvrirModele3D(m, true, lesVues()); photosNeuves = false; if (modele.contours?.scores.length) dire('Forme et détails repris de tes photos.'); } catch (e) { dire(moi.signal.aborted ? 'Annulé.' : e.message); }
   travail = null; $('action').firstChild.style.width = 0; montrerAction(); dessiner2D(); if (E.onglet === 'type') rendre();
 }
 function texteContours() {                       // ressemblance des contours, vus du même endroit que les photos
@@ -631,7 +633,7 @@ function texteContours() {                       // ressemblance des contours, v
   return '<p>' + (t ? `Contour identique à tes photos : ${t}.` : '') + (c.ecartees.length ? ` Trop différente du modèle pour corriger sa forme : ${c.ecartees.map(n => NOMS_VUES[n].toLowerCase()).join(', ')}.` : '') + '</p>';
 }
 async function ouvrirModele3D(m, neuf, vues) {
-  const tampon = await m.blob.arrayBuffer(), rep = await demander({ type: 'modele', tampon, vues, forme: m.forme }), v = rep.vue; if (rep.contours) m = { ...m, forme: rep.forme || m.forme, contours: rep.contours }; modele = { id: m.id, nom: m.nom, tampon, forme: m.forme, contours: m.contours, couleurs: !!v.c, glb: new Uint8Array(tampon, 0, 4).join() === '103,108,84,70' };
+  const tampon = await m.blob.arrayBuffer(), rep = await demander({ type: 'modele', tampon, vues, forme: m.forme, textures: m.textures, teintes: m.teintes }), v = rep.vue; if (rep.contours) m = { ...m, forme: rep.forme || m.forme, contours: rep.contours, textures: rep.textures, teintes: rep.teintes }; modele = { id: m.id, nom: m.nom, tampon, forme: m.forme, contours: m.contours, textures: m.textures, teintes: m.teintes, couleurs: !!v.c, glb: new Uint8Array(tampon, 0, 4).join() === '103,108,84,70' };
   if (!sculpte()) E.r.mode = 'sculpture'; photosNeuves = false; stats = null; palette = null; recadrer = tourner = true; vue = v.c ? 'apres' : '3d'; montrerOrigine(v); montrerVue(vue); rendre(); modifie();
   if (neuf) { for (let i = 0; i < 100 && !stats; i++) await new Promise(ok => setTimeout(ok, 100)); try { await Atelier.reserve.garder({ ...m, vignette: vignette() }); } catch (e) { console.warn(e); dire("Ce modèle n'a pas pu être gardé : il manque de la place sur le téléphone."); } liste = null; if (E.onglet === 'modeles') rendre(); }
 }

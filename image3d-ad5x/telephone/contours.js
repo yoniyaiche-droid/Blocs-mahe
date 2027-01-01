@@ -24,7 +24,7 @@ function encadrer(s, l, h, H, seuil = 0.5) {                  // silhouette d'un
   let x0 = s.w, y0 = s.h, x1 = -1, y1 = -1; for (let i = 0; i < s.m.length; i++) if (s.m[i]) { const x = i % s.w, y = (i - x) / s.w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const ex = l / s.w, ey = h / s.h, bl = (x1 - x0 + 1) * ex, bh = (y1 - y0 + 1) * ey, k = 0.76 * H / Math.max(bh, bl / 1.6), large = bl * k + 0.24 * H, W = Math.ceil(large), flo = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = ((x + 0.5 - large / 2) / k + (x0 * ex + bl / 2)) / ex - 0.5, b = ((y + 0.5 - H / 2) / k + (y0 * ey + bh / 2)) / ey - 0.5, i = Math.floor(a), j = Math.floor(b), t = a - i, v = b - j, g = (i, j) => i >= 0 && j >= 0 && i < s.w && j < s.h && s.m[j * s.w + i] ? 1 : 0; flo[y * W + x] = (g(i, j) * (1 - t) + g(i + 1, j) * t) * (1 - v) + (g(i, j + 1) * (1 - t) + g(i + 1, j + 1) * t) * v; }
-  adoucir(flo, W, H, 1); return { w: W, h: H, m: Uint8Array.from(flo, x => x > seuil ? 1 : 0), haut: bh * k / H, milieu: large / H / 2 };
+  adoucir(flo, W, H, 1); return { w: W, h: H, m: Uint8Array.from(flo, x => x > seuil ? 1 : 0), haut: bh * k / H, milieu: large / H / 2, vers: { k, large, cx: x0 * ex + bl / 2, cy: y0 * ey + bh / 2 } };
 }
 function tourner3(c) {
   const [az, el, ro] = c, a = Math.cos(az), b = Math.sin(az), e = Math.cos(el), f = Math.sin(el), r = Math.cos(ro), s = Math.sin(ro);
@@ -104,15 +104,19 @@ function epouserPhotos(M, vues, progres = () => { }) {
     const o = { nom: vue.nom, grand, petit, c: mieux.x }; o.avant = mesurer(o); if (o.avant > 0.8) L.push(o); else L.ecartees = [...(L.ecartees || []), { nom: vue.nom, avant: o.avant }];
   });
   // la face passe en dernier : c'est elle qui compte le plus
-  const ordre = [...L].sort((a, b) => (a.nom === 'face') - (b.nom === 'face') || a.avant - b.avant), tours = L.length > 1 ? [7.2, 5.6, 4.8, 4, 3.4] : [7.2, 4.8, 3.4]; let pas = 0;
+  // Le dos a le même contour que la face, et un côté le même que l'autre : deux photos qui se contredisent étireraient le modèle.
+  // La forme suit donc la face (largeur et hauteur) et le meilleur des deux côtés (profondeur seulement) ; les autres photos ne servent qu'aux couleurs.
+  const cote = L.filter(o => /gauche|droit/.test(o.nom)).sort((a, b) => b.avant - a.avant)[0], face = L.find(o => o.nom === 'face') || L.find(o => o.nom === 'dos');
+  const ordre = [cote, face].filter(Boolean), tours = ordre.length > 1 ? [7.2, 5.6, 4.8, 4, 3.4] : [7.2, 4.8, 3.4]; let pas = 0;
   for (const [tour, sigma] of tours.entries()) for (const o of ordre) {
     progres(0.32 + 0.66 * pas++ / (tours.length * ordre.length)); if (tour < 3) { P = semer(v, M.f, 30000); o.c = trouverCamera(P, o.petit, o.c, true).x; }
     const w = o.grand.w, [dx, dy] = glisser(ombre(projeter(v, o.c, CADRE, q), M.f, w, CADRE), o.grand.m, w, CADRE, sigma), [X, Y, Z] = tourner3(o.c);
     for (let i = 0; i < n; i++) {
       const x = Math.max(0, Math.min(w - 1.001, q[2 * i] - 0.5)), y = Math.max(0, Math.min(CADRE - 1.001, q[2 * i + 1] - 0.5)), p = Math.floor(x), r = Math.floor(y), s = x - p, t = y - r, j = r * w + p, lire = a => (a[j] * (1 - s) + a[j + 1] * s) * (1 - t) + (a[j + w] * (1 - s) + a[j + w + 1] * s) * t;
-      const f = (1 - o.c[3] * (Z[0] * v[3 * i] + Z[1] * v[3 * i + 1] + Z[2] * v[3 * i + 2])) / (CADRE * o.c[4]), a = lire(dx) * f, b = -lire(dy) * f; for (let k = 0; k < 3; k++) v[3 * i + k] += a * X[k] + b * Y[k];
+      const f = (1 - o.c[3] * (Z[0] * v[3 * i] + Z[1] * v[3 * i + 1] + Z[2] * v[3 * i + 2])) / (CADRE * o.c[4]), a = lire(dx) * f, b = o === cote && face ? 0 : -lire(dy) * f; for (let k = 0; k < 3; k++) v[3 * i + k] += a * X[k] + b * Y[k];
     }
   }
+  for (const o of L) if (!ordre.includes(o)) { P = semer(v, M.f, 30000); o.c = trouverCamera(P, o.petit, o.c, true).x; }
   const scores = L.map(o => ({ nom: o.nom, avant: o.avant, apres: mesurer(o), camera: o.c, cadre: o.grand }));
   M.v.set(v); normaliser(M); return { scores, ecartees: L.ecartees || [], v };
 }

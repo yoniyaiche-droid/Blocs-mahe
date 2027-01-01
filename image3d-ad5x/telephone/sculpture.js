@@ -74,8 +74,8 @@ async function lireGLB(tampon) {
 
 /* volume : d = distance signée à la surface, en cases (négative dedans) ; tri = triangle le plus proche, près de la surface */
 function mettreEnVolume(M, r, cases) {
-  const k = r.fig_taille, S = souder(M.v, M.f), src = S.v, F0 = S.f, n3 = src.length, nT = F0.length / 3; let vol = 0;
-  for (let i = 0; i < F0.length; i += 3) { const a = 3 * F0[i], b = 3 * F0[i + 1], c = 3 * F0[i + 2]; vol += src[a] * (src[b + 1] * src[c + 2] - src[b + 2] * src[c + 1]) + src[a + 1] * (src[b + 2] * src[c] - src[b] * src[c + 2]) + src[a + 2] * (src[b] * src[c + 1] - src[b + 1] * src[c]); }
+  const k = r.fig_taille, S = souder(M.v, M.f), src = S.v, F0 = S.f, n3 = src.length, nT = F0.length / 3; let vol = 0, aire2 = 0;
+  for (let i = 0; i < F0.length; i += 3) { const a = 3 * F0[i], b = 3 * F0[i + 1], c = 3 * F0[i + 2]; { const x = src[b] - src[a], y = src[b + 1] - src[a + 1], z = src[b + 2] - src[a + 2], X = src[c] - src[a], Y = src[c + 1] - src[a + 1], Z = src[c + 2] - src[a + 2]; aire2 += Math.hypot(y * Z - z * Y, z * X - x * Z, x * Y - y * X); } vol += src[a] * (src[b + 1] * src[c + 2] - src[b + 2] * src[c + 1]) + src[a + 1] * (src[b + 2] * src[c] - src[b] * src[c + 2]) + src[a + 2] * (src[b] * src[c + 1] - src[b + 1] * src[c]); }
   const bas = [Infinity, 0, Infinity], haut = [-Infinity, 0, -Infinity], pied = [Infinity, -Infinity, Infinity, -Infinity]; for (let i = 0; i < n3; i += 3) haut[1] = Math.max(haut[1], src[i + 1] * k);
   for (let i = 0; i < n3; i += 3) { for (const q of [0, 2]) { const x = src[i + q] * k; if (x < bas[q]) bas[q] = x; if (x > haut[q]) haut[q] = x; } if (src[i + 1] * k < 0.08 * haut[1]) { pied[0] = Math.min(pied[0], src[i] * k); pied[1] = Math.max(pied[1], src[i] * k); pied[2] = Math.min(pied[2], src[i + 2] * k); pied[3] = Math.max(pied[3], src[i + 2] * k); } }
   const H = haut[1], coupe = 0.006 * H; let socle = null;
@@ -88,30 +88,34 @@ function mettreEnVolume(M, r, cases) {
   const nx = Math.ceil((haut[0] - bas[0]) / pas) + 6, ny = Math.ceil((haut[1] - bas[1]) / pas) + 6, nz = Math.ceil((haut[2] - bas[2]) / pas) + 6, L = nx, P = nx * ny, n = P * nz, o = bas.map(x => x - 2.53 * pas), B = 1.8;
   const V = new Float64Array(n3); for (let i = 0; i < n3; i++) V[i] = (src[i] * k - o[i % 3]) / pas; const f = F0; if (vol < 0) for (let i = 0; i < f.length; i += 3) { const t = f[i]; f[i] = f[i + 1]; f[i + 1] = t; }
   const d = new Float32Array(n).fill(B), tri = new Int32Array(n).fill(-1);
-  for (let t = 0; t < nT; t++) {                 // distance au triangle le plus proche (Ericson, « closest point on triangle »)
-    const a = 3 * f[3 * t], b = 3 * f[3 * t + 1], c = 3 * f[3 * t + 2], ax = V[a], ay = V[a + 1], az = V[a + 2], ux = V[b] - ax, uy = V[b + 1] - ay, uz = V[b + 2] - az, wx = V[c] - ax, wy = V[c + 1] - ay, wz = V[c + 2] - az;
-    const qx = uy * wz - uz * wy, qy = uz * wx - ux * wz, qz = ux * wy - uy * wx, ql = Math.hypot(qx, qy, qz) || 1, uu = ux * ux + uy * uy + uz * uz, uw = ux * wx + uy * wy + uz * wz, ww = wx * wx + wy * wy + wz * wz, D = uu * ww - uw * uw;
-    const x0 = Math.ceil(ax + Math.min(0, ux, wx) - B), x1 = Math.floor(ax + Math.max(0, ux, wx) + B), y0 = Math.ceil(ay + Math.min(0, uy, wy) - B), y1 = Math.floor(ay + Math.max(0, uy, wy) + B), z0 = Math.ceil(az + Math.min(0, uz, wz) - B), z1 = Math.floor(az + Math.max(0, uz, wz) + B);
-    for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0, i = z * P + y * L + x0; x <= x1; x++, i++) {
-      const px = x - ax, py = y - ay, pz = z - az, h = (px * qx + py * qy + pz * qz) / ql; if (h > d[i] || -h > d[i]) continue;
-      const e = ux * px + uy * py + uz * pz, g = wx * px + wy * py + wz * pz; let s = ww * e - uw * g, m = uu * g - uw * e;      // coordonnées dans le triangle, × D
-      if (D > 1e-12 && s >= 0 && m >= 0 && s + m <= D) { s /= D; m /= D; } else {
-        let mieux = Infinity; const essai = (S, T) => { const X = px - S * ux - T * wx, Y = py - S * uy - T * wy, Z = pz - S * uz - T * wz, l = X * X + Y * Y + Z * Z; if (l < mieux) { mieux = l; s = S; m = T; } };
-        essai(uu > 0 ? Math.max(0, Math.min(1, e / uu)) : 0, 0); essai(0, ww > 0 ? Math.max(0, Math.min(1, g / ww)) : 0); const q = uu - 2 * uw + ww, r2 = q > 0 ? Math.max(0, Math.min(1, (g - e + uu - uw) / q)) : 0; essai(1 - r2, r2);
+  const mesurer = garder => {                    // distance au triangle le plus proche (Ericson, « closest point on triangle »)
+    for (let t = 0; t < nT; t++) { if (garder && !garder[t]) continue;
+      const a = 3 * f[3 * t], b = 3 * f[3 * t + 1], c = 3 * f[3 * t + 2], ax = V[a], ay = V[a + 1], az = V[a + 2], ux = V[b] - ax, uy = V[b + 1] - ay, uz = V[b + 2] - az, wx = V[c] - ax, wy = V[c + 1] - ay, wz = V[c + 2] - az;
+      const qx = uy * wz - uz * wy, qy = uz * wx - ux * wz, qz = ux * wy - uy * wx, ql = Math.hypot(qx, qy, qz) || 1, uu = ux * ux + uy * uy + uz * uz, uw = ux * wx + uy * wy + uz * wz, ww = wx * wx + wy * wy + wz * wz, D = uu * ww - uw * uw;
+      const x0 = Math.ceil(ax + Math.min(0, ux, wx) - B), x1 = Math.floor(ax + Math.max(0, ux, wx) + B), y0 = Math.ceil(ay + Math.min(0, uy, wy) - B), y1 = Math.floor(ay + Math.max(0, uy, wy) + B), z0 = Math.ceil(az + Math.min(0, uz, wz) - B), z1 = Math.floor(az + Math.max(0, uz, wz) + B);
+      for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0, i = z * P + y * L + x0; x <= x1; x++, i++) {
+        const px = x - ax, py = y - ay, pz = z - az, h = (px * qx + py * qy + pz * qz) / ql; if (h > d[i] || -h > d[i]) continue;
+        const e = ux * px + uy * py + uz * pz, g = wx * px + wy * py + wz * pz; let s = ww * e - uw * g, m = uu * g - uw * e;      // coordonnées dans le triangle, × D
+        if (D > 1e-12 && s >= 0 && m >= 0 && s + m <= D) { s /= D; m /= D; } else {
+          let mieux = Infinity; const essai = (S, T) => { const X = px - S * ux - T * wx, Y = py - S * uy - T * wy, Z = pz - S * uz - T * wz, l = X * X + Y * Y + Z * Z; if (l < mieux) { mieux = l; s = S; m = T; } };
+          essai(uu > 0 ? Math.max(0, Math.min(1, e / uu)) : 0, 0); essai(0, ww > 0 ? Math.max(0, Math.min(1, g / ww)) : 0); const q = uu - 2 * uw + ww, r2 = q > 0 ? Math.max(0, Math.min(1, (g - e + uu - uw) / q)) : 0; essai(1 - r2, r2);
+        }
+        const l = Math.hypot(px - s * ux - m * wx, py - s * uy - m * wy, pz - s * uz - m * wz); if (l < d[i]) { d[i] = l; tri[i] = t; }
       }
-      const l = Math.hypot(px - s * ux - m * wx, py - s * uy - m * wy, pz - s * uz - m * wz); if (l < d[i]) { d[i] = l; tri[i] = t; }
     }
-  }
-  // Dedans ou dehors : des rayons suivent les trois axes et comptent les surfaces traversées ; une surface trouée fausse un axe, pas les trois.
-  const pour = new Int8Array(n), contre = new Int8Array(n), delta = new Int8Array(n);
+  };
+  // Des rayons suivent les trois axes. Ils notent où une surface coupe le pas entre deux cases voisines (mur : 1, 2 ou 4 selon l'axe)
+  // et comptent les surfaces passées ; une surface trouée fausse un axe, pas les trois.
+  // Les cases sont prises un peu à côté de la grille, pareil pour les trois axes : aucune ne tombe pile sur une surface.
+  const pour = new Int8Array(n), contre = new Int8Array(n), delta = new Int8Array(n), mur = new Uint8Array(n), ecart = [1.37e-4, 2.11e-4, 3.07e-4];
   for (let axe = 0; axe < 3; axe++) {
-    const u = (axe + 1) % 3, w = (axe + 2) % 3, pu = [1, L, P][u], pw = [1, L, P][w], pa = [1, L, P][axe], na = [nx, ny, nz][axe], nu = [nx, ny, nz][u], nw = [nx, ny, nz][w], E = 1.37e-4, G = 2.11e-4; if (axe) delta.fill(0);
+    const u = (axe + 1) % 3, w = (axe + 2) % 3, pu = [1, L, P][u], pw = [1, L, P][w], pa = [1, L, P][axe], na = [nx, ny, nz][axe], E = ecart[u], G = ecart[w], bit = 1 << axe; if (axe) delta.fill(0);
     for (let t = 0; t < nT; t++) {
       const a = 3 * f[3 * t], b = 3 * f[3 * t + 1], c = 3 * f[3 * t + 2], au = V[a + u] - E, aw = V[a + w] - G, bu = V[b + u] - E, bw = V[b + w] - G, cu = V[c + u] - E, cw = V[c + w] - G, aire = (bu - au) * (cw - aw) - (bw - aw) * (cu - au); if (!aire) continue;
       const sens = aire > 0 ? -1 : 1, j0 = Math.ceil(Math.min(aw, bw, cw)), j1 = Math.floor(Math.max(aw, bw, cw)), i0 = Math.ceil(Math.min(au, bu, cu)), i1 = Math.floor(Math.max(au, bu, cu));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const A = ((bu - i) * (cw - j) - (bw - j) * (cu - i)) / aire, Q = ((cu - i) * (aw - j) - (cw - j) * (au - i)) / aire, C = 1 - A - Q; if (A < 0 || Q < 0 || C < 0) continue;
-        const x = Math.max(0, Math.min(na - 1, Math.ceil(A * V[a + axe] + Q * V[b + axe] + C * V[c + axe]))); delta[x * pa + i * pu + j * pw] += sens;
+        const x = Math.max(0, Math.min(na - 1, Math.ceil(A * V[a + axe] + Q * V[b + axe] + C * V[c + axe] - ecart[axe]))) * pa + i * pu + j * pw; delta[x] += sens; mur[x] |= bit;
       }
     }
     for (let i = pa; i < n; i++) if (axe === 2 || (axe === 1 ? i % P >= L : i % L)) delta[i] += delta[i - pa];      // nombre de surfaces passées depuis le bord
@@ -120,20 +124,58 @@ function mettreEnVolume(M, r, cases) {
       if (g) { if (h) pour[i]++; } else if (!h) contre[i]++;
     }
   }
-  const dedans = delta; for (let i = 0; i < n; i++) dedans[i] = pour[i] > contre[i] ? 1 : 0;
-  // Les vides enfermés sont remplis. Si la pièce est une coque percée, les petits trous sont bouchés d'abord, sinon elle resterait creuse.
-  let pile = new Int32Array(1 << 18), np = 0; const empiler = i => { if (np === pile.length) { const t = new Int32Array(2 * np); t.set(pile); pile = t; } pile[np++] = i; };
-  const inonder = mur => {                       // mur : 1 = on ne passe pas ; rend 1 partout où l'on arrive depuis le bord de la grille
-    const vu = mur; np = 0; for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) { const a = z * P + y * L; if (!z || !y || z === nz - 1 || y === ny - 1) vu.fill(2, a, a + nx); else vu[a] = vu[a + nx - 1] = 2; }
+  const dedans = delta; let pile = new Int32Array(1 << 18), np = 0; const empiler = i => { if (np === pile.length) { const t = new Int32Array(2 * np); t.set(pile); pile = t; } pile[np++] = i; };
+  const border = vu => { for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) { const a = z * P + y * L; if (!z || !y || z === nz - 1 || y === ny - 1) vu.fill(2, a, a + nx); else vu[a] = vu[a + nx - 1] = 2; } };
+  const inonder = vu => {                        // vu : 1 = on ne passe pas ; rend 1 partout où l'on arrive depuis le bord de la grille
+    np = 0; border(vu);
     for (let i = P; i < n - P; i++) if (!vu[i] && (vu[i - 1] === 2 || vu[i + 1] === 2 || vu[i - L] === 2 || vu[i + L] === 2 || vu[i - P] === 2 || vu[i + P] === 2)) {
       vu[i] = 2; empiler(i); while (np) { const q = pile[--np]; if (!vu[q - 1]) { vu[q - 1] = 2; empiler(q - 1); } if (!vu[q + 1]) { vu[q + 1] = 2; empiler(q + 1); } if (!vu[q - L]) { vu[q - L] = 2; empiler(q - L); } if (!vu[q + L]) { vu[q + L] = 2; empiler(q + L); } if (!vu[q - P]) { vu[q - P] = 2; empiler(q - P); } if (!vu[q + P]) { vu[q + P] = 2; empiler(q + P); } }
     }
     for (let i = 0; i < n; i++) vu[i] = vu[i] === 2 ? 1 : 0; return vu;
   };
-  const dehors = inonder(Uint8Array.from(dedans)), large = new Uint8Array(n); for (let i = 0; i < n; i++) large[i] = dedans[i] || tri[i] >= 0 ? 1 : 0; inonder(large); let plein = 0, creux = 0;
-  for (let tour = 0; tour < 6; tour++) { np = 0; for (let i = P; i < n - P; i++) if (!large[i] && !dedans[i] && (large[i - 1] === 1 || large[i + 1] === 1 || large[i - L] === 1 || large[i + L] === 1 || large[i - P] === 1 || large[i + P] === 1)) empiler(i); while (np) large[pile[--np]] = 1; }
-  for (let i = 0; i < n; i++) { if (dedans[i] || !dehors[i]) plein++; if (!dedans[i] && dehors[i] && !large[i]) creux++; }
-  const ouvert = creux > 0.06 * plein ? large : dehors; for (let i = 0; i < n; i++) dedans[i] = ouvert[i] ? 0 : 1;
+  const avancer = (vu, q) => {                   // de la case q vers ses voisines, sans traverser de surface
+    if (!vu[q - 1] && !(mur[q] & 1)) { vu[q - 1] = 2; empiler(q - 1); } if (!vu[q + 1] && !(mur[q + 1] & 1)) { vu[q + 1] = 2; empiler(q + 1); }
+    if (!vu[q - L] && !(mur[q] & 2)) { vu[q - L] = 2; empiler(q - L); } if (!vu[q + L] && !(mur[q + L] & 2)) { vu[q + L] = 2; empiler(q + L); }
+    if (!vu[q - P] && !(mur[q] & 4)) { vu[q - P] = 2; empiler(q - P); } if (!vu[q + P] && !(mur[q + P] & 4)) { vu[q + P] = 2; empiler(q + P); }
+  };
+  // Le dehors est ce qu'on atteint depuis le bord sans traverser de surface : juste même pour une peau creuse plus fine qu'une case (TRELLIS.2).
+  const atteint = new Uint8Array(n); np = 0; border(atteint); atteint[P + L + 1] = 2; empiler(P + L + 1); while (np) avancer(atteint, pile[--np]);
+  for (let i = 0; i < n; i++) dedans[i] = !atteint[i] || pour[i] > contre[i] ? 1 : 0;
+  // Une peau trop mince pour être imprimée (moins de 0,6 mm), ouverte quelque part : tout ce qu'elle entoure sur 5 côtés sur 6 est à remplir.
+  if (2 * (Math.abs(vol) / 6) / (aire2 / 2) * k < 0.6) {
+    const abri = contre.fill(0); let plein = 0, creux = 0;
+    for (const [pa, bit] of [[1, 1], [L, 2], [P, 4]]) {
+      const ligne = pa === 1 ? nx : pa === L ? ny : nz, debut = i => pa === 1 ? i % L === 0 : pa === L ? i % P < L : i < P;
+      for (let i = 0; i < n; i++) if (debut(i)) { let vu = 0; for (let q = 0, c = i; q < ligne; q++, c += pa) { if (mur[c] & bit) vu = 1; abri[c] += vu; } vu = 0; for (let q = ligne - 1, c = i + q * pa; q >= 0; q--, c -= pa) { abri[c] += vu; if (mur[c] & bit) vu = 1; } }
+    }
+    for (let i = 0; i < n; i++) if (dedans[i]) plein++; else if (abri[i] > 4) creux++;
+    if (creux > 0.3 * plein) {
+      // zone par zone, sans traverser de surface : le creux de la pièce est fermé de tous côtés presque partout, pas l'espace entre un bras et le ventre
+      const zone = new Uint8Array(n); for (let i = 0; i < n; i++) zone[i] = dedans[i] || abri[i] < 5 ? 1 : 0; border(zone);
+      for (let i = P; i < n - P; i++) if (!zone[i]) { const l = [i]; zone[i] = 2; let six = 0; for (let g = 0; g < l.length; g++) { if (abri[l[g]] > 5) six++; np = 0; avancer(zone, l[g]); while (np) l.push(pile[--np]); } if (six > 0.3 * l.length) for (const q of l) dedans[q] = 1; }
+      for (let tour = 0; tour < 3; tour++) for (let i = P; i < n - P; i++) if (!dedans[i] && abri[i] > 2 && dedans[i - 1] + dedans[i + 1] + dedans[i - L] + dedans[i + L] + dedans[i - P] + dedans[i + P] > 3) dedans[i] = 1;
+      for (let i = 0; i < n; i++) atteint[i] = dedans[i] ? 0 : 1;
+    }
+  }
+  const matiere = Math.abs(vol) / 6 * (k / pas) ** 3, creuse = libre => { let q = 0; for (let i = 0; i < n; i++) if (!libre[i]) q++; return q > 500 && matiere < 0.5 * q; };      // peu de matière pour la place prise : une peau
+  const paroi = libre => {                       // d'une peau double, ne garder que la paroi du dehors : devant elle, il y a des cases libres
+    const g = new Uint8Array(nT); for (let t = 0; t < nT; t++) {
+      const a = 3 * f[3 * t], b = 3 * f[3 * t + 1], c = 3 * f[3 * t + 2], ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2];
+      let qx = uy * wz - uz * wy, qy = uz * wx - ux * wz, qz = ux * wy - uy * wx; const l = Math.hypot(qx, qy, qz); if (!l) continue; qx /= l; qy /= l; qz /= l;
+      const mx = (V[a] + V[b] + V[c]) / 3, my = (V[a + 1] + V[b + 1] + V[c + 1]) / 3, mz = (V[a + 2] + V[b + 2] + V[c + 2]) / 3;
+      for (let s = 0.5; s < 1.2 && !g[t]; s += 0.6) { const x = Math.floor(mx + s * qx), y = Math.floor(my + s * qy), z = Math.floor(mz + s * qz); for (let q = 0; q < 8; q++) { const X = x + (q & 1), Y = y + (q >> 1 & 1), Z = z + (q >> 2); if (libre[Z * P + Y * L + X] && (X - mx) * qx + (Y - my) * qy + (Z - mz) * qz > 0.1) { g[t] = 1; break; } } }
+    }
+    return g;
+  };
+  let double = creuse(atteint); mesurer(double ? paroi(atteint) : null);
+  // Les vides enfermés sont remplis. Si la pièce est une coque percée, les petits trous sont bouchés d'abord, sinon elle resterait creuse.
+  const dehors = inonder(Uint8Array.from(dedans)), large = atteint; for (let i = 0; i < n; i++) large[i] = dedans[i] || tri[i] >= 0 ? 1 : 0; inonder(large); let plein = 0, creux = 0;
+  for (let i = 0; i < n; i++) { if (!dehors[i]) plein++; else if (!large[i] && tri[i] < 0) creux++; }
+  if (creux > 0.05 * plein) {                    // du bord large jusqu'à la surface, sans la traverser
+    for (let i = 0; i < n; i++) if (large[i]) large[i] = 2; for (let tour = 0; tour < 5; tour++) { const bord = []; for (let i = P; i < n - P; i++) if (large[i] === 2 && (!large[i - 1] || !large[i + 1] || !large[i - L] || !large[i + L] || !large[i - P] || !large[i + P])) bord.push(i); np = 0; for (const i of bord) avancer(large, i); }
+    for (let i = 0; i < n; i++) dehors[i] = large[i] ? 1 : 0; if (!double && creuse(dehors)) { double = true; d.fill(B); tri.fill(-1); mesurer(paroi(dehors)); }
+  }
+  for (let i = 0; i < n; i++) dedans[i] = dehors[i] ? 0 : 1;
   // Un seul morceau : ce qui flotte à côté est retiré.
   const six = [-1, 1, -L, L, -P, P], num = pour.fill(0); let groupe = 0, mieux = 0, taille = 0; const tailles = [0];
   for (let i = 0; i < n && groupe < 126; i++) if (dedans[i] && !num[i]) { let t = 0; num[i] = ++groupe; np = 0; empiler(i); while (np) { const q = pile[--np]; t++; for (let k = 0; k < 6; k++) { const g = q + six[k]; if (dedans[g] && !num[g]) { num[g] = groupe; empiler(g); } } } tailles.push(t); if (t > taille) { taille = t; mieux = groupe; } }
@@ -146,6 +188,11 @@ function mettreEnVolume(M, r, cases) {
     const Z = (o[2] + z * pas - socle.z) / socle.b; for (let x = 0, i = z * P + q * L; x < nx; x++, i++) { const a = Math.max(e, (Math.hypot((o[0] + x * pas - socle.x) / socle.a, Z) - 1) * Math.min(socle.a, socle.b)) / pas; if (a < d[i]) { d[i] = a || -0.02; tri[i] = -1; } }
   }
   const plein1 = Uint8Array.from(d, x => x < 0 ? 1 : 0), avantPince = Uint8Array.from(plein1); deplier(plein1, L, P, n); for (let i = 0; i < n; i++) if (plein1[i] !== avantPince[i]) d[i] = -0.05;
+  // petites bulles d'air enfermées dans la matière : bouchées (2 : air relié au dehors, 3 : en cours)
+  for (let i = P; i < n - P; i++) if (!plein1[i] && plein1[i - 1] === 1) {
+    const t = [i]; let dehors = false; plein1[i] = 3; for (let q = 0; q < t.length && !dehors; q++) for (const e of [1, -1, L, -L, P, -P]) { const j = t[q] + e; if (j < 0 || j >= n || plein1[j] === 2 || t.length > 3000) { dehors = true; break; } if (!plein1[j]) { plein1[j] = 3; t.push(j); } }
+    for (const j of t) if (dehors) plein1[j] = 2; else { plein1[j] = 1; d[j] = -0.05; }
+  }
   return { d, tri, pas, nx, ny, nz, o, V, f, n, L, P, socle, M, S };
 }
 
@@ -170,21 +217,21 @@ function couleurEn(G, i, faces, rvb) {           // couleur du modèle au point 
   const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2], px = x - V[a], py = y - V[a + 1], pz = z - V[a + 2];
   const uu = ux * ux + uy * uy + uz * uz, uw = ux * wx + uy * wy + uz * wz, ww = wx * wx + wy * wy + wz * wz, e = ux * px + uy * py + uz * pz, g = wx * px + wy * py + wz * pz, D = uu * ww - uw * uw || 1;
   let s = Math.max(0, Math.min(1, (ww * e - uw * g) / D)), m = Math.max(0, Math.min(1, (uu * g - uw * e) / D)); if (s + m > 1) { const q = s + m; s /= q; m /= q; }
-  const T = 3 * faces.de[t], [A, B, C] = faces.inverse ? [M.f[T + 1], M.f[T], M.f[T + 2]] : [M.f[T], M.f[T + 1], M.f[T + 2]], k = 1 - s - m; for (let q = 0; q < 3; q++) rvb[q] = 255 * (k * M.c[3 * A + q] + s * M.c[3 * B + q] + m * M.c[3 * C + q]);
+  const T = 3 * faces.de[t], [A, B, C] = faces.inverse ? [M.f[T + 1], M.f[T], M.f[T + 2]] : [M.f[T], M.f[T + 1], M.f[T + 2]], k = 1 - s - m; rvb[3] = 200; for (let q = 0; q < 3; q++) rvb[q] = 255 * (k * M.c[3 * A + q] + s * M.c[3 * B + q] + m * M.c[3 * C + q]);
   const image = faces.image[faces.groupe[t]]; if (!image) return; const u = k * M.uv[2 * A] + s * M.uv[2 * B] + m * M.uv[2 * C], v = k * M.uv[2 * A + 1] + s * M.uv[2 * B + 1] + m * M.uv[2 * C + 1];
-  const p = 4 * (Math.min(image.h - 1, Math.floor((v - Math.floor(v)) * image.h)) * image.w + Math.min(image.w - 1, Math.floor((u - Math.floor(u)) * image.w))); for (let q = 0; q < 3; q++) rvb[q] *= image.d[p + q] / 255;
+  const p = 4 * (Math.min(image.h - 1, Math.floor((v - Math.floor(v)) * image.h)) * image.w + Math.min(image.w - 1, Math.floor((u - Math.floor(u)) * image.w))); for (let q = 0; q < 3; q++) rvb[q] *= image.d[p + q] / 255; rvb[3] = image.habillee ? 2 * Math.max(0, image.d[p + 3] - 128) : 128;
 }
 function surface(G) {                            // cases du dedans qui touchent le dehors, et leur couleur d'origine
   if (G.peau) return G.peau; const { d, tri, n, L, P, M, S } = G, liste = []; for (let i = P; i < n - P; i++) if (d[i] < 0 && (d[i - 1] > 0 || d[i + 1] > 0 || d[i - L] > 0 || d[i + L] > 0 || d[i - P] > 0 || d[i + P] > 0)) liste.push(i);
-  const cases = Int32Array.from(liste), rvb = new Uint8Array(3 * cases.length), connu = new Uint8Array(cases.length); let avant = false;
+  const cases = Int32Array.from(liste), rvb = new Uint8Array(3 * cases.length), connu = new Uint8Array(cases.length), motif = new Uint8Array(cases.length); let avant = false;      // motif : confiance dans les motifs, pour le relief
   if (M.c) {
     // « souder » retire les triangles plats : on retrouve le numéro d'origine de chacun
     const de = new Uint32Array(S.f.length / 3), groupe = new Uint8Array(de.length), meme = (a, b) => M.v[3 * a] === M.v[3 * b] && M.v[3 * a + 1] === M.v[3 * b + 1] && M.v[3 * a + 2] === M.v[3 * b + 2]; let q = 0;
     M.groupes.forEach((g, k) => { for (let i = g.debut; i < g.debut + g.nombre; i += 3) { const [a, b, c] = [M.f[i], M.f[i + 1], M.f[i + 2]]; if (meme(a, b) || meme(b, c) || meme(c, a)) continue; de[q] = i / 3; groupe[q++] = k; } });
     const t0 = 3 * S.f[0], s0 = M.v[3 * M.f[3 * de[0]]] === S.v[t0] && M.v[3 * M.f[3 * de[0]] + 1] === S.v[t0 + 1] && M.v[3 * M.f[3 * de[0]] + 2] === S.v[t0 + 2];
-    const faces = { de, groupe, image: M.groupes.map(g => g.image), inverse: !s0 }, c = [0, 0, 0]; cases.forEach((i, j) => { if (tri[i] < 0) return; couleurEn(G, i, faces, c); rvb.set(c, 3 * j); connu[j] = 1; }); avant = true;
+    const faces = { de, groupe, image: M.groupes.map(g => g.image), inverse: !s0 }, c = [0, 0, 0, 0]; cases.forEach((i, j) => { if (tri[i] < 0) return; couleurEn(G, i, faces, c); for (let q = 0; q < 3; q++) rvb[3 * j + q] = c[q]; motif[j] = c[3]; connu[j] = 1; }); avant = true;
   }
-  return G.peau = { cases, rvb, connu, couleurs: avant };
+  return G.peau = { cases, rvb, connu, motif, couleurs: avant };
 }
 function colorer(G, r, auto, bobines) {          // une étiquette par case : 0 dehors, 1, 2… les couleurs
   const { d, n, L, P, pas } = G, K = r.fig_couleurs, { cases, rvb, connu } = surface(G), e = new Uint8Array(n), m = cases.length, C = 96, d4 = new Uint8ClampedArray(4 * C * C), sus = []; for (let j = 0; j < m; j++) if (connu[j]) sus.push(j);
@@ -234,8 +281,8 @@ function genererSculpture(M, r, cases, progres, auto, bobines) {
   const cle = [r.fig_taille, r.fig_socle, r.natif, r.pas, cases].join(); let G = dernierVolume && dernierVolume.cle === cle && dernierVolume.M === M ? dernierVolume : null;
   if (!G) { dernierVolume = null; progres(0.05, 'Mise en volume…'); G = mettreEnVolume(M, r, cases); G.cle = cle; if (cases === CASES_APERCU) dernierVolume = G; }
   const couleurs = r.fig_couleurs > 1 && M.c; progres(0.45, couleurs ? 'Répartition des couleurs…' : 'Construction du maillage…');
-  const q = { ...r, couches: r.couches.slice(0, r.fig_couleurs) }, col = couleurs ? colorer(G, q, auto, bobines) : null, e = col ? col.e : Uint8Array.from(G.d, x => x < 0 ? 1 : 0); if (!G.cle || cases !== CASES_APERCU) G.tri = null;
-  progres(0.65, 'Construction du maillage…'); const K = col ? r.fig_couleurs : 1, { v, F, dehors } = mailler3D(G, e, K);
+  const q = { ...r, couches: r.couches.slice(0, r.fig_couleurs) }, col = couleurs ? colorer(G, q, auto, bobines) : null, e = col ? col.e : Uint8Array.from(G.d, x => x < 0 ? 1 : 0), motifs = M.c && (r.fig_motifs ?? 0.6) > 0; if (motifs) surface(G); if (!G.cle || cases !== CASES_APERCU) G.tri = null;
+  progres(0.65, 'Construction du maillage…'); const K = col ? r.fig_couleurs : 1, { v, F, dehors } = mailler3D(G, e, K); if (motifs) graver(G, r, v, F);
   const visible = []; for (let k = 1; k <= K; k++) { const f = F[k], g = new Uint32Array(f.length); let p = 0; for (let i = 0; i < dehors[k].length; i++) if (dehors[k][i]) { g.set(f.subarray(6 * i, 6 * i + 6), p); p += 6; } visible.push(g.slice(0, p)); }
   const f = visible.length === 1 ? visible[0] : visible.reduce(joindre), m = K === 1 ? { v, f } : extraire(v, f);
   progres(0.75, "Contrôle de l'étanchéité…"); const mod = mesurer(m, { ...r, mode: 'figurine', debout: true, sculpture: true, couches: col ? col.couches : r.couches }, cases !== CASES_APERCU);
