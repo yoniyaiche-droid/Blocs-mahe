@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Image3D AD5X</title>
-<meta name="claude:search" content="Outil de téléphone en français qui transforme une photo en modèle 3D à imprimer : figurine détourée, tableau en relief, lithophanie ou couleurs empilées. On choisit une image, on règle la taille et le contour, on tourne autour de la pièce sur un plateau de 220 mm, puis on enregistre un STL, un OBJ ou une fiche. Fond pétrole, boutons corail. Convertisseur image vers STL, type HueForge.">
+<meta name="claude:search" content="Outil de téléphone en français qui transforme une photo en modèle 3D à imprimer : sculpture par IA, figurine détourée, tableau en relief, lithophanie ou couleurs empilées. On choisit une image, on règle la taille et le contour, on tourne autour de la pièce sur un plateau de 220 mm, puis on enregistre un STL, un OBJ ou une fiche. Fond pétrole, boutons corail. Convertisseur image vers STL, type HueForge.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>/*STYLE*/</style>
 </head>
@@ -12,12 +12,15 @@
   <h1>Image3D AD5X</h1>
   <label class="photo" for="fichier">Choisir une photo</label>
   <input id="fichier" type="file" accept="image/*">
+  <input id="fichier-vue" class="cache" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+  <input id="fichier-modele" class="cache" type="file" tabindex="-1" aria-hidden="true">
 </header>
 <section id="scene" aria-label="Aperçu">
   <canvas id="c3d" aria-label="Pièce en 3D sur le plateau de l'imprimante"></canvas>
   <canvas id="c2d" hidden></canvas>
   <p id="mesures"></p>
   <p id="attente">Préparation…</p>
+  <p id="invite" hidden></p>
   <div id="vues" class="seg" role="group" aria-label="Vue">
     <button data-vue="3d" aria-pressed="true">3D</button><button data-vue="apres" aria-pressed="false">Après</button><button data-vue="avant" aria-pressed="false">Avant</button>
   </div>
@@ -38,6 +41,7 @@
 <script type="text/plain" id="wasm">/*WASM*/</script>
 <script type="text/plain" id="code-ia" data-poids="/*POIDS*/">/*IA*/</script>
 <script type="text/plain" id="ourson">/*OURSON*/</script>
+<script>/*ATELIER*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

@@ -857,7 +857,7 @@ function reglerCouches(src, r, auto, bobines) {
 
 /* ---------- dialogue avec la page ---------- */
 if (typeof WorkerGlobalScope !== 'undefined') {
-  let pleine = null, petite = null, pret = null, sujet = null, retouche = null;
+  let pleine = null, petite = null, pret = null, sujet = null, retouche = null, modele = null;
   const resume = (mod, final, src) => ({ dimensions: mod.dimensions, volume: mod.volume, poids: mod.poids, leger: mod.leger, volumes: mod.volumes, etanche: mod.etanche, final, trop: horsGabarit(mod.dimensions),
     ...(final || mod.r.mode === 'figurine' ? { sommets: mod.m.v.length / 3, triangles: mod.m.f.length / 3 } : compter(...tailleGrille(src, mod.r), mod.r)) });
   onmessage = async ({ data: q }) => {
@@ -867,6 +867,13 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       if (q.type === 'sujet') { sujet = q.sujet; return; }
       if (q.type === 'relief') { if (sujet) sujet.relief = q.relief; return; }
       if (q.type === 'retouche') { retouche = q.retouche; return; }
+      if (q.type === 'masque') {                 // détourage seul, pour la sculpture : la photo de face, ou une autre vue envoyée avec la demande
+        const image = q.image || petite, silhouette = q.image ? decouper(image, q, q.sujet, null) : detourer(image, q, sujet, retouche), apres = q.image ? null : imageDecoupe(image, silhouette); postMessage({ type: 'masque', numero: q.numero, silhouette, apres }); return;
+      }
+      if (q.type === 'modele') {
+        dernierVolume = null; modele = lireModele(q.tampon); modele.catch(() => { /* signalé ci-dessous */ }); const m = await modele; if (!q.numero) return;
+        const v = new Float32Array(m.v.length); for (let i = 0; i < v.length; i += 3) { v[i] = m.v[i]; v[i + 1] = -m.v[i + 2]; v[i + 2] = m.v[i + 1]; } postMessage({ type: 'modele', numero: q.numero, vue: { v, f: m.f, uv: m.uv, c: m.c, groupes: m.groupes } }, [v.buffer]); return;
+      }
       if (q.type === 'image') {
         sujet = retouche = derniereDecoupe = dernieresFormes = null;
         pleine = { w: q.w, h: q.h, d: new Uint8ClampedArray(q.d) };
@@ -875,6 +882,10 @@ if (typeof WorkerGlobalScope !== 'undefined') {
         const a = redimensionner(pleine, 3, w, h), d = new Uint8ClampedArray(w * h * 4);
         for (let i = 0; i < w * h; i++) { for (let j = 0; j < 3; j++) d[4 * i + j] = a[3 * i + j] * 255; d[4 * i + 3] = 255; }
         petite = { w, h, d }; return;
+      }
+      if (q.r.mode === 'sculpture' && q.type === 'apercu') {
+        const mod = genererSculpture(await modele, q.r, CASES_APERCU, () => { }, q.auto, q.bobines), vue = vueSculpture(mod, q.bobines);
+        postMessage({ type: 'apercu', rev: q.rev, couches: mod.r.couches, palette: mod.palette ? mod.palette.map(p => p.rvb) : null, plan: null, apres: null, vue, cadre: null, stats: resume(mod, false, pleine) }, [vue.v.buffer, vue.c.buffer]); return;
       }
       const { r, palette } = reglerCouches(petite, q.r, q.auto, q.bobines);
       if (q.type === 'apercu') {
@@ -885,10 +896,11 @@ if (typeof WorkerGlobalScope !== 'undefined') {
           [apres.d.buffer, vue.v.buffer, vue.c.buffer]);
       } else if (q.type === 'final') {
         dernieresFormes = null; const dire = (fraction, texte) => postMessage({ type: 'progres', fraction, texte });
-        const mod = generer(pleine, r, palette, undefined, dire, sujet, retouche), fichiers = [];
+        const M = r.mode === 'sculpture' ? await modele : null, mod = M ? genererSculpture(M, r, CASES_MAXI, dire, q.auto, q.bobines) : generer(pleine, r, palette, undefined, dire, sujet, retouche), fichiers = [];
         dire(0.85, 'Écriture des fichiers…');
-        if (q.veut.stl) fichiers.push({ nom: q.nom + '.stl', d: ecrireSTL(mod) });
-        if (q.veut.obj) fichiers.push(...ecrireOBJ(mod, q.nom, q.veut.couleurs, pleine, q.bobines));
+        if (q.veut.stl) fichiers.push(...(mod.parts ? fichiersSculpture(mod, q.bobines) : [{ nom: q.nom + '.stl', d: ecrireSTL(mod) }]));
+        if (q.veut.obj) fichiers.push(...ecrireOBJ(mod, q.nom, q.veut.couleurs && !M, pleine, q.bobines));
+        if (M && q.veut.glb && M.glb) fichiers.push({ nom: q.nom + '_original.glb', d: new Uint8Array(M.glb) });
         if (q.veut.txt) fichiers.push({ nom: q.nom + '.txt', d: new TextEncoder().encode(texteFiche(mod, q.bobines, q.nom)) });
         dire(0.93, 'Préparation…');
         const seul = fichiers.length === 1 && !q.veut.obj, blob = seul ? new Blob([fichiers[0].d], { type: 'application/octet-stream' }) : await zipper(fichiers);
@@ -896,7 +908,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       }
     } catch (e) {
       const plantage = typeof WebAssembly === 'object' && e instanceof WebAssembly.RuntimeError, memoire = !plantage && (e instanceof RangeError || /memory|allocation/i.test(e.message));
-      postMessage({ type: 'erreur', origine: q.type, memoire, plantage, detail: e.stack || e.message, texte: memoire ? 'Le téléphone manque de mémoire pour cette finesse. Choisis une qualité moins fine.' : e.message });
+      postMessage({ type: 'erreur', numero: q.numero, origine: q.type, memoire, plantage, detail: e.stack || e.message, texte: memoire ? 'Le téléphone manque de mémoire pour cette finesse. Choisis une qualité moins fine.' : e.message });
     }
   };
 }

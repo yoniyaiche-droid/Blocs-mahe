@@ -1,6 +1,7 @@
 // Essaie l'application sur un Android branché ou virtuel (Node 22, adb) :
 //   node essayer.mjs APPLI-ESSAI.apk PHOTO.jpg DOSSIER_CAPTURES
 // L'APK doit être fabriqué avec --essai. Tout passe par de vrais appuis sur l'écran.
+// Avec SCULPTER=1, essaie aussi une vraie sculpture : la photo part sur le serveur public et prend le calcul gratuit du jour.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
@@ -43,6 +44,7 @@ async function appuyer(selecteur) {
   sh(`input tap ${Math.round(x)} ${Math.round(y + haut)}`); await pause(500);
 }
 const calme = () => attendre("l'aperçu", async () => /mm/.test(await texte('mesures')) && !/Calcul|Préparation|Recherche|Affinage/.test(await texte('attente')));
+const accueil = () => attendre("l'accueil", () => page.lire("!document.getElementById('invite').hidden"));
 const creer = async () => { await appuyer('#action'); await attendre('le calcul', async () => /Télécharger/.test(await texte('action')) && !await page.lire("document.getElementById('action').disabled"), 90000); };
 const enregistrer = async () => { await appuyer('#action'); return attendre("l'enregistrement", async () => (await texte('message')).match(/^(.+) est dans le dossier/)?.[1], 60000); };
 const recuperer = nom => { adb('pull', `/sdcard/Download/${nom}`, `${captures}/recu`); return fs.readFileSync(`${captures}/recu`); };
@@ -51,12 +53,13 @@ fs.mkdirSync(captures, { recursive: true });
 sh('rm -rf /sdcard/Download/*; mkdir -p /sdcard/Pictures'); adb('push', photo, '/sdcard/Pictures/essai.jpg');
 sh('content call --uri content://media --method scan_volume --arg external_primary');
 adb('install', '-r', apk); sh(`am start -W -n ${APPLI}/.MainActivity`);
-await brancher(); await calme(); await pause(1500); capture('1_ouverture');
+await brancher(); await accueil(); await pause(1500); capture('1_ouverture');
 console.log('Android', sh('getprop ro.build.version.release'), '|', await page.lire('navigator.userAgent.match(/Chrome.\\d+/)[0]'), '|', await page.lire('innerWidth+"x"+innerHeight'));
 haut = Number(ecran().find(n => /class="android.webkit.WebView"/.test(n)).match(/bounds="\[\d+,(\d+)\]/)[1]);
 verifier(haut > 0, `la page commence sous la barre d'état (${haut} px)`);
 verifier(await page.lire('document.documentElement.scrollWidth <= innerWidth'), 'rien ne dépasse en largeur');
 
+await appuyer('[data-seg=mode][data-v=figurine]'); await calme();
 let nom; await creer(); nom = await enregistrer(); let f = recuperer(nom);
 verifier(nom === 'exemple_figurine.stl' && f.length === 84 + 50 * f.readUInt32LE(80) && f.readUInt32LE(80) > 1e5, `STL dans Téléchargements : ${nom}, ${f.length} octets`);
 capture('2_enregistre');
@@ -77,6 +80,16 @@ console.log('photo analysée en', ((Date.now() - depart) / 1000).toFixed(1), 's'
 verifier(!/simple/.test(await texte('message')), `figurine détourée : ${await texte('mesures')} ${await texte('message')}`);
 await appuyer('[data-onglet=decoupe]'); await pause(500); capture('5b_decoupe'); await appuyer('[data-onglet=type]');
 await creer(); nom = await enregistrer(); f = recuperer(nom); verifier(/^(photo|essai)_figurine\.stl$/.test(nom) && f.length === 84 + 50 * f.readUInt32LE(80), `figurine dans Téléchargements : ${nom}, ${f.length} octets`);
+
+if (process.env.SCULPTER) {
+  await appuyer('[data-seg=mode][data-v=sculpture]'); await attendre('le sujet détouré', async () => /Sculpter/.test(await texte('action')) && !await page.lire("document.getElementById('action').disabled")); await pause(500); capture('5c_sujet');
+  const t = Date.now(); await appuyer('#action'); await pause(6000); capture('5d_attente'); await attendre('la sculpture', async () => !/en cours/.test(await texte('action')), 280000); await pause(2500);
+  const m = await texte('message'); console.log('sculpture :', m, `${Math.round((Date.now() - t) / 1000)} s`, await texte('mesures')); capture('5e_sculpture'); verifier(/terminée|photo de face|gratuit du jour/.test(m), 'le serveur a répondu');
+  if (!/gratuit du jour/.test(m)) {
+    await appuyer('[data-vue="3d"]'); await pause(800); capture('5f_piece'); await appuyer('[data-onglet=impression]'); await appuyer('[data-nombre="3"]'); await calme(); capture('5g_couleurs'); await appuyer('[data-onglet=fichiers]'); await appuyer('#b-glb'); await creer(); nom = await enregistrer();
+    fs.writeFileSync(`${captures}/sculpture.zip`, recuperer(nom)); verifier(/_sculpture\.zip$/.test(nom), `sculpture dans Téléchargements : ${nom}`); await appuyer('[data-onglet=modeles]'); await pause(1000); capture('5h_modeles'); await appuyer('[data-onglet=type]');
+  }
+}
 await appuyer('[data-seg=mode][data-v=relief]'); await calme(); verifier(/× 66,7/.test(await texte('mesures')), `tableau : ${await texte('mesures')}`);
 
 await appuyer('[data-seg=mode][data-v=paliers]'); await calme(); await appuyer('#bobine-2'); await pause(500); capture('6_teintes');
@@ -99,7 +112,7 @@ verifier(sh(`pidof ${APPLI}`) !== '', "l'application ne se ferme pas");
 sh(`am force-stop ${APPLI}`); sh(`am start -W -n ${APPLI}/.MainActivity`); await brancher(); await calme();
 verifier(await page.lire("JSON.parse(localStorage.getItem('image3d-ad5x')).bobines[2].join()==='250,215,40'"), 'bobines retenues après fermeture'); capture('11_retour');
 sh('input keyevent 3'); await pause(1000); sh('input swipe 300 1500 300 300 300'); await pause(1500); capture('12_icone');
-const ouvertures = [];                          // ouvertures à froid, réglages effacés : l'aperçu doit toujours arriver
-for (let i = 0; i < 6; i++) { sh(`pm clear ${APPLI}`); const t = Date.now(); sh(`am start -W -n ${APPLI}/.MainActivity`); await brancher(); await calme(); ouvertures.push(((Date.now() - t) / 1000).toFixed(1)); }
+const ouvertures = [];                          // ouvertures à froid, réglages effacés : l'accueil doit toujours arriver
+for (let i = 0; i < 6; i++) { sh(`pm clear ${APPLI}`); const t = Date.now(); sh(`am start -W -n ${APPLI}/.MainActivity`); await brancher(); await accueil(); ouvertures.push(((Date.now() - t) / 1000).toFixed(1)); }
 verifier(ouvertures.length === 6, `six ouvertures à froid : ${ouvertures.join(' ')} s`);
 console.log('erreurs Java :', sh(`logcat -d -s AndroidRuntime:E | grep -c ${APPLI} || true`)); process.exit();

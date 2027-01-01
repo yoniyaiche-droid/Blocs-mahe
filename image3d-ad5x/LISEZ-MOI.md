@@ -4,8 +4,16 @@ Transforme une image (JPG, PNG, WebP, TIFF, BMP) en modèle 3D pour la Flashforg
 
 ## Sur téléphone
 
-Le dossier `telephone/` contient la même application en page web, avec en plus le mode **Figurine** : le sujet de
-la photo est découpé, gonflé en volume et posé sur un socle. Tout est calculé sur le téléphone, la photo n'en sort pas.
+Le dossier `telephone/` contient la même application en page web, avec en plus deux modes :
+
+- **Sculpture IA** : une photo (et, en option, le dos et les côtés) devient un vrai modèle 3D complet. Le sujet est détouré
+  sur le téléphone, puis envoyé à un serveur public et gratuit qui le sculpte : TRELLIS (licence MIT, en couleurs), ou TripoSG
+  en secours (sans couleurs). Le téléphone en fait ensuite une pièce fermée, à la bonne taille, avec socle, en 1 à 4 couleurs
+  (un STL par bobine). Calcul gratuit par jour : 2 min sans compte, 5 min avec la clé d'un compte Hugging Face gratuit.
+  Les modèles restent dans « Modèles », sur le téléphone ; on peut aussi y ouvrir un fichier GLB ou STL.
+- **Figurine simple** : le sujet de la photo est découpé, gonflé en volume et posé sur un socle. Tout est calculé sur le
+  téléphone, la photo n'en sort pas.
+
 Pour la refabriquer :
 ```
 npm i three@0.128.0 manifold-3d@4.0.0 @fontsource-variable/hanken-grotesk@5.2.8 onnxruntime-web@1.30.0 esbuild@0.28.2
@@ -16,11 +24,11 @@ U²-Net p (sujet) et Depth Anything V2 Small (profondeur), tous deux sous licenc
 quand même, avec un détourage par les couleurs (bon surtout sur un fond uni) et un volume plus simple.
 
 Le moteur (`telephone/moteur.js`) suit `moteur.py` pour les tableaux, lithophanies et couleurs : un changement de
-calcul se fait dans les deux. La figurine n'existe que dans la version téléphone. Son dos est inventé (une photo ne le
-montre pas), et le slicer doit ajouter les supports.
+calcul se fait dans les deux. `telephone/sculpture.js` transforme un modèle de l'IA en pièce imprimable, `telephone/atelier.js`
+parle aux serveurs. Les deux modes ci-dessus n'existent que dans la version téléphone ; le slicer doit ajouter les supports.
 
-**Application Android (10 ou plus récent).** `telephone/android/` met cette page dans un `.apk` qui marche sans
-Internet et ne demande aucune permission. `fabriquer.sh` le construit, `essayer.mjs` l'essaie sur un téléphone
+**Application Android (10 ou plus récent).** `telephone/android/` met cette page dans un `.apk`. Internet n'y sert
+qu'à la sculpture par IA ; les seuls sites joignables sont la liste `SERVEURS` de `MainActivity.java`. `fabriquer.sh` le construit, `essayer.mjs` l'essaie sur un téléphone
 branché ou virtuel (les commandes sont en tête de chaque fichier). Une mise à jour ne s'installe par-dessus
 l'ancienne que si elle est signée avec la même clé ; cette clé ne va jamais dans le dépôt.
 

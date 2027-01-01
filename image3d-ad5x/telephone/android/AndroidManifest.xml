@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Aucune permission demandée : ni Internet, ni accès aux photos (Android ne transmet que l'image choisie). -->
+<!-- Internet sert seulement à la sculpture par IA (voir SERVEURS dans MainActivity). allowBackup : la clé Hugging Face ne part pas dans la sauvegarde Google. Pas d'accès aux photos : Android ne transmet que l'image choisie. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.image3d.ad5x">
-    <application android:label="Image3D AD5X" android:icon="@mipmap/icone" android:theme="@style/Theme" android:supportsRtl="false">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:allowBackup="false" android:label="Image3D AD5X" android:icon="@mipmap/icone" android:theme="@style/Theme" android:supportsRtl="false">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale">

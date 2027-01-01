@@ -9,14 +9,14 @@ const html = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const POINTS_MAXI = 12e6;
 const COUCHES = [0.8, 0.6, 0.6, 0.6].map((epaisseur, i) => ({ rang: i, bobine: i, epaisseur }));
 const E = {
-  r: { mode: 'figurine', luminosite: 0, contraste: 1, gamma: 1, flou_mm: 0.2, niveaux_auto: true, inverser: false,
+  r: { mode: 'sculpture', luminosite: 0, contraste: 1, gamma: 1, flou_mm: 0.2, niveaux_auto: true, inverser: false,
     largeur: 100, longueur: 75, pas: 0.2, natif: false, debout: false, type_relief: 'bas_relief', base: 1.6, relief: 2.4, ep_min: 0.8, ep_max: 3.2,
     premiere_couche: 0.2, hauteur_couche: 0.2, nettoyage: 0.6, couches: copie(COUCHES),
     cadre: false, cadre_largeur: 3, cadre_hauteur: 4, finition: 'sans', socle_debord: 5, socle_epaisseur: 1.2,
     anneau_trou: 5, anneau_paroi: 3, anneau_epaisseur: 2, anneau_position: 0.5,
-    fig_taille: 80, fig_dos: 'arrondi', fig_socle: true, fig_volume: 0.8, fig_relief: 0.6, fig_details: 0.6, decoupe: 0.5 },
+    fig_taille: 80, fig_dos: 'arrondi', fig_socle: true, fig_volume: 0.8, fig_relief: 0.6, fig_details: 0.6, fig_couleurs: 1, decoupe: 0.5 },
   bobines: [[30, 85, 205], [40, 165, 70], [215, 35, 35], [20, 20, 22]],   // bleu, vert, rouge, noir
-  auto: true, proportions: true, libre: false, fondNoir: false, veut: { stl: true, obj: false, couleurs: true, txt: false }, onglet: 'type'
+  auto: true, proportions: true, libre: false, fondNoir: false, veut: { stl: true, obj: false, couleurs: true, txt: false, glb: false }, onglet: 'type'
 };
 const INITIAL = copie(E.r);
 const reprendre = d => {                         // ne garde que des valeurs du même type que celles d'origine
@@ -29,19 +29,25 @@ const memoriser = () => { try { localStorage.setItem('image3d-ad5x', JSON.string
 let photo = null, nom = 'exemple', exemple = true, rev = 0, palette = null, plan = null, stats = null, apres = null, vue = '3d', pret = null, occupe = '', refaire = false, secours = false, sansSolides = false, recadrer = true, tourner = true, minuterie = 0;
 let source = null, transparente = false, adresse = '', nomChoisi = '', saisie = '', bobineOuverte = -1, garde = '', ecrit = false;
 let sujet = null, analyse = null, affinage = null, retouche = null, traits = [], pinceau = 'enlever', largeurPinceau = 0.05;      // figurine : détourage
-const figurine = () => E.r.mode === 'figurine';
+let modele = null, origine = null, face = null, photosNeuves = false, cleMasque = '', numPhoto = 0, numRetouche = 0, travail = null, etape = null, liste = null, aEffacer = 0;      // sculpture par IA
+const autres = { dos: null, gauche: null, droite: null }, NOMS_VUES = { face: 'Face', dos: 'Dos', gauche: 'Côté gauche', droite: 'Côté droit' };
+const EN_LIGNE = !window.claude;                 // une page ouverte dans Claude n'a pas le droit d'appeler un autre serveur
+const figurine = () => E.r.mode === 'figurine', sculpte = () => E.r.mode === 'sculpture';
 
 /* ---------- moteur (Web Worker) ---------- */
 const texte = id => $(id).textContent, octets = Uint8Array.from(atob(texte('wasm').trim()), c => c.charCodeAt(0));
 const script = URL.createObjectURL(new Blob([texte('code-moteur')], { type: 'text/javascript' }));
 let moteur;
 function demarrerMoteur() {
-  moteur?.terminate(); moteur = new Worker(script); occupe = '';
+  moteur?.terminate(); moteur = new Worker(script); occupe = ''; cleMasque = ''; for (const [, non] of demandes.values()) non(new Error('Calcul interrompu.')); demandes.clear();
   moteur.onmessage = ({ data: d }) => recevoir(d);
   moteur.onerror = e => { e.preventDefault(); recevoir({ type: 'erreur', origine: occupe, texte: 'Le calcul a échoué (' + (e.message || 'erreur du navigateur') + ').' }); };
   if (!sansSolides) moteur.postMessage({ type: 'moteur', wasm: octets });
   if (photo) envoyerPhoto();
+  if (modele) moteur.postMessage({ type: 'modele', tampon: modele.tampon });
 }
+const demandes = new Map(); let numero = 0;      // questions au moteur qui attendent leur réponse
+const demander = (q, passer = []) => new Promise((ok, non) => { demandes.set(++numero, [ok, non]); moteur.postMessage({ ...q, numero }, passer); });
 function envoyerPhoto() {
   const d = photo.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, photo.width, photo.height).data;
   moteur.postMessage({ type: 'image', w: photo.width, h: photo.height, d: d.buffer }, [d.buffer]);
@@ -52,6 +58,7 @@ function modifie() {
   rev++; pret = null; garde = ''; dire(''); memoriser(); montrerAction(); infoFinesse(); minuterie ||= setTimeout(() => { minuterie = 0; lancerApercu(); }, 16);      // en continu : l'aperçu suit le doigt
 }
 function lancerApercu() {
+  if (sculpte()) { masquer(); if (!modele) { $('attente').textContent = analyse ? $('attente').textContent : ''; dessiner2D(); return; } }
   if (!photo || (figurine() && analyse)) return;
   if (figurine() && !sujet) { chercherSujet(); return; }
   if (occupe) { refaire = true; return; }
@@ -59,13 +66,15 @@ function lancerApercu() {
   moteur.postMessage({ type: 'apercu', rev, r: E.r, auto: E.auto, bobines: E.bobines });
 }
 function recevoir(d) {
+  if (d.numero) { const [ok, non] = demandes.get(d.numero) || []; demandes.delete(d.numero); if (d.type === 'erreur') non?.(new Error(d.texte)); else ok?.(d); return; }
   if (d.type === 'progres') { $('action').firstChild.style.width = d.fraction * 100 + '%'; dire(d.texte); return; }
   occupe = '';
   if (d.type === 'apercu') {
-    apres = d.apres; stats = d.stats; montrerPiece(d.vue); if (d.cadre && affinage?.sujet === sujet) affiner(d.cadre);
-    if (d.rev === rev && d.palette) { palette = d.palette; plan = d.plan; E.r.couches = d.couches; memoriser(); if (E.onglet === 'type') rendre(); }
+    if (sculpte() !== !d.apres) { lancerApercu(); return; }                  // le type de pièce a changé entre-temps
+    if (d.apres) apres = d.apres; stats = d.stats; montrerPiece(d.vue); if (d.cadre && affinage?.sujet === sujet) affiner(d.cadre);
+    if (d.rev === rev && d.palette) { palette = d.palette; plan = d.plan; E.r.couches = d.couches; memoriser(); if (E.onglet === (sculpte() ? 'impression' : 'type')) rendre(); }
     if (E.onglet === 'fichiers') rendre();
-    montrerStats(); dessiner2D(); $('attente').textContent = exemple ? "Image d'exemple" : affinage ? 'Affinage…' : '';
+    montrerStats(); dessiner2D(); $('attente').textContent = sculpte() ? '' : exemple ? "Image d'exemple" : affinage ? 'Affinage…' : '';
   } else if (d.type === 'final') {
     if (d.rev === rev) { pret = d; stats = d.stats; montrerStats(); dire(d.stats.etanche ? 'Modèle étanche, prêt à télécharger.' : 'Attention : des trous subsistent, le slicer devra réparer.'); if (E.onglet === 'fichiers') rendre(); } else dire('Réglages modifiés : appuie encore sur « Créer le fichier 3D ».');
   } else {
@@ -112,11 +121,11 @@ function aRevoir({ masque, n, profondeur: p, pw, ph }) {        // petit sujet :
   while (pile.length) { const i = pile.pop(), x = i % pw; for (const j of [x ? i - 1 : i, x < pw - 1 ? i + 1 : i, i >= pw ? i - pw : i, i < t - pw ? i + pw : i]) if (!dedans[j] && Math.abs(p[j] - p[i]) < 0.03) { dedans[j] = 1; pile.push(j); } }
   const large = autour(dedans, pw, ph, 0), serre = autour(masque, n, n, 0.15); return aire(large) < 0.35 ? large : aire(serre) < 0.12 ? serre : null;
 }
-async function analyserPhoto(jeton, alpha) {
-  const entiere = { x: 0, y: 0, w: 1, h: 1 }, { A, B } = await preparerModeles(); if (analyse !== jeton) return null;
-  modeles = null; $('attente').textContent = 'Recherche du sujet…'; jeton.fermer = () => { A.fermer(); B.fermer(); };
+async function analyserPhoto(jeton, alpha, s = source) {
+  const entiere = { x: 0, y: 0, w: 1, h: 1 }, attendus = preparerModeles(); modeles = null; const { A, B } = await attendus; if (jeton.fini) { A.fermer(); B.fermer(); return null; }
+  $('attente').textContent = 'Recherche du sujet…'; jeton.fermer = () => { A.fermer(); B.fermer(); };
   try {
-    const t = toile(1e6, '#fff'), src = { w: t.width, h: t.height, d: t.getContext('2d').getImageData(0, 0, t.width, t.height).data };
+    const t = toile(1e6, '#fff', s), src = { w: t.width, h: t.height, d: t.getContext('2d').getImageData(0, 0, t.width, t.height).data };
     const cote = (v, zone) => 14 * Math.max(6, Math.round(v * Math.sqrt(600 / (zone.w * src.w * zone.h * src.h))));      // environ 600 carrés de 14 × 14 points, quel que soit le format
     const passe = async zone => {
       const pw = cote(zone.w * src.w, zone), ph = cote(zone.h * src.h, zone);
@@ -135,22 +144,22 @@ async function affiner(cadre) {                  // la figurine est déjà affic
   if (affinage === a) { finAffinage(); rev++; $('attente').textContent = ''; if (a.ensuite) creer(); else lancerApercu(); }
 }
 function finAffinage() { affinage?.B.fermer(); affinage = null; }
+const alphaDe = s => { const t = toile(6e5, null, s), d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data; return { w: t.width, h: t.height, d: new Uint8Array(d.length / 4).map((_, i) => d[4 * i + 3]) }; };
 async function chercherSujet() {
   if (analyse) return;
-  let alpha = null, trouve = null;
-  if (transparente) { const t = toile(6e5), d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data; alpha = { w: t.width, h: t.height, d: new Uint8Array(d.length / 4).map((_, i) => d[4 * i + 3]) }; }
+  let trouve = null; const alpha = transparente ? alphaDe(source) : null;
   if (exemple) {                                 // le volume de l'ourson est déjà calculé : l'attente sert à préparer la première photo
     const d = atob(texte('ourson').trim()); trouve = { zone: { x: 0, y: 0, w: 1, h: 1 }, profondeur: Float32Array.from(d, c => c.charCodeAt(0) / 255), pw: 84, ph: d.length / 84 }; chargerIA().catch(() => { /* on réessaiera avec la photo */ });
   } else {
-    const jeton = analyse = { arreter() { this.fermer?.(); if (analyse === this) analyse = null; } };
+    const jeton = analyse = { arreter() { this.fini = true; this.fermer?.(); if (analyse === this) analyse = null; } };
     $('attente').textContent = 'Recherche du sujet…'; montrerAction();
     let suite = null; try { suite = await analyserPhoto(jeton, alpha); } catch (e) { console.warn(e); if (analyse === jeton && !alpha) dire('Détourage simple : il marche surtout sur un fond uni. Corrige-le dans Découpe' + (window.Telephone ? '.' : ", ou utilise l'application Android, qui découpe bien mieux.")); }
     if (analyse !== jeton) { suite?.B.fermer(); return; }                      // une autre photo a été choisie entre-temps
     analyse = null; trouve = suite?.trouve; affinage = suite; $('attente').textContent = '';
   }
-  sujet = { ...trouve, alpha }; if (affinage) affinage.sujet = sujet; moteur.postMessage({ type: 'sujet', sujet }); montrerAction(); if (figurine()) lancerApercu();
+  sujet = { ...trouve, alpha }; if (affinage) affinage.sujet = sujet; moteur.postMessage({ type: 'sujet', sujet }); montrerAction(); if (sculpte()) finAffinage(); if (figurine() || sculpte()) lancerApercu();
 }
-function envoyerRetouche() { moteur.postMessage({ type: 'retouche', retouche }); modifie(); }
+function envoyerRetouche() { numRetouche++; moteur.postMessage({ type: 'retouche', retouche }); modifie(); }
 function peindreSujet(ev) {                      // un appui peint un rond, un glissé peint un trait
   const c = $('c2d'), b = c.getBoundingClientRect(), s = getComputedStyle(c), g = parseFloat(s.paddingLeft), h = parseFloat(s.paddingTop), l = b.width - 2 * g, t = b.height - h - parseFloat(s.paddingBottom), k = Math.min(l / c.width, t / c.height);
   const x = (ev.clientX - b.left - g - (l - c.width * k) / 2) / k / c.width, y = (ev.clientY - b.top - h - (t - c.height * k) / 2) / k / c.height, avant = peindreSujet.avant || [x, y];
@@ -173,8 +182,8 @@ function peindreSujet(ev) {                      // un appui peint un rond, un g
 }
 
 /* ---------- photo ---------- */
-function toile(pixels, fond) {                   // la photo sur un fond uni, réduite si elle dépasse « pixels »
-  const { image, l, h } = source, k = Math.min(1, Math.sqrt(pixels / (l * h))), c = document.createElement('canvas');
+function toile(pixels, fond, s = source) {       // la photo sur un fond uni, réduite si elle dépasse « pixels »
+  const { image, l, h } = s, k = Math.min(1, Math.sqrt(pixels / (l * h))), c = document.createElement('canvas');
   c.width = Math.max(2, Math.round(l * k)); c.height = Math.max(2, Math.round(h * k));
   const g = c.getContext('2d', { willReadFrequently: true }); if (fond) { g.fillStyle = fond; g.fillRect(0, 0, c.width, c.height); }
   g.imageSmoothingQuality = 'high'; g.drawImage(image, 0, 0, c.width, c.height); return c;
@@ -182,20 +191,20 @@ function toile(pixels, fond) {                   // la photo sur un fond uni, r�
 function peindre() {                             // 12 Mpx : au-delà, les téléphones manquent de mémoire
   photo = toile(POINTS_MAXI, transparente && E.fondNoir ? '#000' : '#fff'); palette = plan = null; envoyerPhoto();
 }
+function aDuVide(s) { const t = toile(25e4, null, s), d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true; return false; }
 function adopter(image, l, h) {
-  source = { image, l, h }; const t = toile(25e4), d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data;
-  transparente = false; for (let i = 3; i < d.length && !transparente; i += 4) transparente = d[i] < 250;
+  source = { image, l, h }; transparente = aDuVide(source); numPhoto++; face = null; photosNeuves = !exemple; apres = null;
   analyse?.arreter(); finAffinage(); sujet = retouche = null; traits = []; nomChoisi = ''; recadrer = true; peindre(); proportionner('largeur');
-  if (E.r.largeur + 2 * bord() > 220 || E.r.longueur + 2 * bord() + saillie() > 220) remplir(); else modifie();
+  if (!figurine() && !sculpte() && (E.r.largeur + 2 * bord() > 220 || E.r.longueur + 2 * bord() + saillie() > 220)) remplir(); else modifie();
   rendre();
-  if (transparente && !exemple && !figurine()) dire(`Image transparente : fond ${E.fondNoir ? 'noir' : 'blanc'}, à changer dans Retouches.`);
+  if (transparente && !exemple && !figurine() && !sculpte()) dire(`Image transparente : fond ${E.fondNoir ? 'noir' : 'blanc'}, à changer dans Retouches.`);
 }
 async function ouvrir(f) {
   if (!f) return;
   dire('Ouverture de la photo…');
   const url = URL.createObjectURL(f), avant = adresse;
   try {
-    const i = new Image(); i.src = url; await i.decode();
+    const i = new Image(); i.src = url; await i.decode(); if (sculpte() && vue !== 'avant') vue = '3d';
     nom = f.name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60); if (!/\D/.test(nom)) nom = 'photo'; exemple = false;      // Android ne donne parfois qu'un numéro
     dire(''); adopter(i, i.naturalWidth, i.naturalHeight); adresse = url; if (avant) URL.revokeObjectURL(avant);
   } catch (e) { URL.revokeObjectURL(url); dire("Ce téléphone ne sait pas lire cette image. Essaie un fichier JPG ou PNG."); }
@@ -233,18 +242,20 @@ function proportionner(depuis) {
 const grille = () => E.r.natif ? [photo.width, photo.height] : [E.r.largeur, E.r.longueur].map(v => Math.max(2, Math.round(v / E.r.pas) + 1));
 function infoFinesse() {
   const p = $('info-finesse'); if (!p || !photo) return;
+  if (sculpte()) { p.textContent = ''; return; }
   if (figurine()) { p.textContent = stats ? `STL d'environ ${poids(140 * stats.dimensions[0] * stats.dimensions[2] / E.r.pas ** 2)}.${tropFin()}` : ''; return; }
   const [nx, ny] = grille(); let t = `${fr(nx)} × ${fr(ny)} points`;
   if (E.r.mode !== 'paliers') t += `, STL d'environ ${poids(100 * nx * ny)}`;
   p.textContent = t + '.' + (tropFin() || (nx > photo.width * 1.05 ? " Plus fin que la photo : cela n'ajoute pas de détails." : ''));
 }
 function tropFin() {
+  if (sculpte()) return '';                      // le moteur choisit lui-même une finesse que le téléphone supporte
   if (figurine()) { const f = E.r.fig_taille * (stats ? Math.sqrt(stats.dimensions[0] * stats.dimensions[2]) / Math.max(stats.dimensions[0], stats.dimensions[2]) : 1); return (f / E.r.pas) ** 2 > 1.6e6 ? ` Trop fin pour un téléphone à cette taille : choisis ${fr(Math.ceil(f / 12.6) / 100, 2)} mm ou plus.` : ''; }
   const [nx, ny] = grille(); if (nx * ny <= POINTS_MAXI * 1.05) return '';
   return ` Trop fin pour un téléphone à cette taille : choisis ${fr(Math.ceil(Math.sqrt(E.r.largeur * E.r.longueur / POINTS_MAXI) * 100) / 100, 2)} mm ou plus.`;
 }
 function remplir() {
-  if (figurine()) { if (stats) { E.r.fig_taille = Math.floor(E.r.fig_taille * 0.985 * 220 / Math.max(...stats.dimensions)); rendre(); modifie(); } return; }
+  if (figurine() || sculpte()) { if (stats) { E.r.fig_taille = Math.floor(E.r.fig_taille * 0.985 * 220 / Math.max(...stats.dimensions)); rendre(); modifie(); } return; }
   const k = Math.min((220 - 2 * bord()) / E.r.largeur, (220 - 2 * bord() - saillie()) / E.r.longueur);
   if (k <= 0) { dire('Le cadre ou le socle est trop large pour le plateau.'); return; }
   E.r.largeur = Math.floor(E.r.largeur * k * 10 + 1e-6) / 10; E.r.longueur = Math.floor(E.r.longueur * k * 10 + 1e-6) / 10; rendre(); modifie();
@@ -252,8 +263,8 @@ function remplir() {
 
 /* ---------- réglages ---------- */
 const QUALITES = [['0.5', 'Rapide (0,50 mm)'], ['0.3', 'Normal (0,30 mm)'], ['0.2', 'Fin (0,20 mm)'], ['0.12', 'Très fin (0,12 mm)'], ['0.08', 'Ultra-fin (0,08 mm)'], ['natif', 'Native (1 pixel = 1 point)'], ['libre', 'Personnalisée']];
-const ONGLETS = () => figurine() ? [['type', 'Pièce'], ['decoupe', 'Découpe'], ['taille', 'Taille'], ['fichiers', 'Fichiers']] : [['type', 'Pièce'], ['retouches', 'Retouches'], ['taille', 'Taille'], ['contour', 'Contour'], ['fichiers', 'Fichiers']];
-const TYPES = [['figurine', 'Figurine', 'découpée, en volume'], ['relief', 'Tableau', 'en relief ou gravé'], ['lithophanie', 'Lithophanie', 'photo à éclairer'], ['paliers', 'Couleurs', 'tableau en 2 à 4 couleurs']];
+const ONGLETS = () => sculpte() ? [['type', 'Pièce'], ['decoupe', 'Découpe'], ['impression', 'Impression'], ['modeles', 'Modèles'], ['fichiers', 'Fichiers']] : figurine() ? [['type', 'Pièce'], ['decoupe', 'Découpe'], ['taille', 'Taille'], ['fichiers', 'Fichiers']] : [['type', 'Pièce'], ['retouches', 'Retouches'], ['taille', 'Taille'], ['contour', 'Contour'], ['fichiers', 'Fichiers']];
+const TYPES = [['sculpture', 'Sculpture IA', 'une photo devient un vrai modèle 3D, dos compris'], ['figurine', 'Figurine simple', 'sans Internet, dos lisse'], ['relief', 'Tableau', 'en relief ou gravé'], ['lithophanie', 'Lithophanie', 'photo à éclairer'], ['paliers', 'Couleurs', 'tableau en 2 à 4 couleurs']];
 const BORNES = {};                               // clé -> [mini, maxi, pas, décimales]
 const seg = (k, choix, nom) => `<div class="seg" role="group" aria-label="${nom}">${choix.map(([v, t]) => `<button data-seg="${k}" data-v="${v}" aria-pressed="${String(E.r[k]) === String(v)}">${t}</button>`).join('')}</div>`;
 const num = (k, nom, mini, maxi, pas, d = 2) => { BORNES[k] = [mini, maxi, pas, d]; return `<div class="ligne"><span id="n-${k}">${nom}</span>${champ(k, E.r[k], nom, d)}</div>`; };
@@ -261,17 +272,42 @@ const champ = (k, valeur, nom, d = 2) => `<span class="pas"><button data-pas="${
 const cur = (k, nom, mini, maxi, unite = '') => `<label class="cur"><span>${nom}</span><output id="o-${k}">${fr(E.r[k], 2)}${unite}</output><input id="c-${k}" type="range" data-cur="${k}" data-u="${unite}" min="${mini}" max="${maxi}" step="0.01" value="${E.r[k]}"></label>`;
 const bas = (k, nom, coche, off) => `<label class="bas"><span>${nom}</span><input type="checkbox" id="b-${k}" data-bas="${k}" ${coche ? 'checked' : ''} ${off ? 'disabled' : ''}></label>`;
 
+function pageBobines() {
+  let t = `<p>Touche une bobine pour indiquer la couleur chargée dans l'imprimante.</p><div class="bobines">${E.bobines.map((b, i) => `<button id="bobine-${i}" data-bobine="${i}" aria-expanded="${i === bobineOuverte}"><span class="disque" style="--c:${hex(b)}"></span>${i + 1} ${couleur(b)}</button>`).join('')}</div>`;
+  if (bobineOuverte >= 0) t += `<div class="teintes" role="group" aria-label="Couleur de la bobine ${bobineOuverte + 1}">${Object.entries(TEINTES).map(([k, c]) => `<button data-teinte="${k}"><span class="disque" style="--c:${hex(c)}"></span>${k}</button>`).join('')}<label class="autre"><span class="disque"></span>autre<input type="color" data-autre value="${hex(E.bobines[bobineOuverte])}" aria-label="Autre couleur"></label></div>`;
+  return t;
+}
+function pagePhotos() {
+  const case_ = (k, image, attend, ote) => `<div><button class="case${image || attend ? ' pleine' : ''}" data-photo="${k}" aria-label="${image ? 'Changer' : 'Ajouter'} la photo : ${NOMS_VUES[k]}">${image ? `<img src="${image}" alt="">` : attend ? '…' : '+'}</button>${ote ? `<button class="oter" data-oter="${k}" aria-label="Retirer la photo : ${NOMS_VUES[k]}"><i>×</i></button>` : ''}<span>${NOMS_VUES[k]}</span></div>`;
+  const t = `<div class="photos">${case_('face', face?.vignette, !exemple, false)}${Object.entries(autres).map(([k, v]) => case_(k, v?.vignette, v, v)).join('')}</div>`;
+  if (!EN_LIGNE) return t + "<p>La sculpture par IA marche dans l'application Android. Ici, tu peux ouvrir un fichier 3D dans l'onglet Modèles.</p>";
+  return t + '<p>La photo de face suffit. Le dos et les côtés, si tu les as, rendent la pièce plus fidèle.</p>' + (modele && !photosNeuves && !exemple ? '<button data-sculpter>Refaire la sculpture</button><p>Chaque essai donne un résultat un peu différent.</p>' : '') +
+    "<p>Le sujet détouré est envoyé à un serveur public et gratuit (TRELLIS, sur Hugging Face) qui fait le calcul. N'envoie pas de photo privée.</p>" + pageCle();
+}
+let cleOuverte = false;
+function pageCle() {
+  if (Atelier.cle.lire()) return '<p>Ta clé Hugging Face est enregistrée : environ cinq sculptures par jour.</p><button data-retirer-cle>Retirer ma clé</button>';
+  if (!cleOuverte) return '<p>Sans compte : environ une sculpture par jour. Avec un compte Hugging Face gratuit : environ cinq.</p><button data-ouvrir-cle>Ajouter ma clé gratuite</button>';
+  return `<ol><li>Crée un compte gratuit sur <a href="https://huggingface.co/join" target="_blank" rel="noopener">huggingface.co/join</a>.</li><li>Ouvre <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">la page des clés</a> et crée une clé de type « Read ».</li><li>Colle-la ici.</li></ol>
+<label class="ligne"><span>Clé</span><input class="texte" id="cle" type="password" placeholder="hf_…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></label><button data-garder-cle>Enregistrer la clé</button><p>Elle reste sur ce téléphone et n'est envoyée qu'à Hugging Face.</p>`;
+}
+async function garderCle() {
+  const c = $('cle').value.trim(); if (!/^hf_\w{10,}$/.test(c)) { dire('Une clé Hugging Face commence par hf_. Copie-la en entier.'); return; }
+  dire('Vérification de la clé…'); const ok = await Atelier.cle.verifier(c); if (ok === false) { dire('Hugging Face ne reconnaît pas cette clé. Copie-la en entier.'); return; }
+  try { Atelier.cle.poser(c); } catch (e) { dire("Le téléphone refuse d'enregistrer la clé."); return; }
+  cleOuverte = false; dire(ok ? 'Clé reconnue et enregistrée.' : "Clé enregistrée, mais pas encore vérifiée : Hugging Face ne répond pas."); if (E.onglet === 'type') rendre();
+}
 const PAGES = {
   type() {
-    const r = E.r; let t = `<div class="types" role="group" aria-label="Type de pièce">${TYPES.map(([v, n, d]) => `<button data-seg="mode" data-v="${v}" aria-pressed="${r.mode === v}">${n}<small>${d}</small></button>`).join('')}</div>`;
+    const r = E.r; let t = `<div class="types" role="group" aria-label="Type de pièce">${TYPES.map(([v, n, d]) => `<button data-seg="mode" data-v="${v}" aria-pressed="${r.mode === v}"${v === 'sculpture' ? ' class="large"' : ''}>${n}<small>${d}</small></button>`).join('')}</div>`;
+    if (r.mode === 'sculpture') return pagePhotos() + t;
     if (r.mode === 'figurine') return t + num('fig_taille', 'Taille (plus grand côté)', 10, 400, 5) + seg('fig_dos', [['arrondi', 'Dos arrondi'], ['plat', 'Dos plat']], 'Dos') + bas('fig_socle', 'Socle pour tenir debout', r.fig_socle) +
       cur('fig_volume', 'Épaisseur', 0.3, 1.3) + cur('fig_relief', 'Creux et bosses', 0, 1) + cur('fig_details', 'Petits détails', 0, 1.5, ' mm') +
       `<p>${r.fig_dos === 'plat' && !r.fig_socle ? "Elle s'imprime couchée sur le dos, sans support." : "Elle s'imprime debout : Flash Studio ajoutera les supports."} La photo ne montre pas l'arrière : il est lisse.</p>`;
     if (r.mode === 'relief') return t + seg('type_relief', [['bas_relief', 'Le clair ressort'], ['gravure', 'Le sombre est creusé']], 'Sens du relief') +
       num('base', r.type_relief === 'gravure' ? 'Épaisseur de la plaque' : 'Épaisseur de la base', 0.2, 200, 0.2) + num('relief', r.type_relief === 'gravure' ? 'Profondeur creusée' : 'Hauteur du relief', 0, 200, 0.2);
     if (r.mode === 'lithophanie') return t + num('ep_min', 'Épaisseur des blancs', 0.2, 50, 0.1) + num('ep_max', 'Épaisseur des noirs', 0.2, 50, 0.1) + "<p>L'aperçu imite la pièce éclairée par l'arrière. Utilise un filament blanc ou très clair.</p>";
-    t += `<p>Touche une bobine pour indiquer la couleur chargée dans l'imprimante.</p><div class="bobines">${E.bobines.map((b, i) => `<button id="bobine-${i}" data-bobine="${i}" aria-expanded="${i === bobineOuverte}"><span class="disque" style="--c:${hex(b)}"></span>${i + 1} ${couleur(b)}</button>`).join('')}</div>`;
-    if (bobineOuverte >= 0) t += `<div class="teintes" role="group" aria-label="Couleur de la bobine ${bobineOuverte + 1}">${Object.entries(TEINTES).map(([k, c]) => `<button data-teinte="${k}"><span class="disque" style="--c:${hex(c)}"></span>${k}</button>`).join('')}<label class="autre"><span class="disque"></span>autre<input type="color" data-autre value="${hex(E.bobines[bobineOuverte])}" aria-label="Autre couleur"></label></div>`;
+    t += pageBobines();
     t += `<div class="seg" role="group" aria-label="Nombre de couleurs">${[2, 3, 4].map(n => `<button data-nombre="${n}" aria-pressed="${r.couches.length === n}">${n} couleurs</button>`).join('')}</div>`;
     t += '<div>' + r.couches.map((c, i) => {
       const p = plan?.length === r.couches.length ? plan[i] : null, teinte = palette?.length === r.couches.length ? hex(palette[c.rang]) : '#35585c'; BORNES['etage' + i] = [0.04, 50, 0.2, 2];
@@ -281,6 +317,23 @@ const PAGES = {
     }).reverse().join('') + '</div>';
     if (!E.auto) t += '<button data-auto>Choisir les bobines automatiquement</button>';
     return t + num('premiere_couche', 'Première couche', 0.04, 1, 0.01) + num('hauteur_couche', 'Hauteur de couche', 0.04, 1, 0.01) + cur('nettoyage', 'Effacer les petits îlots', 0, 5, ' mm') + '<p>Mets les mêmes hauteurs de couche dans le slicer.</p>';
+  },
+  impression() {
+    const r = E.r; let t = num('fig_taille', 'Taille (plus grand côté)', 10, 400, 5) + '<button data-remplir>Remplir le plateau 220 × 220</button>' + bas('fig_socle', 'Socle pour tenir debout', r.fig_socle);
+    if (modele && !modele.couleurs) t += "<p>Ce modèle n'a pas de couleurs : il s'imprime en une seule.</p>";
+    else {
+      t += `<div class="seg" role="group" aria-label="Nombre de couleurs">${[1, 2, 3, 4].map(n => `<button data-nombre="${n}" aria-pressed="${r.fig_couleurs === n}">${n > 1 ? n : '1 couleur'}</button>`).join('')}</div>`;
+      if (r.fig_couleurs > 1) {
+        t += pageBobines() + '<div>' + r.couches.map((c, i) => `<div class="etage"><b><i style="--c:${palette?.length === r.couches.length ? hex(palette[c.rang]) : '#35585c'}"></i>Couleur ${i + 1}<small>bobine ${c.bobine + 1}, ${couleur(E.bobines[c.bobine])}</small></b><div class="choix">${E.bobines.map((b, j) => `<button data-etage="${i}" data-b="${j}" aria-pressed="${c.bobine === j}" aria-label="Couleur ${i + 1} : bobine ${j + 1}"><span class="disque" style="--c:${hex(b)}"></span></button>`).join('')}</div></div>`).join('') + '</div>';
+        if (!E.auto) t += '<button data-auto>Choisir les bobines automatiquement</button>';
+        t += cur('nettoyage', 'Effacer les petites taches', 0, 2, ' mm') + "<p>Tu reçois un fichier par couleur, à ouvrir tous ensemble dans Flash Studio. Plus il y a de couleurs, plus c'est long à imprimer.</p>";
+      }
+    }
+    return t + `<div class="ligne"><span>Qualité</span><select id="qualite" aria-label="Qualité">${QUALITES.filter(q => !['natif', 'libre', '0.08'].includes(q[0])).map(([v, n]) => `<option value="${v}" ${String(r.pas) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
+  },
+  modeles() {
+    if (!liste) { chargerListe(); return '<p>Ouverture…</p>'; }
+    return '<button data-importer>Ouvrir un fichier 3D (GLB ou STL)</button>' + (liste.length ? `<div class="modeles">${liste.map(m => `<div class="${modele?.id === m.id ? 'ouvert' : ''}"><button class="voir" data-ouvrir="${m.id}"><img src="${m.vignette || ''}" alt=""><span>${html(m.nom)}</span><small>${new Date(m.id).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></button><button class="effacer${aEffacer === m.id ? ' sur' : ''}" data-effacer-modele="${m.id}">${aEffacer === m.id ? 'Oui, effacer' : 'Effacer'}</button></div>`).join('')}</div>` : '<p>Tes sculptures seront gardées ici, sur ton téléphone.</p>');
   },
   decoupe: () => `<p>Le sujet gardé est entouré. Peins sur la photo avec le doigt pour corriger.</p><div class="seg" role="group" aria-label="Pinceau"><button data-pinceau="enlever" aria-pressed="${pinceau === 'enlever'}">Enlever</button><button data-pinceau="ajouter" aria-pressed="${pinceau === 'ajouter'}">Ajouter</button></div>` +
     `<label class="cur"><span>Taille du pinceau</span><output></output><input id="largeur-pinceau" type="range" min="0.01" max="0.2" step="0.005" value="${largeurPinceau}"></label>` +
@@ -300,8 +353,8 @@ const PAGES = {
     return t;
   },
   fichiers() {
-    const s = stats, e = s && !s.final ? '≈ ' : ''; let t = `<label class="ligne"><span>Nom du fichier</span><input class="texte" id="nom" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" ${occupe === 'final' ? 'disabled' : ''} value="${html(nomFichier())}"></label>` + bas('stl', 'STL, pour le slicer', E.veut.stl) + bas('obj', 'OBJ', E.veut.obj) + (E.veut.obj ? bas('couleurs', "Couleurs dans l'OBJ", E.veut.couleurs) : '') + bas('txt', 'Fiche des réglages et des couleurs', E.veut.txt);
-    if (s) t += '<dl>' + [['Dimensions', s.dimensions.map(d => fr(d, 2)).join(' × ') + ' mm'], ...(figurine() && !s.final ? [] : [['Sommets', e + fr(s.sommets)], ['Triangles', e + fr(s.triangles)], ['Taille du STL', e + poids(84 + 50 * s.triangles)]]),
+    const s = stats, e = s && !s.final ? '≈ ' : ''; let t = `<label class="ligne"><span>Nom du fichier</span><input class="texte" id="nom" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" ${occupe === 'final' ? 'disabled' : ''} value="${html(nomFichier())}"></label>` + bas('stl', 'STL, pour le slicer', E.veut.stl) + bas('obj', 'OBJ', E.veut.obj) + (E.veut.obj && !sculpte() ? bas('couleurs', "Couleurs dans l'OBJ", E.veut.couleurs) : '') + (sculpte() && modele?.glb ? bas('glb', "Modèle d'origine en couleurs (GLB)", E.veut.glb) : '') + bas('txt', 'Fiche des réglages et des couleurs', E.veut.txt);
+    if (s) t += '<dl>' + [['Dimensions', s.dimensions.map(d => fr(d, 2)).join(' × ') + ' mm'], ...((figurine() || sculpte()) && !s.final ? [] : [['Sommets', e + fr(s.sommets)], ['Triangles', e + fr(s.triangles)], ['Taille du STL', e + poids(84 + 50 * s.triangles)]]),
       ...(s.leger ? [['Poids de PLA, rempli à 15 %', '≈ ' + fr(s.leger) + ' g']] : []),
       ['Volume', e + fr(s.volume, 2) + ' cm³'], ['Poids de PLA, pièce pleine', e + fr(s.poids, 1) + ' g'],
       ...s.volumes.map((v, i) => [`Bobine ${E.r.couches[i]?.bobine + 1}`, e + fr(v * 1.24, 1) + ' g'])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + '</dl>';
@@ -331,13 +384,13 @@ const lire = k => k.startsWith('etage') ? E.r.couches[+k.slice(5)].epaisseur : E
 
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.onglet) { const v = d.onglet === 'decoupe' ? 'apres' : E.onglet === 'decoupe' ? '3d' : vue; E.onglet = d.onglet; if (v !== vue) montrerVue(v); $('panneau').scrollTop = 0; rendre(); memoriser(); }
-  else if (d.seg) { E.r[d.seg] = d.seg === 'anneau_position' ? +d.v : d.v; if (d.seg === 'mode') { analyse?.arreter(); if (d.v !== 'figurine') finAffinage(); E.veut.txt = d.v === 'paliers'; stats = null; recadrer = tourner = true; if (exemple) montrerExemple(); } rendre(); modifie(); }
+  if (d.onglet) { const v = d.onglet === 'decoupe' ? 'apres' : E.onglet === 'decoupe' ? '3d' : vue; E.onglet = d.onglet; if (v !== vue) montrerVue(v); else dessiner2D(); aEffacer = 0; $('panneau').scrollTop = 0; rendre(); memoriser(); }
+  else if (d.seg) { E.r[d.seg] = d.seg === 'anneau_position' ? +d.v : d.v; if (d.seg === 'mode') { analyse?.arreter(); if (d.v !== 'figurine') finAffinage(); travail?.abort(); E.veut.txt = d.v === 'paliers'; stats = null; $('mesures').textContent = ''; $('alerte').hidden = true; if (piece) piece.visible = false; vue = '3d'; montrerVue(vue); recadrer = tourner = true; if (exemple) montrerExemple(); } rendre(); modifie(); }
   else if (d.pinceau) { pinceau = d.pinceau; rendre(); }
   else if ('defaire' in d) { const t = traits.pop(); if (retouche) retouche.d = t; if (!t) retouche = null; envoyerRetouche(); rendre(); }
   else if ('effacer' in d) { traits.push(retouche.d); retouche = null; envoyerRetouche(); rendre(); }
   else if (d.pas) poser(d.pas, lire(d.pas) + d.s * BORNES[d.pas][2]);
-  else if (d.nombre) { const n = +d.nombre; E.r.couches = COUCHES.slice(0, n).map((c, i) => ({ ...c, epaisseur: E.r.couches[i]?.epaisseur ?? c.epaisseur })); E.auto = true; palette = plan = null; rendre(); modifie(); }
+  else if (d.nombre) { const n = +d.nombre; if (sculpte()) E.r.fig_couleurs = n; if (n === 1) { rendre(); modifie(); return; } E.r.couches = COUCHES.slice(0, n).map((c, i) => ({ ...c, epaisseur: E.r.couches[i]?.epaisseur ?? c.epaisseur })); E.auto = true; palette = plan = null; rendre(); modifie(); }
   else if (d.etage) { E.auto = false; E.r.couches[+d.etage].bobine = +d.b; rendre(); modifie(); }
   else if (d.monter || d.descendre) {            // les couleurs s'échangent, les épaisseurs restent à leur étage
     const i = +(d.monter ?? d.descendre), j = d.monter ? i + 1 : i - 1, c = E.r.couches, a = c[i], z = c[j];
@@ -350,8 +403,18 @@ document.addEventListener('click', ev => {
   else if (d.angle) cadrer(ANGLES[d.angle === 'biais' && figurine() ? 'figurine' : d.angle]);
   else if (d.bobine) { bobineOuverte = bobineOuverte === +d.bobine ? -1 : +d.bobine; rendre(); document.querySelector('.teintes')?.scrollIntoView({ block: 'nearest' }); }
   else if (d.teinte) { E.bobines[bobineOuverte] = [...TEINTES[d.teinte]]; bobineOuverte = -1; rendre(); modifie(); }
+  else if (d.photo) { if (d.photo === 'face') $('fichier').click(); else { $('fichier-vue').dataset.vue = d.photo; $('fichier-vue').click(); } }
+  else if (d.oter) { autres[d.oter] = null; photosNeuves = !exemple; rendre(); montrerAction(); }
+  else if ('sculpter' in d) sculpter();
+  else if ('ouvrirCle' in d) { cleOuverte = true; rendre(); $('cle').focus(); }
+  else if ('garderCle' in d) garderCle();
+  else if ('retirerCle' in d) { Atelier.cle.poser(''); dire('Clé retirée de ce téléphone.'); rendre(); }
+  else if ('importer' in d) $('fichier-modele').click();
+  else if (d.ouvrir) { const m = liste.find(x => x.id === +d.ouvrir); if (m) ouvrirModele3D(m).catch(e => dire(e.message)); }
+  else if (d.effacerModele) { const id = +d.effacerModele; if (aEffacer !== id) { aEffacer = id; rendre(); } else { aEffacer = 0; Atelier.reserve.effacer(id).then(chargerListe, e => dire('Impossible à effacer : ' + e)); } }
   else if (b.id === 'partager') window.Telephone.partager();
-  else if (b.id === 'action') pret ? enregistrer() : creer();
+  else if (b.id === 'action') aSculpter() ? sculpter() : pret ? enregistrer() : creer();
+  else if (b.id === 'annuler' && travail) travail.abort();
   else if (b.id === 'annuler') { demarrerMoteur(); dire('Annulé.'); montrerAction(); }
 });
 $('panneau').addEventListener('input', ev => {
@@ -382,28 +445,39 @@ $('panneau').addEventListener('change', ev => {
 });
 // Une case réaffichée pendant la saisie n'envoie plus « change » d'elle-même en la quittant.
 $('panneau').addEventListener('focusout', ev => { if (saisie && ev.target.id === saisie) ev.target.dispatchEvent(new Event('change', { bubbles: true })); });
-$('panneau').addEventListener('keydown', ev => { if (ev.key === 'Enter' && /^(nom|v-)/.test(ev.target.id)) ev.target.blur(); });
+$('panneau').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'cle') garderCle(); else if (ev.key === 'Enter' && /^(nom|v-)/.test(ev.target.id)) ev.target.blur(); });
 $('onglets').addEventListener('keydown', ev => {
   const s = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]; if (!s) return;
   const o = ONGLETS(), i = (o.findIndex(x => x[0] === E.onglet) + s + o.length) % o.length; $('t-' + o[i][0]).click(); $('t-' + o[i][0]).focus();
 });
-$('fichier').addEventListener('click', () => { if (figurine()) preparerModeles().catch(() => { /* on réessaiera avec la photo */ }); });
+$('fichier').addEventListener('click', () => { if (figurine() || sculpte()) preparerModeles().catch(() => { /* on réessaiera avec la photo */ }); });
 $('fichier').addEventListener('change', ev => { ouvrir(ev.target.files[0]); ev.target.value = ''; });
+$('fichier-vue').addEventListener('change', ev => { ajouterVue(ev.target.dataset.vue, ev.target.files[0]); ev.target.value = ''; });
+$('fichier-modele').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; dire('Ouverture du modèle…');
+  try { await ouvrirModele3D({ id: Date.now(), nom: f.name.replace(/\.[^.]+$/, '').slice(0, 60) || 'modèle', blob: f }, true); dire(''); } catch (e) { dire(e.message); }
+});
 addEventListener('dragover', ev => ev.preventDefault());
 addEventListener('drop', ev => { ev.preventDefault(); ouvrir(ev.dataTransfer.files[0]); });
 
 /* ---------- fichiers ---------- */
 const propre = t => t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/\.(stl|obj|zip|txt|mtl)$/i, '').replace(/^[.\s]+|[.\s]+$/g, '');
-const nomFichier = () => nomChoisi || nom + { figurine: '_figurine', relief: '_relief', lithophanie: '_litho', paliers: '_couleurs' }[E.r.mode];
+const nomFichier = () => nomChoisi || (sculpte() && modele ? modele.nom : nom) + { sculpture: '_sculpture', figurine: '_figurine', relief: '_relief', lithophanie: '_litho', paliers: '_couleurs' }[E.r.mode];
 const poids = n => n < 1e6 ? fr(Math.max(1, n / 1e3)) + '\u00a0Ko' : fr(n / 1e6, 1) + '\u00a0Mo';
 const dire = t => { $('message').textContent = t; };
+const aSculpter = () => sculpte() && EN_LIGNE && !exemple && (photosNeuves || !modele);
 function montrerAction() {
+  if (travail) { const b = $('action'); b.disabled = true; b.classList.remove('pret'); $('annuler').hidden = false; $('partager').hidden = true; b.lastChild.textContent = 'Sculpture en cours…'; return; }
+  if (sculpte() && (!modele || aSculpter())) {
+    const b = $('action'), attend = Object.values(autres).some(v => v && !v.silhouette); b.classList.remove('pret'); b.disabled = !aSculpter() || !face || !!analyse || attend; b.firstChild.style.width = 0; $('annuler').hidden = $('partager').hidden = true; b.lastChild.textContent = "Sculpter avec l'IA"; return;
+  }
   const b = $('action'), rien = !E.veut.stl && !E.veut.obj && !E.veut.txt, calcul = occupe === 'final';
   b.classList.toggle('pret', !!pret); b.disabled = calcul || rien || ecrit || !!analyse; $('annuler').hidden = !calcul; $('partager').hidden = !garde || calcul; if ($('nom')) $('nom').disabled = calcul || ecrit; if (!calcul) b.firstChild.style.width = 0;
   b.lastChild.textContent = calcul ? 'Calcul en cours…' : pret ? `Télécharger ${pret.nom} (${poids(pret.blob.size)})` : 'Créer le fichier 3D';
 }
 function creer() {
   if (!photo) return;
+  if (sculpte() && !modele) return;
   const trop = tropFin(); if (trop) { dire(trop.trim()); return; }
   if (affinage && figurine()) { affinage.ensuite = true; dire('Les derniers détails arrivent…'); if (!occupe) lancerApercu(); return; }
   garde = ''; if (occupe) { moteur.terminate(); demarrerMoteur(); }        // un aperçu en cours ne fait pas attendre
@@ -446,9 +520,12 @@ function montrerStats() {
 /* ---------- vues ---------- */
 function montrerVue(v) { vue = v; for (const x of $('vues').children) x.setAttribute('aria-pressed', x.dataset.vue === v); dessiner2D(); }
 function dessiner2D() {
-  const c = $('c2d'), plat = vue !== '3d'; c.hidden = !plat; $('c3d').hidden = plat; $('angles').hidden = plat;
+  const c = $('c2d'), s = sculpte(), coupe = s && E.onglet === 'decoupe', original = s && vue === 'apres' && !coupe, sans = s && !modele, plat = s && coupe ? true : sans ? !exemple : vue !== '3d' && !original;
+  c.hidden = !plat; $('c3d').hidden = plat; $('angles').hidden = plat || sans; $('vues').hidden = sans; $('vues').children[2].hidden = s && exemple; ['Pièce', 'Original', 'Photo'].forEach((t, i) => { $('vues').children[i].textContent = s ? t : ['3D', 'Après', 'Avant'][i]; });
+  if (piece) piece.visible = !sans && !original; if (origine) { origine.visible = s && original; origine.scale.setScalar(E.r.fig_taille); }
+  const invite = $('invite'); invite.hidden = !(travail || (sans && exemple)); invite.classList.toggle('travail', !!travail); if (!invite.hidden) invite.innerHTML = travail ? texteTravail() : EN_LIGNE ? "<b>Choisis une photo, l'IA la sculpte en 3D</b>Un seul sujet, bien visible et en entier : c'est là que le résultat est le meilleur." : '<b>Ouvre un fichier 3D</b>Dans Modèles, choisis un fichier GLB ou STL.';
   if (!plat) { dessiner(); return; }
-  if (vue === 'avant' && photo) { const k = Math.min(1, 900 / Math.max(photo.width, photo.height)); c.width = photo.width * k; c.height = photo.height * k; c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height); }
+  if ((vue === 'avant' && !sans && !coupe || !apres) && photo) { const k = Math.min(1, 900 / Math.max(photo.width, photo.height)); c.width = photo.width * k; c.height = photo.height * k; c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height); }
   else if (apres) { c.width = apres.w; c.height = apres.h; c.getContext('2d').putImageData(new ImageData(apres.d, apres.w, apres.h), 0, 0); }
 }
 const ANGLES = { biais: [-90, -260, 230], figurine: [-90, -260, 70], dessus: [0, -0.001, 1], face: [0, -1, 0.05] };
@@ -485,11 +562,73 @@ function cadrer(angle) {                          // sans angle, celui choisi au
   rayon = s.radius; controles.target.copy(s.center); camera.position.copy(s.center).addScaledVector(sens, s.radius * 0.98 / Math.sin(Math.min(v, h))); controles.update(); dessiner();
 }
 
+/* ---------- sculpture par IA ---------- */
+async function masquer() {                       // détourage de la photo de face, refait quand elle ou ses retouches changent
+  if (exemple || !photo) return; if (!sujet) { chercherSujet(); return; }
+  const cle = [numPhoto, numRetouche, E.r.decoupe].join(); if (cle === cleMasque) return; if (cleMasque) photosNeuves = true; cleMasque = cle;
+  try {
+    const d = await demander({ type: 'masque', decoupe: E.r.decoupe }); if (cle !== cleMasque) return; apres = d.apres; face = { ...source, silhouette: d.silhouette }; face.vignette = (await cadrerVue(face, { cote: 180, marge: 0.05 })).toDataURL();
+  } catch (e) { if (cle === cleMasque) { face = null; dire(e.message); } }
+  montrerAction(); dessiner2D(); if (E.onglet === 'type') rendre();
+}
+function cadrerVue({ image, l, h, silhouette: s }, { cote, marge, fond }) {      // le sujet seul, centré dans un carré
+  let x0 = s.w, y0 = s.h, x1 = 0, y1 = 0; for (let i = 0; i < s.m.length; i++) if (s.m[i]) { const x = i % s.w, y = (i - x) / s.w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const neuf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, [m, gm] = neuf(s.w, s.h), p = gm.createImageData(s.w, s.h); for (let i = 0; i < s.m.length; i++) p.data[4 * i + 3] = s.m[i] ? 255 : 0; gm.putImageData(p, 0, 0);
+  const [c, g] = neuf(cote, cote), k = cote / (Math.max(x1 - x0 + 1, (y1 - y0 + 1) * (h / s.h) / (l / s.w)) * (1 + 2 * marge)), ky = k * (h / s.h) / (l / s.w), x = cote / 2 - (x0 + x1 + 1) / 2 * k, y = cote / 2 - (y0 + y1 + 1) / 2 * ky;
+  g.imageSmoothingQuality = 'high'; g.drawImage(image, x, y, s.w * k, s.h * ky); g.globalCompositeOperation = 'destination-in'; g.filter = `blur(${Math.max(0.6, k / 2)}px)`; g.drawImage(m, x, y, s.w * k, s.h * ky); g.filter = 'none';
+  if (fond) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = fond; g.fillRect(0, 0, cote, cote); } return c;
+}
+let file = Promise.resolve();                    // les autres photos sont détourées l'une après l'autre
+async function ajouterVue(k, f) {
+  if (!f) return; const url = URL.createObjectURL(f), v = {}, i = new Image();
+  try { i.src = url; await i.decode(); } catch (e) { URL.revokeObjectURL(url); dire('Ce téléphone ne sait pas lire cette image. Essaie un fichier JPG ou PNG.'); return; }
+  Object.assign(v, { image: i, l: i.naturalWidth, h: i.naturalHeight }); autres[k] = v; photosNeuves = !exemple; dire(''); rendre(); montrerAction();
+  file = file.then(async () => {
+    while (analyse) await new Promise(ok => setTimeout(ok, 150)); if (autres[k] !== v) return;
+    const alpha = aDuVide(v) ? alphaDe(v) : null; let s = { alpha };
+    if (!alpha) { const jeton = { }; try { const a = await analyserPhoto(jeton, null, v); a.B.fermer(); s = { ...a.trouve, alpha: null }; } catch (e) { console.warn(e); } $('attente').textContent = ''; }
+    const t = toile(6e5, '#fff', v), image = { w: t.width, h: t.height, d: t.getContext('2d').getImageData(0, 0, t.width, t.height).data }; v.silhouette = (await demander({ type: 'masque', image, sujet: s, decoupe: 0.5 })).silhouette; v.vignette = cadrerVue(v, { cote: 180, marge: 0.05 }).toDataURL();
+  }).catch(e => { if (autres[k] === v) autres[k] = null; dire(`Photo « ${NOMS_VUES[k]} » : ${e.message}`); }).then(() => { montrerAction(); if (E.onglet === 'type') rendre(); });
+}
+function texteTravail() {
+  const [quoi, v, s] = etape.e, t = Math.round((Date.now() - etape.t) / 1000);
+  const [titre, detail] = quoi === 'attente' ? [v > 0 ? `${v} personne${v > 1 ? 's' : ''} devant toi` : 'Ton tour arrive', 'Le serveur est gratuit et partagé.'] : quoi === 'calcul' ? [`L'IA sculpte… ${t} s`, 'Environ une minute. Garde cette page ouverte.'] : quoi === 'fichier' ? ['Réception du modèle…', ''] : ['Envoi du sujet…', ''];
+  $('action').firstChild.style.width = 100 * (quoi === 'calcul' ? 0.1 + 0.8 * (1 - Math.exp(-t / (s || 45))) : quoi === 'fichier' ? 0.9 + 0.1 * v : 0.05) + '%'; return `<b>${titre}</b>${detail}`;
+}
+async function sculpter() {
+  if (travail || !face) return; const moi = travail = new AbortController(), suivre = (...e) => { etape = { e, t: etape?.e[0] === e[0] ? etape.t : Date.now() }; dessiner2D(); }, photos = [face, ...Object.values(autres).filter(v => v?.silhouette)], titre = nom;
+  etape = null; suivre('envoi', 0); fermerModeles(); dire(''); pret = null; garde = ''; montrerAction(); window.Telephone?.veille?.(true); const horloge = setInterval(dessiner2D, 1000);
+  try {
+    const { blob, serveur } = await Atelier.sculpter({ signal: moi.signal, suivre, preparer: g => Promise.all(photos.map(v => new Promise(ok => cadrerVue(v, g).toBlob(ok, 'image/png')))) });
+    await ouvrirModele3D({ id: Date.now(), nom: titre, blob }, true); photosNeuves = false;
+    dire(serveur === 'triposg' ? 'Sculpture faite avec la photo de face, sans couleurs : le serveur des couleurs ne répondait pas.' : 'Sculpture terminée, gardée dans Modèles.');
+  } catch (e) { console.warn(e); dire(moi.signal.aborted ? 'Annulé.' : e.message); }
+  clearInterval(horloge); travail = null; window.Telephone?.veille?.(false); $('action').firstChild.style.width = 0; montrerAction(); dessiner2D(); if (E.onglet === 'type') rendre();
+}
+async function ouvrirModele3D(m, neuf) {
+  const tampon = await m.blob.arrayBuffer(), { vue: v } = await demander({ type: 'modele', tampon }); modele = { id: m.id, nom: m.nom, tampon, couleurs: !!v.c, glb: new Uint8Array(tampon, 0, 4).join() === '103,108,84,70' };
+  if (!sculpte()) E.r.mode = 'sculpture'; if (!neuf) photosNeuves = false; stats = null; palette = null; recadrer = tourner = true; vue = v.c ? 'apres' : '3d'; montrerOrigine(v); montrerVue(vue); rendre(); modifie();
+  if (neuf) { for (let i = 0; i < 100 && !stats; i++) await new Promise(ok => setTimeout(ok, 100)); try { await Atelier.reserve.garder({ ...m, vignette: vignette() }); } catch (e) { console.warn(e); dire("Ce modèle n'a pas pu être gardé : il manque de la place sur le téléphone."); } liste = null; if (E.onglet === 'modeles') rendre(); }
+}
+const chargerListe = () => Atelier.reserve.lister().then(l => { liste = l; }, e => { console.warn(e); liste = []; }).then(() => { if (E.onglet === 'modeles') rendre(); });
+function montrerOrigine({ v, f, uv, c, groupes }) {      // le modèle tel que l'IA l'a fait, avec ses couleurs
+  if (!rendu) return; if (origine) { scene.remove(origine); origine.geometry.dispose(); for (const m of origine.material) { m.map?.dispose(); m.dispose(); } }
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setIndex(new THREE.BufferAttribute(f, 1)); if (c) g.setAttribute('color', new THREE.BufferAttribute(c, 3)); if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals();
+  const l = groupes || [{ debut: 0, nombre: f.length, image: null }]; l.forEach((x, i) => g.addGroup(x.debut, x.nombre, i));
+  origine = new THREE.Mesh(g, l.map(({ image: i }) => {
+    if (!i) return new THREE.MeshLambertMaterial({ vertexColors: !!c, color: c ? 0xffffff : 0xece8de }); const t = new THREE.DataTexture(i.d instanceof Uint8Array ? i.d : new Uint8Array(i.d.buffer), i.w, i.h, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = rendu.capabilities.isWebGL2 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.needsUpdate = true; return new THREE.MeshBasicMaterial({ map: t, vertexColors: true });
+  })); scene.add(origine);
+}
+function vignette() {                            // petite image pour « Mes modèles »
+  if (!rendu) return ''; const avant = [piece?.visible, origine?.visible], c = document.createElement('canvas'), s = rendu.domElement, t = 0.78 * Math.min(s.width, s.height); c.width = c.height = 240; if (piece) piece.visible = false; if (origine) origine.visible = true; rendu.render(scene, camera);
+  c.getContext('2d').drawImage(s, (s.width - t) / 2, (s.height - t) / 2, t, t, 0, 0, 240, 240); if (piece) piece.visible = avant[0]; if (origine) origine.visible = avant[1]; dessiner(); return c.toDataURL('image/jpeg', 0.8);
+}
+
 /* ---------- départ ---------- */
 const partir = d => {
   let enregistre = null; try { enregistre = JSON.parse(localStorage.getItem('image3d-ad5x')); } catch (e) { /* rien d'enregistré */ }
-  if (enregistre?.r && !('fig_taille' in enregistre.r)) enregistre.r.mode = 'figurine';      // réglages d'avant la figurine
-  reprendre(enregistre); reprendre(d); demarrerMoteur(); if (E.onglet === 'decoupe') E.onglet = 'type'; rendre(); montrerAction(); montrerExemple();
+  if (enregistre?.r && !('fig_couleurs' in enregistre.r)) enregistre.r.mode = 'sculpture';      // réglages d'avant la sculpture
+  if (!EN_LIGNE) E.r.mode = 'figurine'; reprendre(enregistre); reprendre(d); demarrerMoteur(); if (!EN_LIGNE && sculpte()) E.r.mode = 'figurine'; if (['decoupe', 'modeles'].includes(E.onglet)) E.onglet = 'type'; rendre(); montrerAction(); montrerExemple();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(partir) : partir(window.claude?.hot?.data);
 }

@@ -12,6 +12,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
 import android.webkit.RenderProcessGoneDetail;
@@ -27,12 +28,16 @@ import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.Arrays;
+import java.util.List;
 
 /** Affiche la page Image3D contenue dans l'application, et lui donne accès aux photos et aux téléchargements. */
 public class MainActivity extends Activity {
     private static final int CHOIX_PHOTO = 1;
-    /** Adresse réservée par Android aux pages contenues dans une application : rien ne passe par Internet. */
+    /** Adresse réservée par Android aux pages contenues dans une application : elle ne passe pas par Internet. */
     private static final String ADRESSE = "https://appassets.androidplatform.net/";
+    /** Les seuls serveurs joignables : ceux de la sculpture par IA et la vérification de la clé (atelier.js). Tout le reste est refusé. */
+    private static final List<String> SERVEURS = Arrays.asList("trellis-community-trellis.hf.space", "vast-ai-triposg.hf.space", "huggingface.co");
     private WebView vue;
     private ValueCallback<Uri[]> attente;
 
@@ -50,6 +55,13 @@ public class MainActivity extends Activity {
         vue.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q) {
+                if ("https".equals(q.getUrl().getScheme()) && "huggingface.co".equals(q.getUrl().getHost())) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, q.getUrl()));      // création de la clé : dans le navigateur
+                    } catch (ActivityNotFoundException e) {
+                        Toast.makeText(MainActivity.this, "Aucun navigateur sur ce téléphone.", Toast.LENGTH_LONG).show();
+                    }
+                }
                 return true;                                // rien d'autre que la page de l'application
             }
 
@@ -57,6 +69,7 @@ public class MainActivity extends Activity {
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest q) {
                 String u = q.getUrl().toString();
                 if (u.startsWith("blob:") || u.startsWith("data:")) return null;
+                if ("https".equals(q.getUrl().getScheme()) && SERVEURS.contains(q.getUrl().getHost())) return null;
                 try {
                     if (u.startsWith(ADRESSE)) {
                         String nom = q.getUrl().getPath().substring(1);
@@ -169,6 +182,15 @@ public class MainActivity extends Activity {
             }
             getContentResolver().delete(fichier, null, null);
             return "";
+        }
+
+        /** Garde l'écran allumé pendant une sculpture : en veille, Android couperait la connexion. */
+        @JavascriptInterface
+        public void veille(boolean garder) {
+            runOnUiThread(() -> {
+                if (garder) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
         }
 
         @JavascriptInterface
