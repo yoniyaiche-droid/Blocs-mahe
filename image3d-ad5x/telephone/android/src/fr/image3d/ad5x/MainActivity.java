@@ -187,9 +187,12 @@ public class MainActivity extends Activity {
         /** Garde l'écran allumé pendant une sculpture : en veille, Android couperait la connexion. */
         @JavascriptInterface
         public void veille(boolean garder) {
-            runOnUiThread(() -> {
-                if (garder) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            runOnUiThread(new Runnable() {                  // pas de lambda ici : fabriquer.sh ne sait pas les convertir pour Android
+                @Override
+                public void run() {
+                    if (garder) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
             });
         }
 

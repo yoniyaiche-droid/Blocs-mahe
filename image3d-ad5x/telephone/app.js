@@ -582,8 +582,6 @@ async function masquer() {                       // détourage de la photo de fa
   } catch (e) { if (cle === cleMasque) { face = null; dire(e.message); } }
   montrerAction(); dessiner2D(); if (E.onglet === 'type') rendre();
 }
-/* toBlob ne rend jamais la main dans certains navigateurs Android : toDataURL répond tout de suite */
-const enPNG = c => { const t = atob(c.toDataURL('image/png').split(',')[1]), o = new Uint8Array(t.length); for (let i = 0; i < o.length; i++) o[i] = t.charCodeAt(i); return new Blob([o], { type: 'image/png' }); };
 function cadrerVue({ image, l, h, silhouette: s }, { cote, marge, fond }) {      // le sujet seul, centré dans un carré
   let x0 = s.w, y0 = s.h, x1 = 0, y1 = 0; for (let i = 0; i < s.m.length; i++) if (s.m[i]) { const x = i % s.w, y = (i - x) / s.w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const neuf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, [m, gm] = neuf(s.w, s.h), p = gm.createImageData(s.w, s.h); for (let i = 0; i < s.m.length; i++) p.data[4 * i + 3] = s.m[i] ? 255 : 0; gm.putImageData(p, 0, 0);
@@ -608,15 +606,16 @@ function texteTravail() {
   const [titre, detail] = quoi === 'attente' ? [v > 0 ? `${v} personne${v > 1 ? 's' : ''} devant toi` : 'Ton tour arrive', 'Le serveur est gratuit et partagé.'] : quoi === 'calcul' ? [`L'IA sculpte… ${t} s`, 'Environ une minute. Garde cette page ouverte.'] : quoi === 'fichier' ? ['Réception du modèle…', ''] : quoi === 'forme' ? ['Ajustement de la forme à ta photo…', ''] : quoi === 'connexion' ? ['Connexion au serveur…', ''] : ['Envoi du sujet…', ''];
   $('action').firstChild.style.width = 100 * (quoi === 'calcul' ? 0.1 + 0.8 * (1 - Math.exp(-t / (s || 45))) : quoi === 'fichier' ? 0.8 + 0.1 * v : quoi === 'forme' ? 0.9 + 0.1 * v : 0.05) + '%'; return `<b>${titre}</b>${detail}`;
 }
+const veiller = oui => { try { window.Telephone?.veille?.(oui); } catch (e) { console.warn(e); } };      // écran allumé pendant le calcul : un confort, jamais un blocage
 async function sculpter() {
   if (travail || !face) return; const moi = travail = new AbortController(), suivre = (...e) => { etape = { e, t: etape?.e[0] === e[0] ? etape.t : Date.now() }; dessiner2D(); }, photos = [face, ...Object.values(autres).filter(v => v?.silhouette)], titre = nom;
-  etape = null; suivre('connexion', 0); fermerModeles(); dire(''); pret = null; garde = ''; montrerAction(); window.Telephone?.veille?.(true); const horloge = setInterval(dessiner2D, 1000);
+  etape = null; suivre('connexion', 0); fermerModeles(); dire(''); pret = null; garde = ''; montrerAction(); veiller(true); const horloge = setInterval(dessiner2D, 1000);
   try {
-    const { blob, serveur } = await Atelier.sculpter({ signal: moi.signal, suivre, preparer: g => photos.map(v => enPNG(cadrerVue(v, g))) });
+    const { blob, serveur } = await Atelier.sculpter({ signal: moi.signal, suivre, preparer: g => Promise.all(photos.map(v => new Promise(ok => cadrerVue(v, g).toBlob(ok, 'image/png')))) });
     suivre('forme', 0); await ouvrirModele3D({ id: Date.now(), nom: titre, blob }, true, lesVues()); photosNeuves = false;
     dire(serveur === 'triposg' ? 'Sculpture faite avec la photo de face, sans couleurs : le serveur des couleurs ne répondait pas.' : 'Sculpture terminée, gardée dans Modèles.');
   } catch (e) { console.warn(e); dire(moi.signal.aborted ? 'Annulé.' : e.message); }
-  clearInterval(horloge); travail = null; window.Telephone?.veille?.(false); $('action').firstChild.style.width = 0; montrerAction(); dessiner2D(); if (E.onglet === 'type') rendre();
+  clearInterval(horloge); travail = null; veiller(false); $('action').firstChild.style.width = 0; montrerAction(); dessiner2D(); if (E.onglet === 'type') rendre();
 }
 const lesVues = () => [['face', face], ...Object.entries(autres)].filter(([, v]) => v?.silhouette).map(([nom, v]) => ({ nom, l: v.l, h: v.h, silhouette: v.silhouette }));
 async function epouser() {                       // un modèle déjà ouvert prend les contours de la photo
