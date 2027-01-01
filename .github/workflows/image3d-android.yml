@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{ api: 37, essai: 1, sculpter: 1 }, { api: 36, essai: 2 }]
+        include: [{ api: 37, essai: 1, sculpter: 1 }, { api: 34, essai: 2 }, { api: 36, essai: 3 }]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,6 +28,16 @@ jobs:
           keytool -genkeypair -keystore $CLE -storepass $MOT_DE_PASSE -alias essai -keyalg RSA -validity 30 -dname CN=Essai
           ls $ANDROID_HOME/platforms
           android/fabriquer.sh /tmp/image3d $ANDROID_HOME/platforms/android-34/android.jar /tmp/essai.apk --essai
+          pip install -q trimesh numpy pillow
+          cat > /tmp/boule.py <<'P'
+          import numpy as np, trimesh
+          from PIL import Image
+          m = trimesh.creation.icosphere(subdivisions=6); v = m.vertices * (1 + .18 * np.sin(5 * m.vertices[:, :1]) * np.cos(4 * m.vertices[:, 1:2])) * [.6, 1, .6]
+          uv = np.c_[np.arctan2(v[:, 0], v[:, 2]) / (2 * np.pi) + .5, (v[:, 1] - v[:, 1].min()) / np.ptp(v[:, 1])]
+          y, x = np.mgrid[:2048, :2048]; t = np.zeros((2048, 2048, 3), np.uint8); t[:] = 60, 120, 220; t[(x // 128 + y // 128) % 2 == 0] = 230, 70, 50; t[:600] = 245, 210, 60
+          trimesh.Trimesh(v, m.faces, visual=trimesh.visual.TextureVisuals(uv, trimesh.visual.material.PBRMaterial(baseColorTexture=Image.fromarray(t), metallicFactor=0., roughnessFactor=1.)), process=False).export('/tmp/boule.glb')
+          P
+          python3 /tmp/boule.py; ls -la /tmp/boule.glb
           curl -sfL -o /tmp/p.jpg https://raw.githubusercontent.com/danielgatis/rembg/main/examples/girl-1.jpg; convert /tmp/p.jpg -resize 4200x2800! -quality 90 /tmp/photo.jpg
       - name: Démarrer Android
         run: |
@@ -53,6 +63,7 @@ jobs:
         run: |
           export PATH=$ANDROID_HOME/platform-tools:$PATH
           [ "${{ matrix.sculpter }}" = 1 ] && export SCULPTER=1
+          export MODELE=/tmp/boule.glb
           timeout 900 node image3d-ad5x/telephone/android/essayer.mjs /tmp/essai.apk /tmp/photo.jpg /tmp/captures
       - if: always()
         name: Captures
