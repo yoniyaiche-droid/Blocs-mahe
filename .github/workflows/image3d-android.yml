@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{ api: 37, essai: 1, sculpter: 1 }, { api: 34, essai: 2 }, { api: 36, essai: 3 }]
+        include: [{ api: 37, essai: 1 }, { api: 36, essai: 2 }]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

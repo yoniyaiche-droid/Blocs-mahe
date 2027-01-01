@@ -550,6 +550,7 @@ try {
   scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(traits, 3)), new THREE.LineBasicMaterial({ color: 0x34626a })));
   boite = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(220, 220, 220)), new THREE.LineBasicMaterial({ color: 0x4f7f86 })); boite.position.z = 110; scene.add(boite);
   $('c3d').addEventListener('webglcontextrestored', () => { rendu.setClearColor(0x0a1f22); dessiner(); });      // Android reprend parfois la mémoire d'affichage, après un passage par une autre application
+  $('c3d').addEventListener('webglcontextlost', () => setTimeout(() => { if (!document.hidden && rendu.getContext().isContextLost()) dire("La vue 3D s'est coupée. Ferme puis rouvre l'application : tes modèles sont gardés."); }, 4000));
   controles = new THREE.OrbitControls(camera, $('c3d')); controles.addEventListener('change', () => dessiner()); controles.minDistance = 15; controles.maxDistance = 1600;
   new ResizeObserver(() => { const s = $('scene'); rendu.setSize(s.clientWidth, s.clientHeight, false); camera.aspect = s.clientWidth / Math.max(1, s.clientHeight); camera.setViewOffset(s.clientWidth, s.clientHeight, 0, 14, s.clientWidth, s.clientHeight); dessiner(); }).observe($('scene'));
 } catch (e) { rendu = null; dire("La vue 3D n'est pas disponible sur ce navigateur ; les fichiers peuvent quand même être créés."); }
@@ -631,7 +632,7 @@ function texteContours() {                       // ressemblance des contours, v
 }
 async function ouvrirModele3D(m, neuf, vues) {
   const tampon = await m.blob.arrayBuffer(), rep = await demander({ type: 'modele', tampon, vues, forme: m.forme }), v = rep.vue; if (rep.contours) m = { ...m, forme: rep.forme || m.forme, contours: rep.contours }; modele = { id: m.id, nom: m.nom, tampon, forme: m.forme, contours: m.contours, couleurs: !!v.c, glb: new Uint8Array(tampon, 0, 4).join() === '103,108,84,70' };
-  if (!sculpte()) E.r.mode = 'sculpture'; if (!neuf) photosNeuves = false; stats = null; palette = null; recadrer = tourner = true; vue = v.c ? 'apres' : '3d'; montrerOrigine(v); montrerVue(vue); rendre(); modifie();
+  if (!sculpte()) E.r.mode = 'sculpture'; photosNeuves = false; stats = null; palette = null; recadrer = tourner = true; vue = v.c ? 'apres' : '3d'; montrerOrigine(v); montrerVue(vue); rendre(); modifie();
   if (neuf) { for (let i = 0; i < 100 && !stats; i++) await new Promise(ok => setTimeout(ok, 100)); try { await Atelier.reserve.garder({ ...m, vignette: vignette() }); } catch (e) { console.warn(e); dire("Ce modèle n'a pas pu être gardé : il manque de la place sur le téléphone."); } liste = null; if (E.onglet === 'modeles') rendre(); }
 }
 const chargerListe = () => Atelier.reserve.lister().then(l => { liste = l; }, e => { console.warn(e); liste = []; }).then(() => { if (E.onglet === 'modeles') rendre(); });
