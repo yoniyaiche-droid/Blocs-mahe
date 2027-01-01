@@ -48,7 +48,7 @@ morceaux = {
     "STYLE": police + (ici / "style.css").read_text(encoding="utf-8"),
     "THREE": (npm / "three/build/three.min.js").read_text(encoding="utf-8"),
     "ORBIT": (npm / "three/examples/js/controls/OrbitControls.js").read_text(encoding="utf-8"),
-    "MOTEUR": "/* manifold-3d 4.0.0, licence Apache 2.0, https://github.com/elalish/manifold */\n" + solides + "\n" + (ici / "moteur.js").read_text(encoding="utf-8") + "\n" + (ici / "sculpture.js").read_text(encoding="utf-8"),
+    "MOTEUR": "/* manifold-3d 4.0.0, licence Apache 2.0, https://github.com/elalish/manifold */\n" + solides + "\n" + (ici / "moteur.js").read_text(encoding="utf-8") + "\n" + (ici / "sculpture.js").read_text(encoding="utf-8") + "\n" + (ici / "contours.js").read_text(encoding="utf-8"),
     "WASM": base64.b64encode((npm / "manifold-3d/manifold.wasm").read_bytes()).decode(),
     "IA": ia,
     "POIDS": str(round(sum(f.stat().st_size for f in (sortie / "ia").glob("*.bin")) / 1e6)),

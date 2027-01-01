@@ -871,8 +871,13 @@ if (typeof WorkerGlobalScope !== 'undefined') {
         const image = q.image || petite, silhouette = q.image ? decouper(image, q, q.sujet, null) : detourer(image, q, sujet, retouche), apres = q.image ? null : imageDecoupe(image, silhouette); postMessage({ type: 'masque', numero: q.numero, silhouette, apres }); return;
       }
       if (q.type === 'modele') {
-        dernierVolume = null; modele = lireModele(q.tampon); modele.catch(() => { /* signalé ci-dessous */ }); const m = await modele; if (!q.numero) return;
-        const v = new Float32Array(m.v.length); for (let i = 0; i < v.length; i += 3) { v[i] = m.v[i]; v[i + 1] = -m.v[i + 2]; v[i + 2] = m.v[i + 1]; } postMessage({ type: 'modele', numero: q.numero, vue: { v, f: m.f, uv: m.uv, c: m.c, groupes: m.groupes } }, [v.buffer]); return;
+        // vues : photos dont le modèle doit épouser les contours ; forme : résultat déjà calculé, rangé avec le modèle
+        let contours = null; dernierVolume = null; modele = lireModele(q.tampon).then(m => {
+          if (q.forme && q.forme.length === m.v.length) m.v.set(q.forme);
+          if (q.vues) try { contours = epouserPhotos(m, q.vues, v => postMessage({ type: 'epouse', v })); } catch (e) { console.warn(e); }
+          return m;
+        }); modele.catch(() => { /* signalé ci-dessous */ }); const m = await modele; if (!q.numero) return;
+        const v = new Float32Array(m.v.length); for (let i = 0; i < v.length; i += 3) { v[i] = m.v[i]; v[i + 1] = -m.v[i + 2]; v[i + 2] = m.v[i + 1]; } postMessage({ type: 'modele', numero: q.numero, forme: contours && contours.scores.length ? m.v : null, contours: contours && { scores: contours.scores.map(s => [s.nom, s.apres]), ecartees: contours.ecartees.map(s => s.nom) }, vue: { v, f: m.f, uv: m.uv, c: m.c, groupes: m.groupes } }, [v.buffer]); return;
       }
       if (q.type === 'image') {
         sujet = retouche = derniereDecoupe = dernieresFormes = null;

@@ -8,7 +8,8 @@ Le dossier `telephone/` contient la même application en page web, avec en plus 
 
 - **Sculpture IA** : une photo (et, en option, le dos et les côtés) devient un vrai modèle 3D complet. Le sujet est détouré
   sur le téléphone, puis envoyé à un serveur public et gratuit qui le sculpte : TRELLIS (licence MIT, en couleurs), ou TripoSG
-  en secours (sans couleurs). Le téléphone en fait ensuite une pièce fermée, à la bonne taille, avec socle, en 1 à 4 couleurs
+  en secours (sans couleurs). Le téléphone déforme ensuite doucement le modèle pour que ses contours soient ceux des photos
+  (`telephone/contours.js`, pourcentage affiché), puis en fait une pièce fermée, à la bonne taille, avec socle, en 1 à 4 couleurs
   (un STL par bobine). Calcul gratuit par jour : 2 min sans compte, 5 min avec la clé d'un compte Hugging Face gratuit.
   Les modèles restent dans « Modèles », sur le téléphone ; on peut aussi y ouvrir un fichier GLB ou STL.
 - **Figurine simple** : le sujet de la photo est découpé, gonflé en volume et posé sur un socle. Tout est calculé sur le

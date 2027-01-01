@@ -11,10 +11,12 @@ async function lireModele(tampon) {
   else if (/^\s*solid/.test(new TextDecoder().decode(new Uint8Array(tampon, 0, Math.min(n, 80))))) m = lireSTLtexte(new TextDecoder().decode(tampon));
   if (!m) throw new Error("Ce fichier n'est pas un modèle 3D lisible ici. Choisis un fichier GLB ou STL.");
   if (m.f.length < 12 || m.v.some(x => !Number.isFinite(x))) throw new Error('Ce modèle 3D est vide ou abîmé.');
+  normaliser(m); if (d.getUint32(0, true) === 0x46546c67) m.glb = tampon; return m;
+}
+function normaliser(m) {
   const bas = [Infinity, Infinity, Infinity], haut = [-Infinity, -Infinity, -Infinity]; for (const i of m.f) for (let k = 0; k < 3; k++) { const x = m.v[3 * i + k]; if (x < bas[k]) bas[k] = x; if (x > haut[k]) haut[k] = x; }
   const t = Math.max(...haut.map((x, k) => x - bas[k])); if (!(t > 0)) throw new Error('Ce modèle 3D est vide ou abîmé.');
   for (let i = 0; i < m.v.length; i++) { const k = i % 3; m.v[i] = (m.v[i] - (k === 1 ? bas[1] : (bas[k] + haut[k]) / 2)) / t; }      // plus grand côté = 1, pieds à 0, centré
-  if (d.getUint32(0, true) === 0x46546c67) m.glb = tampon; return m;
 }
 const deboutSTL = v => { for (let i = 0; i < v.length; i += 3) { const y = v[i + 1]; v[i + 1] = v[i + 2]; v[i + 2] = -y; } return v; };      // un STL a la hauteur en Z
 function lireSTL(d) {

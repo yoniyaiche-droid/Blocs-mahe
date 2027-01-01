@@ -23,15 +23,22 @@ const Atelier = (() => {
   };
   const acces = () => cle.lire() ? { Authorization: 'Bearer ' + cle.lire() } : {};
 
+  /* une requête qui n'aboutit pas ne doit jamais bloquer l'application : tout est limité dans le temps */
+  const borner = (promesse, ms) => { let m; return Promise.race([promesse, new Promise((_, non) => { m = setTimeout(() => non(new Panne('pas de réponse')), ms); })]).finally(() => clearTimeout(m)); };
+  async function demander(url, options, signal, ms) {
+    const c = new AbortController(), stop = () => c.abort(); signal?.addEventListener('abort', stop, { once: true }); if (signal?.aborted) stop();
+    try { return await borner(fetch(url, { ...options, signal: c.signal }), ms); } catch (e) { stop(); throw e; }
+  }
+
   async function ouvrir(adresse, signal) {
     let c = null;
     for (let essai = 0; !c; essai++) {
-      try { const r = await fetch(adresse + '/config', { signal }); if (r.ok) c = await r.json(); else if (essai > 1) throw new Panne(`serveur absent (${r.status})`); }
-      catch (e) { if (signal?.aborted || e instanceof Panne || essai > 1) throw e; }
+      try { const r = await demander(adresse + '/config', {}, signal, 15000); if (r.ok) c = await borner(r.json(), 15000); else if (essai > 1) throw new Panne(`serveur absent (${r.status})`); }
+      catch (e) { if (signal?.aborted || essai > 1 || /absent/.test(e.message)) throw e; }
       if (!c) await pause(3000, signal);
     }
     const racine = adresse + (c.api_prefix || ''), session = Array.from(crypto.getRandomValues(new Uint8Array(10)), x => (x % 36).toString(36)).join('');
-    const poster = async (chemin, corps, entetes) => { const r = await fetch(racine + chemin, { method: 'POST', body: corps, headers: { ...entetes, ...acces() }, signal }); if (!r.ok) throw new Panne(`refus du serveur (${r.status})`); return r.json(); };
+    const poster = async (chemin, corps, entetes) => { const r = await demander(racine + chemin, { method: 'POST', body: corps, headers: { ...entetes, ...acces() } }, signal, 90000); if (!r.ok) throw new Panne(`refus du serveur (${r.status})`); return borner(r.json(), 15000); };
     return {
       c, racine, fonction: nom => c.dependencies.find(d => d.api_name === nom),
       async deposer(blob, nom) {
@@ -40,10 +47,10 @@ const Atelier = (() => {
       },
       async appeler(dep, data, suivre = () => { }) {
         const { event_id: id } = await poster('/queue/join', JSON.stringify({ data, event_data: null, fn_index: dep.id, trigger_id: dep.targets?.[0]?.[0] ?? null, session_hash: session }), { 'Content-Type': 'application/json' });
-        const r = await fetch(`${racine}/queue/data?session_hash=${session}`, { headers: { Accept: 'text/event-stream', ...acces() }, signal }); if (!r.ok) throw new Panne(`suivi refusé (${r.status})`);
+        const r = await demander(`${racine}/queue/data?session_hash=${session}`, { headers: { Accept: 'text/event-stream', ...acces() } }, signal, 40000); if (!r.ok) throw new Panne(`suivi refusé (${r.status})`);
         const l = r.body.getReader(), code = new TextDecoder(); let t = '';
         try {
-          for (let m = await l.read(); !m.done; m = await l.read()) {
+          for (let m = await borner(l.read(), 60000); !m.done; m = await borner(l.read(), 60000)) {      // le serveur donne un signe de vie toutes les 15 s
             t += code.decode(m.value, { stream: true }); const blocs = t.split(/\r?\n\r?\n/); t = blocs.pop();
             for (const b of blocs) {
               if (!b.startsWith('data:')) continue; const e = JSON.parse(b.slice(5)); if (e.event_id && e.event_id !== id) continue;
@@ -63,9 +70,9 @@ const Atelier = (() => {
     return new Panne(`Le calcul gratuit du jour est épuisé. Réessaie ${m ? `dans ${m < 60 ? m + 1 + ' min' : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`}` : 'demain'}${cle.lire() ? '' : ', ou ajoute une clé gratuite dans Pièce'}.`, reste);
   }
   async function telecharger(s, f, suivre, signal) {
-    const r = await fetch(`${s.racine}/file=${f.path}`, { headers: acces(), signal }); if (!r.ok) throw new Panne(`modèle introuvable (${r.status})`);
+    const r = await demander(`${s.racine}/file=${f.path}`, { headers: acces() }, signal, 60000); if (!r.ok) throw new Panne(`modèle introuvable (${r.status})`);
     const total = +r.headers.get('content-length') || f.size || 0, l = r.body.getReader(), m = []; let n = 0;
-    for (let p = await l.read(); !p.done; p = await l.read()) { m.push(p.value); n += p.value.length; suivre('fichier', total ? Math.min(1, n / total) : 0); }
+    for (let p = await borner(l.read(), 40000); !p.done; p = await borner(l.read(), 40000)) { m.push(p.value); n += p.value.length; suivre('fichier', total ? Math.min(1, n / total) : 0); }
     return new Blob(m, { type: 'model/gltf-binary' });
   }
   const fichier = o => [...o].reverse().map(x => x && (x.path ? x : x.value)).find(x => x?.path && /\.glb$/i.test(x.path));
@@ -93,7 +100,7 @@ const Atelier = (() => {
     for (const nom of ['trellis', 'triposg']) {
       if (panne && panne.reste < SERVEURS[nom].reserve) throw panne;
       try {
-        suivre('envoi', 0); const { adresse, image } = SERVEURS[nom], images = await preparer(image), s = await ouvrir(adresse, signal), f = fichier(await METHODES[nom](s, images, suivre));
+        suivre('connexion', 0); const { adresse, image } = SERVEURS[nom], images = await preparer(image), s = await ouvrir(adresse, signal); suivre('envoi', 0); const f = fichier(await METHODES[nom](s, images, suivre));
         if (!f) throw new Panne('pas de modèle dans la réponse'); return { blob: await telecharger(s, f, suivre, signal), serveur: nom };
       } catch (e) { if (signal?.aborted) throw e; console.warn(nom, e); panne = e; }
     }

@@ -10,6 +10,7 @@ const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 30 }), sh = c => 
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const verifier = (test, texte) => { console.log(test ? 'OK   ' : 'ECHEC', texte); if (!test) process.exitCode = 1; };
 const capture = nom => fs.writeFileSync(`${captures}/${nom}.png`, adb('exec-out', 'screencap', '-p'));
+const montrer = (...noms) => { try { console.log('IMAGE', execFileSync('montage', [...noms.map(n => `${captures}/${n}.png`), '-resize', '300x', '-tile', `${noms.length}x`, '-geometry', '+4+4', '-quality', '60', 'jpg:-'], { maxBuffer: 1 << 26 }).toString('base64')); } catch { /* ImageMagick absent */ } };      // visible dans le journal
 async function attendre(quoi, test, ms = 30000) {
   const fin = Date.now() + ms; let v;
   while (Date.now() < fin) { try { v = await test(); if (v) return v; } catch (e) { v = e.message; } await pause(400); }
@@ -83,11 +84,14 @@ await creer(); nom = await enregistrer(); f = recuperer(nom); verifier(/^(photo|
 
 if (process.env.SCULPTER) {
   await appuyer('[data-seg=mode][data-v=sculpture]'); await attendre('le sujet détouré', async () => /Sculpter/.test(await texte('action')) && !await page.lire("document.getElementById('action').disabled")); await pause(500); capture('5c_sujet');
-  const t = Date.now(); await appuyer('#action'); await pause(6000); capture('5d_attente'); await attendre('la sculpture', async () => !/en cours/.test(await texte('action')), 280000); await pause(2500);
+  console.log('réseau :', sh('ping -c 1 -W 5 huggingface.co 2>&1 | tail -2; true').replace(/\n/g, ' '));
+  for (const u of ['https://trellis-community-trellis.hf.space/config', 'https://vast-ai-triposg.hf.space/config', 'https://huggingface.co/api/whoami-v2']) console.log(' ', u, await page.lire(`(async()=>{const t=Date.now(),c=new AbortController();setTimeout(()=>c.abort(),12000);try{const r=await fetch('${u}',{signal:c.signal});const n=(await r.text()).length;return r.status+' '+n+' octets '+(Date.now()-t)+' ms'}catch(e){return e.name+' '+e.message+' '+(Date.now()-t)+' ms'}})()`).catch(e => e.message));
+  const t = Date.now(); await appuyer('#action'); let avant = ''; const suivi = setInterval(async () => { const x = (await texte('invite').catch(() => '')).replace(/\d+ s/, ''); if (x !== avant) console.log(`  ${Math.round((Date.now() - t) / 1000)} s`, avant = x); }, 1500); await pause(6000); capture('5d_attente'); await attendre('la sculpture', async () => !/en cours/.test(await texte('action')), 280000); clearInterval(suivi); await pause(2500);
   const m = await texte('message'); console.log('sculpture :', m, `${Math.round((Date.now() - t) / 1000)} s`, await texte('mesures')); capture('5e_sculpture'); verifier(/terminée|photo de face|gratuit du jour/.test(m), 'le serveur a répondu');
   if (!/gratuit du jour/.test(m)) {
     await appuyer('[data-vue="3d"]'); await pause(800); capture('5f_piece'); await appuyer('[data-onglet=impression]'); await appuyer('[data-nombre="3"]'); await calme(); capture('5g_couleurs'); await appuyer('[data-onglet=fichiers]'); await appuyer('#b-glb'); await creer(); nom = await enregistrer();
-    fs.writeFileSync(`${captures}/sculpture.zip`, recuperer(nom)); verifier(/_sculpture\.zip$/.test(nom), `sculpture dans Téléchargements : ${nom}`); await appuyer('[data-onglet=modeles]'); await pause(1000); capture('5h_modeles'); await appuyer('[data-onglet=type]');
+    fs.writeFileSync(`${captures}/sculpture.zip`, recuperer(nom)); verifier(/_sculpture\.zip$/.test(nom), `sculpture dans Téléchargements : ${nom}`); await appuyer('[data-onglet=modeles]'); await pause(1000); capture('5h_modeles'); await appuyer('[data-onglet=type]'); await pause(500); capture('5i_contours');
+    console.log('contours :', await page.lire("[...document.querySelectorAll('#panneau p')].map(e=>e.textContent).find(x=>/Contour/.test(x))||'aucun'")); montrer('5c_sujet', '5e_sculpture', '5f_piece', '5g_couleurs', '5i_contours');
   }
 }
 await appuyer('[data-seg=mode][data-v=relief]'); await calme(); verifier(/× 66,7/.test(await texte('mesures')), `tableau : ${await texte('mesures')}`);
