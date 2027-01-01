@@ -1,5 +1,5 @@
 /* ---------- motifs ----------  (à la suite de details.js, dans le même Worker)
-   La pièce imprimée doit montrer les mêmes détails que la vue « Original ». On regarde donc le modèle en couleurs de tous les côtés, comme avec
+   La pièce imprimée doit montrer les mêmes détails que la vue « Couleurs ». On regarde donc le modèle en couleurs de tous les côtés, comme avec
    un appareil photo (regarder), on cherche dans chaque image ce qui mérite d'être gravé (motifs), puis on déplace la surface de la pièce (graver) :
    le clair ressort, le sombre se creuse. Rien n'est réglé pour un objet précis. */
 const SANS_PHOTO = 173;                          // transparence des points de texture qu'aucune photo ne montre (posée par habiller)
@@ -68,7 +68,7 @@ function regarder(M, tour, haut) {
       const p = x + 0.5 - ax, q = y + 0.5 - ay, s = (p * wy - q * wx) / D, r = (ux * q - uy * p) / D; if (s < 0 || r < 0 || s + r > 1) continue; const g = za + s * zu + r * zw, i = y * w + x; if (g > z[i]) { z[i] = g; de[i] = t; }
     }
   }
-  const Q = new Float32Array(m), dans = new Uint8Array(m), zone = [0, 0, 0], lab = [0, 0, 0], k = [0, 0, 0], gr = M.groupes || [], image = []; gr.forEach((g, q) => { for (let t = g.debut; t < g.debut + g.nombre; t += 3) image[t / 3] = q; });
+  const Q = new Float32Array(m), clair = new Float32Array(m), bleu = new Float32Array(m), vive = new Float32Array(m), dans = new Uint8Array(m), zone = [0, 0, 0], lab = [0, 0, 0], k = [0, 0, 0], gr = M.groupes || [], image = []; gr.forEach((g, q) => { for (let t = g.debut; t < g.debut + g.nombre; t += 3) image[t / 3] = q; });
   for (let i = 0; i < m; i++) {
     const t = de[i]; if (t < 0) continue; dans[i] = 1; const a = f[t], b = f[t + 1], d = f[t + 2], ax = px[a], ay = py[a], ux = px[b] - ax, uy = py[b] - ay, wx = px[d] - ax, wy = py[d] - ay, D = ux * wy - uy * wx, p = i % w + 0.5 - ax, q = (i / w | 0) + 0.5 - ay, s = (p * wy - q * wx) / D, r = (ux * q - uy * p) / D, o = 1 - s - r;
     for (let j = 0; j < 3; j++) k[j] = o * c[3 * a + j] + s * c[3 * b + j] + r * c[3 * d + j]; const g = gr[image[t / 3]], I = g && g.image;
@@ -78,7 +78,15 @@ function regarder(M, tour, haut) {
       else { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const q = 4 * (Math.max(0, Math.min(I.h - 1, Math.round(ty + y - (N - 1) / 2))) * I.w + Math.max(0, Math.min(I.w - 1, Math.round(tx + x - (N - 1) / 2)))); R += I.d[q]; G += I.d[q + 1]; B += I.d[q + 2]; } R /= N * N; G /= N * N; B /= N * N; }
       k[0] *= R / 255; k[1] *= G / 255; k[2] *= B / 255;
     }
-    zone[dans[i]]++; versLab(Math.min(1, k[0]), Math.min(1, k[1]), Math.min(1, k[2]), lab, 0); Q[i] = lab[0] + 0.35 * lab[2];      // un or sur du brun ressort mieux qu'un simple reflet gris
+    zone[dans[i]]++; versLab(Math.min(1, k[0]), Math.min(1, k[1]), Math.min(1, k[2]), lab, 0); clair[i] = lab[0]; bleu[i] = Math.max(0, -lab[2]); vive[i] = Math.hypot(lab[1], lab[2]); Q[i] = lab[0] + 0.35 * lab[2];      // un or sur du brun ressort mieux qu'un simple reflet gris
+  }
+  // Objet presque tout noir à petits motifs en couleur : un motif bleu ou violet y est plus clair que le fond (sans cela il s'efface), et une différence
+  // de lumière sans couleur y est un reflet, qui compte trois fois moins. Une grande surface colorée n'est pas un motif : rien ne change.
+  let noirs = 0, points = 0; for (let i = 0; i < m; i++) if (dans[i]) { points++; if (vive[i] <= 25 && clair[i] < 35) noirs++; }
+  const sombre = lisser(0.6, 0.75, noirs / (points || 1)); if (sombre > 0 && vive.some(x => x > 38)) {
+    const e = 0.035 * NET, un = flouter(Float32Array.from(dans, x => x ? 1 : 0), w, h, e), C = flouter(Float32Array.from(vive, x => x > 38 ? 1 : 0), w, h, e); let petits = 0; for (let i = 0; i < m; i++) if (dans[i] && vive[i] > 38 && C[i] < 0.6 * un[i]) petits++;
+    const part = petits / points, inverse = 0.7 * sombre * lisser(0.002, 0.01, part), reflets = 0.67 * sombre * lisser(0.016, 0.026, part);
+    if (inverse > 0) { const A = flouter(clair, w, h, e); for (let i = 0; i < m; i++) if (dans[i]) Q[i] += inverse * bleu[i] - reflets * (1 - lisser(12, 28, vive[i])) * (clair[i] - A[i] / un[i]); }
   }
   const brut = dans.slice(); if (zone[1] && zone[2]) { const u = Float32Array.from(dans, x => x === 1 ? 1 : x ? -1 : 0), f = flouter(u, w, h, 5); zone[1] = zone[2] = 0; for (let i = 0; i < m; i++) if (dans[i]) zone[dans[i] = f[i] >= 0 ? 1 : 2]++; }      // sans les petites taches isolées
   // la partie couverte par la photo et celle peinte par l'IA sont lues à part : leur raccord n'est pas un motif, et les points mélangés du raccord ne comptent pas

@@ -545,7 +545,8 @@ function montrerStats() {
 function montrerVue(v) { vue = v; for (const x of $('vues').children) x.setAttribute('aria-pressed', x.dataset.vue === v); dessiner2D(); }
 function dessiner2D() {
   const c = $('c2d'), s = sculpte(), coupe = s && E.onglet === 'decoupe', original = s && vue === 'apres' && !coupe, sans = s && !modele, plat = s && coupe ? true : sans ? !exemple : vue !== '3d' && !original;
-  c.hidden = !plat; $('c3d').hidden = plat; $('angles').hidden = plat || sans; $('vues').hidden = sans; $('vues').children[2].hidden = s && exemple; ['Pièce', 'Original', 'Photo'].forEach((t, i) => { $('vues').children[i].textContent = s ? t : ['3D', 'Après', 'Avant'][i]; });
+  c.hidden = !plat; $('c3d').hidden = plat; $('angles').hidden = plat || sans; $('vues').hidden = sans; $('vues').children[2].hidden = s && exemple; ['Imprimé', 'Couleurs', 'Photo'].forEach((t, i) => { $('vues').children[i].textContent = s ? t : ['3D', 'Après', 'Avant'][i]; });
+  $('mesures').dataset.note = original ? "Couleurs de l'IA et de tes photos. Ce qui sortira de l'imprimante : « Imprimé »." : '';
   if (piece) piece.visible = !sans && !original; if (origine) { origine.visible = s && original; origine.scale.setScalar(E.r.fig_taille); }
   const invite = $('invite'); invite.hidden = !(travail || (sans && exemple)); invite.classList.toggle('travail', !!travail); if (!invite.hidden) invite.innerHTML = travail ? texteTravail() : EN_LIGNE ? "<b>Choisis une photo, l'IA la sculpte en 3D</b>Un seul sujet, bien visible et en entier : c'est là que le résultat est le meilleur." : '<b>Ouvre un fichier 3D</b>Dans Modèles, choisis un fichier GLB ou STL.';
   if (!plat) { dessiner(); return; }
@@ -647,7 +648,7 @@ function texteContours() {                       // ressemblance des contours, v
 }
 async function ouvrirModele3D(m, neuf, vues) {
   const tampon = await m.blob.arrayBuffer(), rep = await demander({ type: 'modele', tampon, vues, forme: m.forme, textures: m.textures, teintes: m.teintes }), v = rep.vue; if (rep.contours) m = { ...m, forme: rep.forme || m.forme, contours: rep.contours, textures: rep.forme ? rep.textures : m.textures, teintes: rep.forme ? rep.teintes : m.teintes }; modele = { id: m.id, nom: m.nom, tampon, forme: m.forme, contours: m.contours, textures: m.textures, teintes: m.teintes, couleurs: !!v.c, glb: new Uint8Array(tampon, 0, 4).join() === '103,108,84,70' };
-  if (!sculpte()) E.r.mode = 'sculpture'; photosNeuves = false; stats = null; palette = null; recadrer = tourner = true; vue = v.c ? 'apres' : '3d'; montrerOrigine(v); montrerVue(vue); rendre(); modifie();
+  if (!sculpte()) E.r.mode = 'sculpture'; photosNeuves = false; stats = null; palette = null; recadrer = tourner = true; vue = '3d'; montrerOrigine(v); montrerVue(vue); rendre(); modifie();
   if (neuf) { for (let i = 0; i < 100 && !stats; i++) await new Promise(ok => setTimeout(ok, 100)); try { await Atelier.reserve.garder({ ...m, vignette: vignette() }); } catch (e) { console.warn(e); dire("Ce modèle n'a pas pu être gardé : il manque de la place sur le téléphone."); } liste = null; if (E.onglet === 'modeles') rendre(); }
 }
 const chargerListe = () => Atelier.reserve.lister().then(l => { liste = l; }, e => { console.warn(e); liste = []; }).then(() => { if (E.onglet === 'modeles') rendre(); });

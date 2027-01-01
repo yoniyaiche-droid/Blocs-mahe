@@ -18,6 +18,10 @@ Le dossier `telephone/` contient la même application en page web, avec en plus 
   celle d'un vase. Calcul gratuit par jour : 2 min sans compte, 5 min avec la clé d'un compte Hugging Face gratuit.
   La clé ne va que chez Hugging Face : les serveurs de sculpture ne reçoivent qu'un laissez-passer d'un jour.
   Les modèles restent dans « Modèles », sur le téléphone ; on peut aussi y ouvrir un fichier GLB ou STL.
+  Trois vues : « Imprimé » (la pièce telle qu'elle sortira de l'imprimante, affichée en premier), « Couleurs » (couleurs de l'IA
+  et des photos, pour comparer) et « Photo ». Chaque photo est recalée par ses contours et ses teintes avant d'être posée ;
+  un creux étroit, comme l'entrejambe, n'entraîne plus les parties voisines (`glisser` dans `telephone/contours.js`).
+  Sur un objet presque tout noir à petits motifs en couleur, le bleu compte comme clair et les reflets ne sont pas gravés (`regarder`).
   Un modèle rangé sans les détails de la photo propose « Ajouter ta photo de face » : forme, couleurs et motifs sont repris sans nouveau calcul en ligne.
 - **Figurine simple** : le sujet de la photo est découpé, gonflé en volume et posé sur un socle. Tout est calculé sur le
   téléphone, la photo n'en sort pas.
