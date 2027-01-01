@@ -34,8 +34,15 @@ jobs:
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
           yes | sdkmanager --install emulator platform-tools "system-images;android-${{ matrix.api }};google_apis;x86_64" >/dev/null
           echo no | avdmanager create avd -n essai -d pixel_6 -k "system-images;android-${{ matrix.api }};google_apis;x86_64" >/dev/null
-          nohup emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 >/tmp/emulateur.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          emulator -accel-check; df -h / | tail -1; free -g | sed -n 2p
+          nohup emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -cores 4 >/tmp/emulateur.log 2>&1 &
+          for i in $(seq 1 110); do
+            [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            if ! pgrep -f qemu-system >/dev/null && [ $i -gt 5 ]; then echo "émulateur arrêté"; break; fi
+            sleep 2
+          done
+          adb devices; tail -25 /tmp/emulateur.log
+          [ "$(timeout 5 adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]
           adb shell 'settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0'
           sleep 15
       - name: Essayer
@@ -45,7 +52,7 @@ jobs:
       - if: always()
         name: Captures
         run: |
-          cd /tmp/captures && rm -f recu && ls && montage $(ls -v *.png) -resize x900 -tile 6x -geometry +6+6 /tmp/planche.jpg
+          mkdir -p /tmp/captures && cd /tmp/captures && rm -f recu && ls && montage $(ls -v *.png) -resize x900 -tile 6x -geometry +6+6 /tmp/planche.jpg
           adb logcat -d -s AndroidRuntime:E chromium:E | tail -30 || true
       - if: always()
         uses: actions/upload-artifact@v4
