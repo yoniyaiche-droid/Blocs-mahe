@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{ api: 34, essai: 1, sculpter: 1 }, { api: 34, essai: 2 }, { api: 34, essai: 3 }]
+        include: [{ api: 37, essai: 1, sculpter: 1 }, { api: 37, essai: 2 }]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,8 +34,10 @@ jobs:
           sudo chmod 666 /dev/kvm
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
           export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
-          yes | sdkmanager --install emulator platform-tools "system-images;android-${{ matrix.api }};google_apis;x86_64" >/dev/null
-          echo no | avdmanager create avd -n essai -d pixel_6 -k "system-images;android-${{ matrix.api }};google_apis;x86_64" >/dev/null
+          sdkmanager --list 2>/dev/null | grep -oE "system-images;android-${{ matrix.api }}[^ ]*;x86_64" | sort -u | tee /tmp/images.txt
+          image=$(grep -E ";google_apis(_ps16k)?;" /tmp/images.txt | grep -viE "beta|ext" | sort -V | tail -1); echo "image : $image"; [ -n "$image" ]
+          yes | sdkmanager --install emulator platform-tools "$image" >/dev/null
+          echo no | avdmanager create avd -n essai -d pixel_6 -k "$image" >/dev/null
           emulator -accel-check; df -h / | tail -1; free -g | sed -n 2p
           nohup emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -cores 4 >/tmp/emulateur.log 2>&1 &
           for i in $(seq 1 110); do
