@@ -614,7 +614,7 @@ async function sculpter() {
   if (travail || !face) return; const moi = travail = new AbortController(), suivre = (...e) => { etape = { e, t: etape?.e[0] === e[0] ? etape.t : Date.now() }; dessiner2D(); }, photos = [face, ...Object.values(autres).filter(v => v?.silhouette)], titre = nom;
   etape = null; suivre('connexion', 0); fermerModeles(); dire(''); pret = null; garde = ''; montrerAction(); veiller(true); const horloge = setInterval(dessiner2D, 1000);
   try {
-    const { blob, serveur } = await Atelier.sculpter({ signal: moi.signal, suivre, preparer: g => Promise.all(photos.map(v => new Promise(ok => cadrerVue(v, g).toBlob(ok, 'image/png')))) });
+    const { blob, serveur } = await Atelier.sculpter({ signal: moi.signal, suivre, nombre: photos.length, preparer: g => Promise.all(photos.map(v => new Promise(ok => cadrerVue(v, g).toBlob(ok, 'image/png')))) });
     suivre('forme', 0); await ouvrirModele3D({ id: Date.now(), nom: titre, blob }, true, lesVues()); photosNeuves = false;
     dire(serveur === 'triposg' ? 'Sculpture faite avec la photo de face, sans couleurs : le serveur des couleurs ne répondait pas.' : 'Sculpture terminée, gardée dans Modèles.');
   } catch (e) { console.warn(e); dire(moi.signal.aborted ? 'Annulé.' : e.message); }

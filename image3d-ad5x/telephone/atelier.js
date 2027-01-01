@@ -2,11 +2,12 @@
 /* Deux services pour app.js.
    Atelier.sculpter : envoie les photos détourées à un serveur public gratuit (Hugging Face) et rend le modèle 3D (GLB).
    Atelier.cle      : clé Hugging Face facultative et gratuite. Calcul offert par jour (doc Hugging Face, ZeroGPU) : 2 min sans compte, 5 min avec un compte gratuit ;
-                      TRELLIS réserve 120 s à chaque sculpture, TripoSG 90 s.
+                      TRELLIS réserve 120 s à chaque sculpture, TripoSG 90 s, TRELLIS.2 240 s : lui n'est donc possible qu'avec une clé.
    Atelier.reserve  : « Mes modèles », gardés sur le téléphone (IndexedDB).
    Les serveurs sont des pages Gradio : on suit le même dialogue que leur propre page (config, upload, queue/join, queue/data). */
 const Atelier = (() => {
   const SERVEURS = {
+    trellis2: { adresse: 'https://microsoft-trellis-2.hf.space', reserve: 240, image: { cote: 1024, marge: 0, fond: '#000' } },            // une photo, le plus fin ; seulement avec une clé
     trellis: { adresse: 'https://trellis-community-trellis.hf.space', reserve: 120, image: { cote: 518, marge: 0.1, fond: '#000' } },      // plusieurs photos, modèle en couleurs
     triposg: { adresse: 'https://vast-ai-triposg.hf.space', reserve: 90, image: { cote: 1024, marge: 0.1, fond: '#fff' } }               // une photo, sans couleurs : sert de secours
   };
@@ -79,6 +80,10 @@ const Atelier = (() => {
   const graine = () => Math.floor(Math.random() * 2147483646);
 
   const METHODES = {
+    async trellis2(s, images, suivre) {
+      const g = s.fonction('generate_glb'), debut = s.fonction('start_session'); if (!g || !debut || g.inputs.length !== 17) throw new Panne('le serveur a changé');
+      await s.appeler(debut, []); return s.appeler(g, [await s.deposer(images[0], 'vue1.png'), graine(), '1024', 7.5, 0.7, 12, 5, 7.5, 0.5, 12, 3, 1, 0, 12, 3, 500000, 2048], suivre);
+    },
     async trellis(s, images, suivre) {
       const g = s.fonction('generate_and_extract_glb'), debut = s.fonction('start_session'); if (!g || !debut || g.inputs.length !== 11) throw new Panne('le serveur a changé');
       await s.appeler(debut, []);                // crée son dossier de travail pour cette session
@@ -94,10 +99,10 @@ const Atelier = (() => {
       await s.appeler(debut, []); return s.appeler(g, [await s.deposer(images[0], 'vue1.png'), graine(), 50, 7, true, 120000], suivre);
     }
   };
-  /* preparer(reglages) rend les images (PNG) au format voulu par un serveur, la photo de face en premier ; suivre(etape, valeur, secondes) */
-  async function sculpter({ preparer, suivre, signal }) {
+  /* nombre : combien de photos ; preparer(reglages) rend les images (PNG) au format voulu par un serveur, la photo de face en premier ; suivre(etape, valeur, secondes) */
+  async function sculpter({ preparer, suivre, signal, nombre = 1 }) {
     let panne = null;
-    for (const nom of ['trellis', 'triposg']) {
+    for (const nom of cle.lire() && nombre === 1 ? ['trellis2', 'trellis', 'triposg'] : ['trellis', 'triposg']) {
       if (panne && panne.reste < SERVEURS[nom].reserve) throw panne;
       try {
         suivre('connexion', 0); const { adresse, image } = SERVEURS[nom], images = await preparer(image), s = await ouvrir(adresse, signal); suivre('envoi', 0); const f = fichier(await METHODES[nom](s, images, suivre));
