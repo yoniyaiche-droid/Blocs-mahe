@@ -857,11 +857,18 @@ function reglerCouches(src, r, auto, bobines) {
 
 /* ---------- dialogue avec la page ---------- */
 if (typeof WorkerGlobalScope !== 'undefined') {
-  let pleine = null, petite = null, pret = null, sujet = null, retouche = null, modele = null;
+  let pleine = null, petite = null, pret = null, sujet = null, retouche = null, modele = null, tour = 0, enCours = null, fini = null;      // fini : la dernière pièce fine, prête pour le fichier
   const resume = (mod, final, src) => ({ dimensions: mod.dimensions, volume: mod.volume, poids: mod.poids, leger: mod.leger, volumes: mod.volumes, etanche: mod.etanche, final, trop: horsGabarit(mod.dimensions),
     ...(final || mod.r.mode === 'figurine' ? { sommets: mod.m.v.length / 3, triangles: mod.m.f.length / 3 } : compter(...tailleGrille(src, mod.r), mod.r)) });
+  const souffler = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); setTimeout(ok); }; c.port2.postMessage(0); });      // laisse passer les messages arrivés entre-temps
+  async function pieceFine(q) {
+    const M = await modele, cle = JSON.stringify([q.r, q.auto, q.bobines]); if (fini && fini.M === M && fini.cle === cle) return fini.mod; fini = null;
+    const moi = tour, g = genererSculpture(M, q.r, q.cases || CASES_MAXI, q.auto, q.bobines);
+    for (;;) { const x = g.next(); if (x.done) { fini = { M, cle, mod: x.value }; return x.value; } postMessage({ type: 'progres', fraction: 0.85 * x.value[0], texte: x.value[1] }); await souffler(); if (moi !== tour) return null; }
+  }
   onmessage = async ({ data: q }) => {
     try {
+      if (['modele', 'apercu', 'affiner'].includes(q.type)) tour++;      // arrête la pièce fine en cours : un réglage a changé
       if (q.type === 'moteur') { pret = Module({ wasmBinary: q.wasm }).then(s => { s.setup(); solides = s; }, () => { /* pas de WebAssembly ici : on s'en passe */ }); await pret; return; }
       await pret;
       if (q.type === 'sujet') { sujet = q.sujet; return; }
@@ -872,7 +879,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       }
       if (q.type === 'modele') {
         // vues : photos dont le modèle doit épouser les contours ; forme : résultat déjà calculé, rangé avec le modèle
-        let contours = null, habille = false; dernierVolume = null; modele = lireModele(q.tampon).then(async m => {
+        let contours = null, habille = false; dernierVolume = dernierFin = fini = null; modele = lireModele(q.tampon).then(async m => {
           if (q.vues) try { contours = epouserPhotos(m, q.vues, v => postMessage({ type: 'epouse', v: 0.7 * v })); if (contours.scores.length) habille = habiller(m, q.vues, contours); } catch (e) { console.warn(e); }      // repart toujours du modèle de l'IA, pas d'une forme déjà corrigée
           const garde = !(contours && contours.scores.length);       // sinon, on remet ce qui était rangé avec le modèle
           if (garde && q.forme && q.forme.length === m.v.length) m.v.set(q.forme);
@@ -893,8 +900,12 @@ if (typeof WorkerGlobalScope !== 'undefined') {
         petite = { w, h, d }; return;
       }
       if (q.r.mode === 'sculpture' && q.type === 'apercu') {
-        const mod = genererSculpture(await modele, q.r, CASES_APERCU, () => { }, q.auto, q.bobines), vue = vueSculpture(mod, q.bobines);
+        const mod = finir(genererSculpture(await modele, q.r, CASES_APERCU, q.auto, q.bobines)), vue = vueSculpture(mod, q.bobines);
         postMessage({ type: 'apercu', rev: q.rev, couches: mod.r.couches, palette: mod.palette ? mod.palette.map(p => p.rvb) : null, plan: null, apres: null, vue, cadre: null, stats: resume(mod, false, pleine) }, [vue.v.buffer, vue.c.buffer]); return;
+      }
+      if (q.type === 'affiner') {                // la vraie pièce, aussi fine que le fichier, calculée par petites étapes dès que l'aperçu est affiché
+        const mod = await (enCours = pieceFine(q)); if (!mod) return; const vue = vueSculpture(mod, q.bobines);
+        postMessage({ type: 'affine', rev: q.rev, vue, stats: resume(mod, true, pleine) }, [vue.v.buffer, vue.c.buffer]); return;
       }
       const { r, palette } = reglerCouches(petite, q.r, q.auto, q.bobines);
       if (q.type === 'apercu') {
@@ -905,8 +916,8 @@ if (typeof WorkerGlobalScope !== 'undefined') {
           [apres.d.buffer, vue.v.buffer, vue.c.buffer]);
       } else if (q.type === 'final') {
         dernieresFormes = null; const dire = (fraction, texte) => postMessage({ type: 'progres', fraction, texte });
-        const M = r.mode === 'sculpture' ? await modele : null, mod = M ? genererSculpture(M, r, CASES_MAXI, dire, q.auto, q.bobines) : generer(pleine, r, palette, undefined, dire, sujet, retouche), fichiers = [];
-        const vue = M ? vueSculpture(mod, q.bobines) : null;          // la pièce du fichier, bien plus fine que l'aperçu
+        if (enCours) await enCours.catch(() => { }); const M = r.mode === 'sculpture' ? await modele : null, mod = M ? await pieceFine(q) : generer(pleine, r, palette, undefined, dire, sujet, retouche), fichiers = [];
+        if (!mod) return; const vue = M && !q.vu ? vueSculpture(mod, q.bobines) : null;      // vu : la page montre déjà cette pièce
         dire(0.85, 'Écriture des fichiers…');
         if (q.veut.stl) fichiers.push(...(mod.parts ? fichiersSculpture(mod, q.bobines) : [{ nom: q.nom + '.stl', d: ecrireSTL(mod) }]));
         if (q.veut.obj) fichiers.push(...ecrireOBJ(mod, q.nom, q.veut.couleurs && !M, pleine, q.bobines));

@@ -14,9 +14,9 @@ const E = {
     premiere_couche: 0.2, hauteur_couche: 0.2, nettoyage: 0.6, couches: copie(COUCHES),
     cadre: false, cadre_largeur: 3, cadre_hauteur: 4, finition: 'sans', socle_debord: 5, socle_epaisseur: 1.2,
     anneau_trou: 5, anneau_paroi: 3, anneau_epaisseur: 2, anneau_position: 0.5,
-    fig_taille: 80, fig_dos: 'arrondi', fig_socle: true, fig_volume: 0.8, fig_relief: 0.6, fig_details: 0.6, fig_couleurs: 1, fig_motifs: 0.6, decoupe: 0.5 },
+    fig_taille: 150, fig_dos: 'arrondi', fig_socle: true, fig_volume: 0.8, fig_relief: 0.6, fig_details: 0.6, fig_couleurs: 1, fig_motifs: 0.6, decoupe: 0.5 },
   bobines: [[30, 85, 205], [40, 165, 70], [215, 35, 35], [20, 20, 22]],   // bleu, vert, rouge, noir
-  auto: true, proportions: true, libre: false, fondNoir: false, veut: { stl: true, obj: false, couleurs: true, txt: false, glb: false }, onglet: 'type'
+  auto: true, proportions: true, libre: false, fondNoir: false, veut: { stl: true, obj: false, couleurs: true, txt: false, glb: false }, onglet: 'type', soin: 7      // soin : version des réglages
 };
 const INITIAL = copie(E.r);
 const reprendre = d => {                         // ne garde que des valeurs du même type que celles d'origine
@@ -26,7 +26,7 @@ const reprendre = d => {                         // ne garde que des valeurs du 
 };
 const memoriser = () => { try { localStorage.setItem('image3d-ad5x', JSON.stringify(E)); } catch (e) { /* stockage refusé : tant pis */ } window.claude?.hot?.snapshot?.(() => copie(E)); };
 
-let photo = null, nom = 'exemple', exemple = true, rev = 0, palette = null, plan = null, stats = null, apres = null, vue = '3d', pret = null, occupe = '', refaire = false, secours = false, sansSolides = false, recadrer = true, tourner = true, minuterie = 0;
+let photo = null, nom = 'exemple', exemple = true, rev = 0, palette = null, plan = null, stats = null, fine = -1, apres = null, vue = '3d', pret = null, occupe = '', refaire = false, secours = false, sansSolides = false, recadrer = true, tourner = true, minuterie = 0, minuterieFine = 0, casesFines = 0;
 let source = null, transparente = false, adresse = '', nomChoisi = '', saisie = '', bobineOuverte = -1, garde = '', ecrit = false;
 let sujet = null, analyse = null, affinage = null, retouche = null, traits = [], pinceau = 'enlever', largeurPinceau = 0.05;      // figurine : détourage
 let modele = null, origine = null, face = null, photosNeuves = false, cleMasque = '', numPhoto = 0, numRetouche = 0, travail = null, etape = null, liste = null, aEffacer = 0, reprise = 0;      // sculpture par IA ; reprise : modèle rangé qui attend sa photo
@@ -61,13 +61,21 @@ function lancerApercu() {
   if (sculpte()) { masquer(); if (!modele) { $('attente').textContent = analyse ? $('attente').textContent : ''; dessiner2D(); return; } }
   if (!photo || (figurine() && analyse)) return;
   if (figurine() && !sujet) { chercherSujet(); return; }
-  if (occupe) { refaire = true; return; }
+  clearTimeout(minuterieFine); if (occupe && occupe !== 'affiner') { refaire = true; return; }
   occupe = 'apercu'; $('attente').textContent = 'Calcul…';
   moteur.postMessage({ type: 'apercu', rev, r: E.r, auto: E.auto, bobines: E.bobines });
+}
+function affinerPiece() {                        // l'aperçu est là et rien ne bouge : la vraie pièce, aussi fine que le fichier, prend sa place
+  clearTimeout(minuterieFine); minuterieFine = setTimeout(() => { if (occupe || !sculpte() || !modele || travail || pret) return; occupe = 'affiner'; $('attente').textContent = 'Détails…'; moteur.postMessage({ type: 'affiner', rev, r: E.r, auto: E.auto, bobines: E.bobines, cases: casesFines }); }, 450);
 }
 function recevoir(d) {
   if (d.type === 'epouse') { if (travail) { etape = { e: ['forme', d.v], t: etape.t }; dessiner2D(); } return; }
   if (d.numero) { const [ok, non] = demandes.get(d.numero) || []; demandes.delete(d.numero); if (d.type === 'erreur') non?.(new Error(d.texte)); else ok?.(d); return; }
+  if (d.type === 'progres' && occupe !== 'final') { if (occupe === 'affiner') $('attente').textContent = `Détails… ${Math.round(100 * d.fraction)} %`; return; }
+  if (d.type === 'affine') { if (occupe !== 'affiner' || d.rev !== rev) return; occupe = ''; fine = rev; stats = d.stats; montrerPiece(d.vue); montrerStats(); $('attente').textContent = ''; if (E.onglet === 'fichiers') rendre(); return; }
+  if (d.type === 'erreur' && d.origine === 'affiner') {      // pas grave : l'aperçu reste ; par manque de mémoire, un second essai moins fin
+    (window.pannes ||= []).push(`affiner : ${d.detail || d.texte}`); if (occupe !== 'affiner') return; occupe = ''; $('attente').textContent = ''; if (d.memoire && !casesFines) { casesFines = 6e6; demarrerMoteur(); affinerPiece(); } return;
+  }
   if (d.type === 'progres') { $('action').firstChild.style.width = d.fraction * 100 + '%'; dire(d.texte); return; }
   occupe = '';
   if (d.type === 'apercu') {
@@ -86,7 +94,7 @@ function recevoir(d) {
   }
   secours = false;
   montrerAction();
-  if (refaire) { refaire = false; lancerApercu(); }
+  if (refaire) { refaire = false; lancerApercu(); } else if (d.type === 'apercu' && d.rev === rev && sculpte()) affinerPiece();
 }
 
 /* ---------- figurine : recherche du sujet ----------
@@ -496,9 +504,9 @@ function creer() {
   if (sculpte() && !modele) return;
   const trop = tropFin(); if (trop) { dire(trop.trim()); return; }
   if (affinage && figurine()) { affinage.ensuite = true; dire('Les derniers détails arrivent…'); if (!occupe) lancerApercu(); return; }
-  garde = ''; if (occupe) { moteur.terminate(); demarrerMoteur(); }        // un aperçu en cours ne fait pas attendre
+  garde = ''; clearTimeout(minuterieFine); if (occupe && occupe !== 'affiner') { moteur.terminate(); demarrerMoteur(); }        // un aperçu en cours ne fait pas attendre ; la pièce fine, elle, sert au fichier
   fermerModeles(); clearTimeout(minuterie); minuterie = 0; refaire = false; occupe = 'final'; montrerAction();
-  moteur.postMessage({ type: 'final', rev, r: E.r, auto: E.auto, bobines: E.bobines, veut: E.veut, nom: nomFichier() });
+  moteur.postMessage({ type: 'final', rev, r: E.r, auto: E.auto, bobines: E.bobines, veut: E.veut, nom: nomFichier(), vu: fine === rev, cases: casesFines });
 }
 async function enregistrer() {
   const { nom: filename, blob: data } = pret;
@@ -569,7 +577,7 @@ function montrerPiece(v) {
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(v.v, 3)).setAttribute('color', new THREE.BufferAttribute(v.c, 3, true));
   if (v.f) g.setIndex(new THREE.BufferAttribute(v.f, 1));
   piece = new THREE.Mesh(g, v.lumineux ? lumineux : mat);
-  ciel.intensity = figurine() ? 0.4 : 0.62; soleil.intensity = figurine() ? 0.68 : 0.55;      // lumière plus rasante : le modelé se voit mieux
+  const modelee = figurine() || sculpte(); ciel.intensity = sculpte() ? 0.34 : modelee ? 0.4 : 0.62; soleil.intensity = sculpte() ? 0.6 : modelee ? 0.68 : 0.55;      // lumière plus rasante : le modelé se voit mieux
   scene.add(piece); boite.material.color.set(stats.trop.length ? 0xff7a66 : 0x4f7f86);
   g.computeBoundingSphere(); const s = g.boundingSphere;
   if (recadrer || Math.abs(s.radius / rayon - 1) > 0.3 || s.center.distanceTo(controles.target) > 0.3 * s.radius) { const neuf = tourner; recadrer = tourner = false; cadrer(neuf ? ANGLES[figurine() ? 'figurine' : 'biais'] : undefined); }
@@ -627,7 +635,7 @@ async function sculpter() {
   clearInterval(horloge); travail = null; veiller(false); $('action').firstChild.style.width = 0; montrerAction(); dessiner2D(); if (E.onglet === 'type') rendre();
 }
 const lesVues = () => [['face', face], ...Object.entries(autres)].filter(([, v]) => v?.silhouette).map(([nom, v]) => ({ nom, l: v.l, h: v.h, silhouette: v.silhouette, image: pixelsDe(v) }));
-function pixelsDe(v) { const t = toile(1.5e6, '#fff', v); return { w: t.width, h: t.height, d: t.getContext('2d').getImageData(0, 0, t.width, t.height).data }; }
+function pixelsDe(v) { const t = toile(3e6, '#fff', v); return { w: t.width, h: t.height, d: t.getContext('2d').getImageData(0, 0, t.width, t.height).data }; }
 async function epouser() {                       // un modèle déjà ouvert prend les contours de la photo
   if (travail || !modele || !face) return; const moi = travail = new AbortController(); etape = { e: ['forme', 0], t: Date.now() }; dire(''); montrerAction(); dessiner2D();
   try { if (!liste) await chargerListe(); const m = liste.find(x => x.id === modele.id) || { id: modele.id, nom: modele.nom, blob: new Blob([modele.tampon]) }; await ouvrirModele3D(m, true, lesVues()); photosNeuves = false; if (modele.contours?.scores.length) dire('Forme et détails repris de tes photos.'); } catch (e) { dire(moi.signal.aborted ? 'Annulé.' : e.message); }
@@ -660,6 +668,8 @@ function vignette() {                            // petite image pour « Mes mod
 const partir = d => {
   let enregistre = null; try { enregistre = JSON.parse(localStorage.getItem('image3d-ad5x')); } catch (e) { /* rien d'enregistré */ }
   if (enregistre?.r && !('fig_couleurs' in enregistre.r)) enregistre.r.mode = 'sculpture';      // réglages d'avant la sculpture
+  if (enregistre?.r && !(enregistre.soin >= 7) && enregistre.r.fig_taille === 80) enregistre.r.fig_taille = 150;      // ancienne taille de départ : trop petite pour montrer les détails
+  if (enregistre) enregistre.soin = 7;
   if (!EN_LIGNE) E.r.mode = 'figurine'; reprendre(enregistre); reprendre(d); demarrerMoteur(); if (!EN_LIGNE && sculpte()) E.r.mode = 'figurine'; if (['decoupe', 'modeles'].includes(E.onglet)) E.onglet = 'type'; rendre(); montrerAction(); montrerExemple();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(partir) : partir(window.claude?.hot?.data);

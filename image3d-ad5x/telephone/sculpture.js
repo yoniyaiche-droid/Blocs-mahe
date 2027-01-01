@@ -1,7 +1,7 @@
 /* ---------- sculpture ----------  (à la suite de moteur.js, dans le même Worker)
    Un modèle 3D venu d'une IA ou d'un fichier (GLB, STL) devient une pièce imprimable : il est refait en volume sur une grille,
    donc sans trou ni paroi en double, posé à plat, avec ou sans socle, d'une à quatre couleurs. X = largeur, Y = hauteur, Z = vers l'avant. */
-const CASES_APERCU = 1.6e6, CASES_MAXI = 15e6, PEAU = 1.2;      // PEAU : mm de couleur sous la surface
+const CASES_APERCU = 1.6e6, CASES_MAXI = 15e6, PEAU = 1.2, MINCE = 0.9;      // en mm. PEAU : couleur sous la surface ; MINCE : plus petite épaisseur imprimée
 
 /* lecture */
 async function lireModele(tampon) {
@@ -28,14 +28,14 @@ function lireSTLtexte(t) {
   const v = Float32Array.from([...t.matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)].flatMap(m => [+m[1], +m[2], +m[3]]));
   return { ...souder(deboutSTL(v), Uint32Array.from({ length: Math.floor(v.length / 9) * 3 }, (_, i) => i)), uv: null, c: null, groupes: null };
 }
-async function decoderImage(octets, type) {
-  const b = await createImageBitmap(new Blob([octets], { type }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), k = Math.min(1, 2048 / Math.max(b.width, b.height)), w = Math.round(b.width * k), h = Math.round(b.height * k);
+async function decoderImage(octets, type, maxi = 4096) {
+  const b = await createImageBitmap(new Blob([octets], { type }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), k = Math.min(1, maxi / Math.max(b.width, b.height)), w = Math.round(b.width * k), h = Math.round(b.height * k);
   const g = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0, w, h); b.close(); return { w, h, d: g.getImageData(0, 0, w, h).data };
 }
 async function lireGLB(tampon) {
   const d = new DataView(tampon); let j = null, bin = null;
   for (let p = 12; p + 8 <= tampon.byteLength;) { const l = d.getUint32(p, true), t = d.getUint32(p + 4, true); if (t === 0x4e4f534a) j = JSON.parse(new TextDecoder().decode(new Uint8Array(tampon, p + 8, l))); else if (t === 0x004e4942 && !bin) bin = new Uint8Array(tampon, p + 8, l); p += 8 + l; }
-  const non = (j.extensionsRequired || []).filter(x => !['KHR_mesh_quantization', 'EXT_texture_webp', 'KHR_materials_unlit', 'KHR_texture_transform'].includes(x)); if (non.length) throw new Error(`Ce fichier GLB est compressé (${non.join(', ')}) : choisis un GLB simple.`);
+  const non = (j.extensionsRequired || []).filter(x => /draco|meshopt|basisu/i.test(x)); if (non.length) throw new Error(`Ce fichier GLB est compressé (${non.join(', ')}) : choisis un GLB simple.`);
   const source = i => { const s = j.buffers[i]; if (!s.uri) return bin; const t = atob(s.uri.slice(s.uri.indexOf(',') + 1)); return Uint8Array.from(t, c => c.charCodeAt(0)); };
   const lire = i => {                            // un « accessor » en nombres simples, normalisés s'il le faut
     const a = j.accessors[i], nb = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], [T, lecture, maxi] = { 5120: [1, 'getInt8', 127], 5121: [1, 'getUint8', 255], 5122: [2, 'getInt16', 32767], 5123: [2, 'getUint16', 65535], 5125: [4, 'getUint32', 1], 5126: [4, 'getFloat32', 1] }[a.componentType];
@@ -44,7 +44,7 @@ async function lireGLB(tampon) {
     for (let e = 0; e < a.count; e++) for (let c = 0; c < nb; c++) { const x = w[lecture](e * pas + c * T, true); o[e * nb + c] = k === 1 ? x : Math.max(-1, x * k); }
     return { o, nb };
   };
-  const images = new Map(), image = i => { if (!images.has(i)) { const s = j.images[i]; images.set(i, s.bufferView === undefined ? null : decoderImage(new Uint8Array(source(j.bufferViews[s.bufferView].buffer)).slice(j.bufferViews[s.bufferView].byteOffset || 0, (j.bufferViews[s.bufferView].byteOffset || 0) + j.bufferViews[s.bufferView].byteLength), s.mimeType)); } return images.get(i); };
+  const images = new Map(), seules = (j.materials || []).length, image = i => { if (!images.has(i)) { const s = j.images[i]; images.set(i, s.bufferView === undefined ? null : decoderImage(new Uint8Array(source(j.bufferViews[s.bufferView].buffer)).slice(j.bufferViews[s.bufferView].byteOffset || 0, (j.bufferViews[s.bufferView].byteOffset || 0) + j.bufferViews[s.bufferView].byteLength), s.mimeType, seules < 2 ? 4096 : seules < 5 ? 2048 : 1024)); } return images.get(i); };
   const fois = (a, b) => { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let l = 0; l < 4; l++) for (let k = 0; k < 4; k++) o[4 * c + l] += a[4 * k + l] * b[4 * c + k]; return o; };
   const place = n => {
     if (n.matrix) return n.matrix; const [x, y, z, w] = n.rotation || [0, 0, 0, 1], [a, b, c] = n.scale || [1, 1, 1], t = n.translation || [0, 0, 0];
@@ -56,7 +56,7 @@ async function lireGLB(tampon) {
   const scene = j.scenes && j.scenes[j.scene || 0]; if (scene) scene.nodes.forEach(i => voir(i, unite)); else (j.nodes || []).forEach((_, i) => voir(i, unite));
   const V = [], F = [], U = [], C = [], groupes = []; let nv = 0, nf = 0, avecUV = false, avecC = false;
   for (const [p, m] of morceaux) {
-    const v = lire(p.attributes.POSITION).o, n = v.length / 3, f = p.indices === undefined ? Uint32Array.from({ length: n }, (_, i) => i) : Uint32Array.from(lire(p.indices).o), mat = j.materials && j.materials[p.material], pbr = (mat && mat.pbrMetallicRoughness) || {};
+    const v = lire(p.attributes.POSITION).o, n = v.length / 3, f = p.indices === undefined ? Uint32Array.from({ length: n }, (_, i) => i) : Uint32Array.from(lire(p.indices).o), mat = j.materials && j.materials[p.material], brillant = mat && mat.extensions && mat.extensions.KHR_materials_pbrSpecularGlossiness, pbr = brillant ? { baseColorTexture: brillant.diffuseTexture, baseColorFactor: brillant.diffuseFactor } : (mat && mat.pbrMetallicRoughness) || {};
     for (let i = 0; i < v.length; i += 3) { const [x, y, z] = [v[i], v[i + 1], v[i + 2]]; for (let k = 0; k < 3; k++) v[i + k] = m[k] * x + m[4 + k] * y + m[8 + k] * z + m[12 + k]; }
     const det = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]); for (let i = 0; i < f.length; i += 3) { if (det < 0) { const t = f[i]; f[i] = f[i + 1]; f[i + 1] = t; } f[i] += nv; f[i + 1] += nv; f[i + 2] += nv; }
     const t = pbr.baseColorTexture && j.textures[pbr.baseColorTexture.index], webp = t && t.extensions && t.extensions.EXT_texture_webp, uv = p.attributes[`TEXCOORD_${(pbr.baseColorTexture && pbr.baseColorTexture.texCoord) || 0}`], col = p.attributes.COLOR_0;
@@ -72,8 +72,73 @@ async function lireGLB(tampon) {
   return { v: coller(Float32Array, V), f: coller(Uint32Array, F), uv: avecUV ? coller(Float32Array, U) : null, c: avecC || avecUV ? c : null, groupes };
 }
 
+function pileEntiers() {
+  let t = new Int32Array(1 << 16), p = 0; return { get reste() { return p; }, sortir: () => t[--p], mettre(i) { if (p === t.length) { const u = new Int32Array(2 * p); u.set(t); t = u; } t[p++] = i; } };
+}
+/* Rend 1 pour chaque case du dehors. d : distance (en cases) à la surface la plus proche ; mur : surfaces entre cases voisines ; sol : tout ce qui est dessous est fermé (pieds sans semelle). */
+function partager({ d, mur, n, L, P, N3, sol, cases, H }) {
+  const q = Math.max(1, Math.round(Math.cbrt(n / cases))), [nx, ny, nz] = N3, X = Math.ceil(nx / q) + 2, Y = Math.ceil(ny / q) + 2, Z = Math.ceil(nz / q) + 2, l = X, p = X * Y, m = p * Z, D = new Float32Array(m).fill(1e6);
+  const large = new Int32Array(nx); for (let x = 0; x < nx; x++) large[x] = Math.floor(x / q) + 1;
+  for (let z = 0, i = 0; z < nz; z++) for (let y = 0; y < ny; y++) { const a = (Math.floor(z / q) + 1) * p + (Math.floor(y / q) + 1) * l; for (let x = 0; x < nx; x++, i++) if (d[i] < 0.87) D[a + large[x]] = 0; }
+  const ys = Math.floor(sol / q) + 1; for (let z = 1; z < Z - 1; z++) for (let y = 1; y <= ys; y++) D.fill(0, z * p + y * l + 1, z * p + y * l + X - 1);
+  // distance exacte à la surface, pour toute la grille (Felzenszwalb et Huttenlocher), puis racine
+  const ligne = (a, pa, k) => { let j = 0; for (let i = 0; i < k; i++) { const g = D[a + i * pa]; F[i] = g; } B[0] = 0; C[0] = -1e9; C[1] = 1e9; for (let i = 1; i < k; i++) { let s = ((F[i] + i * i) - (F[B[j]] + B[j] * B[j])) / (2 * i - 2 * B[j]); while (s <= C[j]) { j--; s = ((F[i] + i * i) - (F[B[j]] + B[j] * B[j])) / (2 * i - 2 * B[j]); } B[++j] = i; C[j] = s; C[j + 1] = 1e9; } j = 0; for (let i = 0; i < k; i++) { while (C[j + 1] < i) j++; D[a + i * pa] = (i - B[j]) ** 2 + F[B[j]]; } };
+  const T = Math.max(X, Y, Z) + 2, F = new Float64Array(T), B = new Int32Array(T), C = new Float64Array(T); for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) ligne(z * p + y * l, 1, X); for (let z = 0; z < Z; z++) for (let x = 0; x < X; x++) ligne(z * p + x, l, Y); for (let a = 0; a < p; a++) ligne(a, p, Z);
+  let maxi = 0; for (let i = 0; i < m; i++) { D[i] = Math.sqrt(D[i]); if (D[i] > maxi) maxi = D[i]; }
+  // des cases les plus au large vers les plus proches des surfaces : les poches grandissent et se rencontrent à l'endroit le plus étroit
+  const K = 4, rang = new Int32Array(Math.ceil(maxi * K) + 2), ordre = new Int32Array(m); for (let i = 0; i < m; i++) rang[Math.round((maxi - D[i]) * K) + 1]++; for (let i = 1; i < rang.length; i++) rang[i] += rang[i - 1]; for (let i = 0; i < m; i++) ordre[rang[Math.round((maxi - D[i]) * K)]++] = i;
+  const lac = new Int32Array(m).fill(-1), chef = [0], fond = [1e9], sorte = [1], h = H / q, voisins = [1, -1, l, -l, p, -p], autour = [0, 0, 0, 0, 0, 0];      // sorte : 0 à voir, 1 dehors, 2 dedans
+  for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) if (!x || !y || !z || x === X - 1 || y === Y - 1 || z === Z - 1) lac[z * p + y * l + x] = 0;
+  const tete = i => { while (chef[i] !== i) { chef[i] = chef[chef[i]]; i = chef[i]; } return i; }, etroit = (s, g) => s < Math.max(0.5, Math.min(0.4 * g, 0.03 * h)), grand = 0.02 * h;
+  for (let r = 0; r < m; r++) {
+    const i = ordre[r]; if (lac[i] >= 0) continue; const s = D[i]; let k = 0, mieux = -1, haut = -1; for (const e of voisins) { const a = lac[i + e]; if (a < 0) continue; const t = tete(a); if (D[i + e] > haut) { haut = D[i + e]; mieux = t; } let vu = false; for (let g = 0; g < k; g++) if (autour[g] === t) vu = true; if (!vu) autour[k++] = t; }
+    if (!k) { chef.push(chef.length); fond.push(s); sorte.push(0); lac[i] = chef.length - 1; continue; }
+    for (let g = 0; g < k; g++) for (let e = g + 1; e < k; e++) {
+      let a = tete(autour[g]), b = tete(autour[e]); if (a === b) continue; if (sorte[a] < sorte[b] || (sorte[a] === sorte[b] && fond[a] < fond[b])) { const t = a; a = b; b = t; }      // b : la plus petite, ou celle qui reste à voir
+      if (sorte[a] && sorte[b]) { if (sorte[a] === sorte[b]) chef[b] = a; continue; }
+      if (!etroit(s, fond[b])) chef[b] = a; else if (sorte[a] === 1) sorte[b] = 2;
+    }
+    lac[i] = tete(mieux);
+  }
+  // sur la grille fine : du large vers les surfaces, sans les traverser, dehors et dedans en même temps ; ce qui n'est atteint par personne est l'épaisseur d'une paroi
+  const vu = new Uint8Array(n), etat = new Uint8Array(m); for (let i = 0; i < m; i++) { const t = tete(lac[i]); etat[i] = D[i] < 1 ? 0 : sorte[t] === 1 ? 2 : sorte[t] === 2 || fond[t] >= grand ? 1 : 0; }
+  for (let z = 0, i = 0; z < nz; z++) for (let y = 0; y < ny; y++) { const a = (Math.floor(z / q) + 1) * p + (Math.floor(y / q) + 1) * l; for (let x = 0; x < nx; x++, i++) vu[i] = !x || !y || !z || x === nx - 1 || y === ny - 1 || z === nz - 1 ? 2 : etat[a + large[x]]; }
+  let front = []; for (let i = P; i < n - P; i++) if (vu[i] && (!vu[i - 1] || !vu[i + 1] || !vu[i - L] || !vu[i + L] || !vu[i - P] || !vu[i + P])) front.push(i);
+  while (front.length) { const suite = []; for (const i of front) { const a = vu[i], b = mur[i];
+    if (!(b & 1) && !vu[i - 1]) { vu[i - 1] = a; suite.push(i - 1); } if (!vu[i + 1] && !(mur[i + 1] & 1)) { vu[i + 1] = a; suite.push(i + 1); } if (!(b & 2) && !vu[i - L]) { vu[i - L] = a; suite.push(i - L); }
+    if (!vu[i + L] && !(mur[i + L] & 2)) { vu[i + L] = a; suite.push(i + L); } if (!(b & 4) && !vu[i - P]) { vu[i - P] = a; suite.push(i - P); } if (!vu[i + P] && !(mur[i + P] & 4)) { vu[i + P] = a; suite.push(i + P); } } front = suite; }
+  for (let i = 0; i < n; i++) vu[i] = vu[i] === 2 ? 1 : 0; return vu;
+}
+/* Là où dedans et dehors se touchent sans surface (un trou du modèle), une membrane lisse est tendue d'un bord à l'autre. */
+function membrane(libre, d, n, L, P) {
+  const voisins = [1, -1, L, -L, P, -P], ou = new Map(), liste = []; let bord = [];
+  for (let i = P; i < n - P; i++) if (d[i] >= 1.05) { const a = libre[i]; if (libre[i + 1] !== a || libre[i - 1] !== a || libre[i + L] !== a || libre[i - L] !== a || libre[i + P] !== a || libre[i - P] !== a) { ou.set(i, 0); bord.push(i); } } if (!bord.length) return;
+  for (const i of bord) liste.push(i); for (let tour = 0; tour < 5; tour++) { const suite = []; for (const i of bord) for (const e of voisins) { const j = i + e; if (j > P && j < n - P && d[j] >= 1.05 && !ou.has(j)) { ou.set(j, 0); suite.push(j); liste.push(j); } } bord = suite; }
+  const signe = i => (libre[i] ? 1 : -1) * Math.min(6, d[i]), val = new Float64Array(liste.length); liste.forEach((i, k) => { ou.set(i, k); val[k] = libre[i] ? 1.5 : -1.5; });
+  const lien = new Int32Array(6 * liste.length), fixe = new Float64Array(6 * liste.length); liste.forEach((i, k) => voisins.forEach((e, g) => { const j = ou.get(i + e); lien[6 * k + g] = j === undefined ? -1 : j; if (j === undefined) fixe[6 * k + g] = d[i + e] >= 1.05 ? (libre[i + e] ? 6 : -6) : signe(i + e); }));
+  for (let tour = 0; tour < 60; tour++) for (let k = 0; k < val.length; k++) { let s = 0; for (let g = 0; g < 6; g++) { const j = lien[6 * k + g]; s += j < 0 ? fixe[6 * k + g] : val[j]; } val[k] = s / 6; }
+  liste.forEach((i, k) => { libre[i] = val[k] > 0 ? 1 : 0; d[i] = Math.max(0.02, Math.min(1.8, Math.abs(val[k]))); });
+}
+
+/* Une feuille, un fil ou un bord trop fin ne s'imprime pas : on lui donne l'épaisseur minimale, en gonflant sa vraie surface des deux côtés.
+   r : demi-épaisseur voulue, en cases (au moins 1,2 : plus fin, le maillage mélangerait les deux côtés). Une feuille sans épaisseur du tout (modèle « ouvert ») compte aussi. */
+function epaissir(libre, mur, d, n, L, P, r, voirLoin) {
+  const pas = [1, L, P], voisins = [1, -1, L, -L, P, -P], bords = pileEntiers(); let plein = 0, g = null; r = Math.max(1.2, Math.min(1.7, r)); for (let i = 0; i < n; i++) if (!libre[i]) plein++;
+  const colle = i => { for (let z = -P; z <= P; z += P) for (let y = -L; y <= L; y += L) for (let x = -1; x < 2; x++) if (!libre[i + x + y + z]) return true; return false; };      // un pli posé sur la pièce n'est pas une feuille
+  for (let i = P + L; i < n - P - L; i++) if (mur[i] && libre[i]) for (let a = 0; a < 3; a++) { const j = i - pas[a]; if (mur[i] & 1 << a && libre[j] && d[i] < 1.05 && d[j] < 1.05 && !colle(i) && !colle(j)) { bords.mettre(i); bords.mettre(j); } }
+  if (plein < 0.2 * bords.reste) r = 1.7;        // l'objet entier n'est qu'une feuille : autant la faire solide
+  const liste = []; g = new Float32Array(n); while (bords.reste) { const i = bords.sortir(); if (!g[i]) { g[i] = r; liste.push(i); } }
+  for (let i = P + L; i < n - P - L; i++) if (!libre[i] && d[i] < r) {      // milieu d'une partie fine : personne autour n'est plus loin de la surface
+    const m = d[i] + 0.3; let fin = true; for (let z = -P; fin && z <= P; z += P) for (let y = -L; fin && y <= L; y += L) for (let x = -1; x < 2; x++) { const j = i + x + y + z; if (!libre[j] && d[j] > m) { fin = false; break; } } if (fin && g[i] < r - d[i]) { if (!g[i]) liste.push(i); g[i] = r - d[i]; }
+  }
+  if (!liste.length) return; const pres = Math.ceil(1.8 * r) + 1;      // plein effet jusqu'à la nouvelle surface, puis un raccord en pente douce
+  let front = liste.slice(); for (let tour = 0; front.length && tour < pres + 7; tour++) { const perd = tour < pres ? 0.01 : 0.3, suite = []; for (const i of front) { const h = g[i] - perd; if (h > 0) for (const e of voisins) { const j = i + e; if (j > P && j < n - P && h > g[j]) { if (!g[j]) liste.push(j); g[j] = h; suite.push(j); } } } front = suite; }
+  const h = new Float32Array(liste.length); for (let tour = 0; tour < 3; tour++) { for (let k = 0; k < h.length; k++) { const i = liste[k]; h[k] = (2 * g[i] + g[i + 1] + g[i - 1] + g[i + L] + g[i - L] + g[i + P] + g[i - P]) / 8; } for (let k = 0; k < h.length; k++) g[liste[k]] = h[k]; }
+  voirLoin(liste, 2.9); for (const i of liste) { const s = (libre[i] ? d[i] : -d[i]) - g[i]; libre[i] = s > 0 ? 1 : 0; d[i] = Math.max(0.02, Math.min(1.8, Math.abs(s))); }
+}
+
 /* volume : d = distance signée à la surface, en cases (négative dedans) ; tri = triangle le plus proche, près de la surface */
-function mettreEnVolume(M, r, cases) {
+function* mettreEnVolume(M, r, cases) {         // par étapes : chaque « yield » laisse le Worker lire ses messages
   const k = r.fig_taille, S = souder(M.v, M.f), src = S.v, F0 = S.f, n3 = src.length, nT = F0.length / 3; let vol = 0, aire2 = 0;
   for (let i = 0; i < F0.length; i += 3) { const a = 3 * F0[i], b = 3 * F0[i + 1], c = 3 * F0[i + 2]; { const x = src[b] - src[a], y = src[b + 1] - src[a + 1], z = src[b + 2] - src[a + 2], X = src[c] - src[a], Y = src[c + 1] - src[a + 1], Z = src[c + 2] - src[a + 2]; aire2 += Math.hypot(y * Z - z * Y, z * X - x * Z, x * Y - y * X); } vol += src[a] * (src[b + 1] * src[c + 2] - src[b + 2] * src[c + 1]) + src[a + 1] * (src[b + 2] * src[c] - src[b] * src[c + 2]) + src[a + 2] * (src[b] * src[c + 1] - src[b + 1] * src[c]); }
   const bas = [Infinity, 0, Infinity], haut = [-Infinity, 0, -Infinity], pied = [Infinity, -Infinity, Infinity, -Infinity]; for (let i = 0; i < n3; i += 3) haut[1] = Math.max(haut[1], src[i + 1] * k);
@@ -88,8 +153,8 @@ function mettreEnVolume(M, r, cases) {
   const nx = Math.ceil((haut[0] - bas[0]) / pas) + 6, ny = Math.ceil((haut[1] - bas[1]) / pas) + 6, nz = Math.ceil((haut[2] - bas[2]) / pas) + 6, L = nx, P = nx * ny, n = P * nz, o = bas.map(x => x - 2.53 * pas), B = 1.8;
   const V = new Float64Array(n3); for (let i = 0; i < n3; i++) V[i] = (src[i] * k - o[i % 3]) / pas; const f = F0; if (vol < 0) for (let i = 0; i < f.length; i += 3) { const t = f[i]; f[i] = f[i + 1]; f[i + 1] = t; }
   const d = new Float32Array(n).fill(B), tri = new Int32Array(n).fill(-1);
-  const mesurer = garder => {                    // distance au triangle le plus proche (Ericson, « closest point on triangle »)
-    for (let t = 0; t < nT; t++) { if (garder && !garder[t]) continue;
+  const mesurer = (garder, B = 1.8, t0 = 0, t1 = nT) => {      // distance au triangle le plus proche (Ericson, « closest point on triangle »)
+    for (let t = t0; t < t1; t++) { if (garder && !garder[t]) continue;
       const a = 3 * f[3 * t], b = 3 * f[3 * t + 1], c = 3 * f[3 * t + 2], ax = V[a], ay = V[a + 1], az = V[a + 2], ux = V[b] - ax, uy = V[b + 1] - ay, uz = V[b + 2] - az, wx = V[c] - ax, wy = V[c + 1] - ay, wz = V[c + 2] - az;
       const qx = uy * wz - uz * wy, qy = uz * wx - ux * wz, qz = ux * wy - uy * wx, ql = Math.hypot(qx, qy, qz) || 1, uu = ux * ux + uy * uy + uz * uz, uw = ux * wx + uy * wy + uz * wz, ww = wx * wx + wy * wy + wz * wz, D = uu * ww - uw * uw;
       const x0 = Math.ceil(ax + Math.min(0, ux, wx) - B), x1 = Math.floor(ax + Math.max(0, ux, wx) + B), y0 = Math.ceil(ay + Math.min(0, uy, wy) - B), y1 = Math.floor(ay + Math.max(0, uy, wy) + B), z0 = Math.ceil(az + Math.min(0, uz, wz) - B), z1 = Math.floor(az + Math.max(0, uz, wz) + B);
@@ -104,81 +169,39 @@ function mettreEnVolume(M, r, cases) {
       }
     }
   };
-  // Des rayons suivent les trois axes. Ils notent où une surface coupe le pas entre deux cases voisines (mur : 1, 2 ou 4 selon l'axe)
-  // et comptent les surfaces passées ; une surface trouée fausse un axe, pas les trois.
+  // Où une surface coupe le pas entre deux cases voisines (mur : 1, 2 ou 4 selon l'axe).
   // Les cases sont prises un peu à côté de la grille, pareil pour les trois axes : aucune ne tombe pile sur une surface.
-  const pour = new Int8Array(n), contre = new Int8Array(n), delta = new Int8Array(n), mur = new Uint8Array(n), ecart = [1.37e-4, 2.11e-4, 3.07e-4];
+  const mur = new Uint8Array(n), ecart = [1.37e-4, 2.11e-4, 3.07e-4], N3 = [nx, ny, nz], S3 = [1, L, P];
   for (let axe = 0; axe < 3; axe++) {
-    const u = (axe + 1) % 3, w = (axe + 2) % 3, pu = [1, L, P][u], pw = [1, L, P][w], pa = [1, L, P][axe], na = [nx, ny, nz][axe], E = ecart[u], G = ecart[w], bit = 1 << axe; if (axe) delta.fill(0);
+    const u = (axe + 1) % 3, w = (axe + 2) % 3, pu = S3[u], pw = S3[w], pa = S3[axe], na = N3[axe], E = ecart[u], G = ecart[w], bit = 1 << axe;
     for (let t = 0; t < nT; t++) {
       const a = 3 * f[3 * t], b = 3 * f[3 * t + 1], c = 3 * f[3 * t + 2], au = V[a + u] - E, aw = V[a + w] - G, bu = V[b + u] - E, bw = V[b + w] - G, cu = V[c + u] - E, cw = V[c + w] - G, aire = (bu - au) * (cw - aw) - (bw - aw) * (cu - au); if (!aire) continue;
-      const sens = aire > 0 ? -1 : 1, j0 = Math.ceil(Math.min(aw, bw, cw)), j1 = Math.floor(Math.max(aw, bw, cw)), i0 = Math.ceil(Math.min(au, bu, cu)), i1 = Math.floor(Math.max(au, bu, cu));
+      const j0 = Math.ceil(Math.min(aw, bw, cw)), j1 = Math.floor(Math.max(aw, bw, cw)), i0 = Math.ceil(Math.min(au, bu, cu)), i1 = Math.floor(Math.max(au, bu, cu));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const A = ((bu - i) * (cw - j) - (bw - j) * (cu - i)) / aire, Q = ((cu - i) * (aw - j) - (cw - j) * (au - i)) / aire, C = 1 - A - Q; if (A < 0 || Q < 0 || C < 0) continue;
-        const x = Math.max(0, Math.min(na - 1, Math.ceil(A * V[a + axe] + Q * V[b + axe] + C * V[c + axe] - ecart[axe]))) * pa + i * pu + j * pw; delta[x] += sens; mur[x] |= bit;
+        mur[Math.max(0, Math.min(na - 1, Math.ceil(A * V[a + axe] + Q * V[b + axe] + C * V[c + axe] - ecart[axe]))) * pa + i * pu + j * pw] |= bit;
       }
     }
-    for (let i = pa; i < n; i++) if (axe === 2 || (axe === 1 ? i % P >= L : i % L)) delta[i] += delta[i - pa];      // nombre de surfaces passées depuis le bord
-    for (let i = 0; i < n; i++) {
-      const g = delta[i] !== 0, h = delta[i] !== delta[axe === 2 ? i % P + n - P : axe === 1 ? i - i % P + P - L + i % L : i - i % L + L - 1];      // vu d'un côté, vu de l'autre
-      if (g) { if (h) pour[i]++; } else if (!h) contre[i]++;
-    }
   }
-  const dedans = delta; let pile = new Int32Array(1 << 18), np = 0; const empiler = i => { if (np === pile.length) { const t = new Int32Array(2 * np); t.set(pile); pile = t; } pile[np++] = i; };
-  const border = vu => { for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) { const a = z * P + y * L; if (!z || !y || z === nz - 1 || y === ny - 1) vu.fill(2, a, a + nx); else vu[a] = vu[a + nx - 1] = 2; } };
-  const inonder = vu => {                        // vu : 1 = on ne passe pas ; rend 1 partout où l'on arrive depuis le bord de la grille
-    np = 0; border(vu);
-    for (let i = P; i < n - P; i++) if (!vu[i] && (vu[i - 1] === 2 || vu[i + 1] === 2 || vu[i - L] === 2 || vu[i + L] === 2 || vu[i - P] === 2 || vu[i + P] === 2)) {
-      vu[i] = 2; empiler(i); while (np) { const q = pile[--np]; if (!vu[q - 1]) { vu[q - 1] = 2; empiler(q - 1); } if (!vu[q + 1]) { vu[q + 1] = 2; empiler(q + 1); } if (!vu[q - L]) { vu[q - L] = 2; empiler(q - L); } if (!vu[q + L]) { vu[q + L] = 2; empiler(q + L); } if (!vu[q - P]) { vu[q - P] = 2; empiler(q - P); } if (!vu[q + P]) { vu[q + P] = 2; empiler(q + P); } }
-    }
-    for (let i = 0; i < n; i++) vu[i] = vu[i] === 2 ? 1 : 0; return vu;
-  };
-  const avancer = (vu, q) => {                   // de la case q vers ses voisines, sans traverser de surface
-    if (!vu[q - 1] && !(mur[q] & 1)) { vu[q - 1] = 2; empiler(q - 1); } if (!vu[q + 1] && !(mur[q + 1] & 1)) { vu[q + 1] = 2; empiler(q + 1); }
-    if (!vu[q - L] && !(mur[q] & 2)) { vu[q - L] = 2; empiler(q - L); } if (!vu[q + L] && !(mur[q + L] & 2)) { vu[q + L] = 2; empiler(q + L); }
-    if (!vu[q - P] && !(mur[q] & 4)) { vu[q - P] = 2; empiler(q - P); } if (!vu[q + P] && !(mur[q + P] & 4)) { vu[q + P] = 2; empiler(q + P); }
-  };
-  // Le dehors est ce qu'on atteint depuis le bord sans traverser de surface : juste même pour une peau creuse plus fine qu'une case (TRELLIS.2).
-  const atteint = new Uint8Array(n); np = 0; border(atteint); atteint[P + L + 1] = 2; empiler(P + L + 1); while (np) avancer(atteint, pile[--np]);
-  for (let i = 0; i < n; i++) dedans[i] = !atteint[i] || pour[i] > contre[i] ? 1 : 0;
-  // Une peau trop mince pour être imprimée (moins de 0,6 mm), ouverte quelque part : tout ce qu'elle entoure sur 5 côtés sur 6 est à remplir.
-  if (2 * (Math.abs(vol) / 6) / (aire2 / 2) * k < 0.6) {
-    const abri = contre.fill(0); let plein = 0, creux = 0;
-    for (const [pa, bit] of [[1, 1], [L, 2], [P, 4]]) {
-      const ligne = pa === 1 ? nx : pa === L ? ny : nz, debut = i => pa === 1 ? i % L === 0 : pa === L ? i % P < L : i < P;
-      for (let i = 0; i < n; i++) if (debut(i)) { let vu = 0; for (let q = 0, c = i; q < ligne; q++, c += pa) { if (mur[c] & bit) vu = 1; abri[c] += vu; } vu = 0; for (let q = ligne - 1, c = i + q * pa; q >= 0; q--, c -= pa) { abri[c] += vu; if (mur[c] & bit) vu = 1; } }
-    }
-    for (let i = 0; i < n; i++) if (dedans[i]) plein++; else if (abri[i] > 4) creux++;
-    if (creux > 0.3 * plein) {
-      // zone par zone, sans traverser de surface : le creux de la pièce est fermé de tous côtés presque partout, pas l'espace entre un bras et le ventre
-      const zone = new Uint8Array(n); for (let i = 0; i < n; i++) zone[i] = dedans[i] || abri[i] < 5 ? 1 : 0; border(zone);
-      for (let i = P; i < n - P; i++) if (!zone[i]) { const l = [i]; zone[i] = 2; let six = 0; for (let g = 0; g < l.length; g++) { if (abri[l[g]] > 5) six++; np = 0; avancer(zone, l[g]); while (np) l.push(pile[--np]); } if (six > 0.3 * l.length) for (const q of l) dedans[q] = 1; }
-      for (let tour = 0; tour < 3; tour++) for (let i = P; i < n - P; i++) if (!dedans[i] && abri[i] > 2 && dedans[i - 1] + dedans[i + 1] + dedans[i - L] + dedans[i + L] + dedans[i - P] + dedans[i + P] > 3) dedans[i] = 1;
-      for (let i = 0; i < n; i++) atteint[i] = dedans[i] ? 0 : 1;
-    }
+  yield 0.1; const tranche = Math.max(2000, Math.ceil(nT / 8)); for (let t = 0; t < nT; t += tranche) { mesurer(null, B, t, Math.min(nT, t + tranche)); yield 0.1 + 0.13 * t / nT; }
+  // Les modèles d'IA sont des peaux creuses, parfois trouées. Dedans et dehors se séparent comme des lacs : l'air forme de grandes poches,
+  // et une poche qui ne touche le dehors que par un passage bien plus étroit qu'elle est l'intérieur de la pièce. Sur une grille large, une case de bord en plus.
+  const libre = partager({ d, mur, n, L, P, N3, sol: (coupe - o[1]) / pas, cases: 1.6e6, H: H / pas });
+  yield 0.3;
+  // d'une peau double, ne garder que la paroi du dehors : devant elle, il y a des cases libres
+  const garder = new Uint8Array(nT); for (let i = 0; i < n; i++) if (libre[i] && tri[i] >= 0 && d[i] < 1) garder[tri[i]] = 1;
+  for (let t = 0; t < nT; t++) { if (garder[t]) continue;
+    const a = 3 * f[3 * t], b = 3 * f[3 * t + 1], c = 3 * f[3 * t + 2], ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2];
+    let qx = uy * wz - uz * wy, qy = uz * wx - ux * wz, qz = ux * wy - uy * wx; const l = Math.hypot(qx, qy, qz); if (!l) continue; qx /= l; qy /= l; qz /= l;
+    const mx = (V[a] + V[b] + V[c]) / 3, my = (V[a + 1] + V[b + 1] + V[c + 1]) / 3, mz = (V[a + 2] + V[b + 2] + V[c + 2]) / 3;
+    for (let s = 0.5; s < 1.2 && !garder[t]; s += 0.6) { const x = Math.floor(mx + s * qx), y = Math.floor(my + s * qy), z = Math.floor(mz + s * qz); for (let q = 0; q < 8; q++) { const X = x + (q & 1), Y = y + (q >> 1 & 1), Z = z + (q >> 2); if (libre[Z * P + Y * L + X] && (X - mx) * qx + (Y - my) * qy + (Z - mz) * qz > 0.1) { garder[t] = 1; break; } } }
   }
-  const matiere = Math.abs(vol) / 6 * (k / pas) ** 3, creuse = libre => { let q = 0; for (let i = 0; i < n; i++) if (!libre[i]) q++; return q > 500 && matiere < 0.5 * q; };      // peu de matière pour la place prise : une peau
-  const paroi = libre => {                       // d'une peau double, ne garder que la paroi du dehors : devant elle, il y a des cases libres
-    const g = new Uint8Array(nT); for (let t = 0; t < nT; t++) {
-      const a = 3 * f[3 * t], b = 3 * f[3 * t + 1], c = 3 * f[3 * t + 2], ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2];
-      let qx = uy * wz - uz * wy, qy = uz * wx - ux * wz, qz = ux * wy - uy * wx; const l = Math.hypot(qx, qy, qz); if (!l) continue; qx /= l; qy /= l; qz /= l;
-      const mx = (V[a] + V[b] + V[c]) / 3, my = (V[a + 1] + V[b + 1] + V[c + 1]) / 3, mz = (V[a + 2] + V[b + 2] + V[c + 2]) / 3;
-      for (let s = 0.5; s < 1.2 && !g[t]; s += 0.6) { const x = Math.floor(mx + s * qx), y = Math.floor(my + s * qy), z = Math.floor(mz + s * qz); for (let q = 0; q < 8; q++) { const X = x + (q & 1), Y = y + (q >> 1 & 1), Z = z + (q >> 2); if (libre[Z * P + Y * L + X] && (X - mx) * qx + (Y - my) * qy + (Z - mz) * qz > 0.1) { g[t] = 1; break; } } }
-    }
-    return g;
-  };
-  let double = creuse(atteint); mesurer(double ? paroi(atteint) : null);
-  // Les vides enfermés sont remplis. Si la pièce est une coque percée, les petits trous sont bouchés d'abord, sinon elle resterait creuse.
-  const dehors = inonder(Uint8Array.from(dedans)), large = atteint; for (let i = 0; i < n; i++) large[i] = dedans[i] || tri[i] >= 0 ? 1 : 0; inonder(large); let plein = 0, creux = 0;
-  for (let i = 0; i < n; i++) { if (!dehors[i]) plein++; else if (!large[i] && tri[i] < 0) creux++; }
-  if (creux > 0.05 * plein) {                    // du bord large jusqu'à la surface, sans la traverser
-    for (let i = 0; i < n; i++) if (large[i]) large[i] = 2; for (let tour = 0; tour < 5; tour++) { const bord = []; for (let i = P; i < n - P; i++) if (large[i] === 2 && (!large[i - 1] || !large[i + 1] || !large[i - L] || !large[i + L] || !large[i - P] || !large[i + P])) bord.push(i); np = 0; for (const i of bord) avancer(large, i); }
-    for (let i = 0; i < n; i++) dehors[i] = large[i] ? 1 : 0; if (!double && creuse(dehors)) { double = true; d.fill(B); tri.fill(-1); mesurer(paroi(dehors)); }
-  }
-  for (let i = 0; i < n; i++) dedans[i] = dehors[i] ? 0 : 1;
+  yield 0.35; d.fill(B); tri.fill(-1); for (let t = 0; t < nT; t += tranche) { mesurer(garder, B, t, Math.min(nT, t + tranche)); yield 0.35 + 0.1 * t / nT; } membrane(libre, d, n, L, P);
+  epaissir(libre, mur, d, n, L, P, MINCE / 2 / pas, (liste, loin) => { const t = new Uint8Array(nT); for (const i of liste) { if (tri[i] >= 0) t[tri[i]] = 1; if (d[i] > 1.79) d[i] = loin; } mesurer(t, loin); });
+  yield 0.5; const dedans = mur, pile = pileEntiers(); for (let i = 0; i < n; i++) dedans[i] = libre[i] ? 0 : 1;
   // Un seul morceau : ce qui flotte à côté est retiré.
-  const six = [-1, 1, -L, L, -P, P], num = pour.fill(0); let groupe = 0, mieux = 0, taille = 0; const tailles = [0];
-  for (let i = 0; i < n && groupe < 126; i++) if (dedans[i] && !num[i]) { let t = 0; num[i] = ++groupe; np = 0; empiler(i); while (np) { const q = pile[--np]; t++; for (let k = 0; k < 6; k++) { const g = q + six[k]; if (dedans[g] && !num[g]) { num[g] = groupe; empiler(g); } } } tailles.push(t); if (t > taille) { taille = t; mieux = groupe; } }
+  const six = [-1, 1, -L, L, -P, P], num = libre.fill(0); let groupe = 0, mieux = 0, taille = 0; const tailles = [0];
+  for (let i = 0; i < n && groupe < 126; i++) if (dedans[i] && !num[i]) { let t = 0; num[i] = ++groupe; pile.mettre(i); while (pile.reste) { const q = pile.sortir(); t++; for (let k = 0; k < 6; k++) { const g = q + six[k]; if (dedans[g] && !num[g]) { num[g] = groupe; pile.mettre(g); } } } tailles.push(t); if (t > taille) { taille = t; mieux = groupe; } }
   if (!mieux) throw new Error('Ce modèle 3D est trop fin pour être imprimé à cette taille.');
   for (let i = 0; i < n; i++) { if (dedans[i] && num[i] !== mieux && tailles[num[i]] < 0.05 * taille) dedans[i] = 0; d[i] = dedans[i] ? -Math.max(0.02, d[i]) : Math.max(0.02, d[i]); }
   let y = ny; for (let i = 0; i < n; i++) if (dedans[i]) { const q = ((i / L) | 0) % ny; if (q < y) y = q; } const sol = Math.max(coupe - o[1], (y + 0.5) * pas) / pas;
@@ -217,21 +240,21 @@ function couleurEn(G, i, faces, rvb) {           // couleur du modèle au point 
   const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2], px = x - V[a], py = y - V[a + 1], pz = z - V[a + 2];
   const uu = ux * ux + uy * uy + uz * uz, uw = ux * wx + uy * wy + uz * wz, ww = wx * wx + wy * wy + wz * wz, e = ux * px + uy * py + uz * pz, g = wx * px + wy * py + wz * pz, D = uu * ww - uw * uw || 1;
   let s = Math.max(0, Math.min(1, (ww * e - uw * g) / D)), m = Math.max(0, Math.min(1, (uu * g - uw * e) / D)); if (s + m > 1) { const q = s + m; s /= q; m /= q; }
-  const T = 3 * faces.de[t], [A, B, C] = faces.inverse ? [M.f[T + 1], M.f[T], M.f[T + 2]] : [M.f[T], M.f[T + 1], M.f[T + 2]], k = 1 - s - m; rvb[3] = 200; for (let q = 0; q < 3; q++) rvb[q] = 255 * (k * M.c[3 * A + q] + s * M.c[3 * B + q] + m * M.c[3 * C + q]);
+  const T = 3 * faces.de[t], [A, B, C] = faces.inverse ? [M.f[T + 1], M.f[T], M.f[T + 2]] : [M.f[T], M.f[T + 1], M.f[T + 2]], k = 1 - s - m; for (let q = 0; q < 3; q++) rvb[q] = 255 * (k * M.c[3 * A + q] + s * M.c[3 * B + q] + m * M.c[3 * C + q]);
   const image = faces.image[faces.groupe[t]]; if (!image) return; const u = k * M.uv[2 * A] + s * M.uv[2 * B] + m * M.uv[2 * C], v = k * M.uv[2 * A + 1] + s * M.uv[2 * B + 1] + m * M.uv[2 * C + 1];
-  const p = 4 * (Math.min(image.h - 1, Math.floor((v - Math.floor(v)) * image.h)) * image.w + Math.min(image.w - 1, Math.floor((u - Math.floor(u)) * image.w))); for (let q = 0; q < 3; q++) rvb[q] *= image.d[p + q] / 255; rvb[3] = image.habillee ? 2 * Math.max(0, image.d[p + 3] - 128) : 128;
+  const p = 4 * (Math.min(image.h - 1, Math.floor((v - Math.floor(v)) * image.h)) * image.w + Math.min(image.w - 1, Math.floor((u - Math.floor(u)) * image.w))); for (let q = 0; q < 3; q++) rvb[q] *= image.d[p + q] / 255;
 }
 function surface(G) {                            // cases du dedans qui touchent le dehors, et leur couleur d'origine
   if (G.peau) return G.peau; const { d, tri, n, L, P, M, S } = G, liste = []; for (let i = P; i < n - P; i++) if (d[i] < 0 && (d[i - 1] > 0 || d[i + 1] > 0 || d[i - L] > 0 || d[i + L] > 0 || d[i - P] > 0 || d[i + P] > 0)) liste.push(i);
-  const cases = Int32Array.from(liste), rvb = new Uint8Array(3 * cases.length), connu = new Uint8Array(cases.length), motif = new Uint8Array(cases.length); let avant = false;      // motif : confiance dans les motifs, pour le relief
+  const cases = Int32Array.from(liste), rvb = new Uint8Array(3 * cases.length), connu = new Uint8Array(cases.length); let avant = false;
   if (M.c) {
     // « souder » retire les triangles plats : on retrouve le numéro d'origine de chacun
     const de = new Uint32Array(S.f.length / 3), groupe = new Uint8Array(de.length), meme = (a, b) => M.v[3 * a] === M.v[3 * b] && M.v[3 * a + 1] === M.v[3 * b + 1] && M.v[3 * a + 2] === M.v[3 * b + 2]; let q = 0;
     M.groupes.forEach((g, k) => { for (let i = g.debut; i < g.debut + g.nombre; i += 3) { const [a, b, c] = [M.f[i], M.f[i + 1], M.f[i + 2]]; if (meme(a, b) || meme(b, c) || meme(c, a)) continue; de[q] = i / 3; groupe[q++] = k; } });
     const t0 = 3 * S.f[0], s0 = M.v[3 * M.f[3 * de[0]]] === S.v[t0] && M.v[3 * M.f[3 * de[0]] + 1] === S.v[t0 + 1] && M.v[3 * M.f[3 * de[0]] + 2] === S.v[t0 + 2];
-    const faces = { de, groupe, image: M.groupes.map(g => g.image), inverse: !s0 }, c = [0, 0, 0, 0]; cases.forEach((i, j) => { if (tri[i] < 0) return; couleurEn(G, i, faces, c); for (let q = 0; q < 3; q++) rvb[3 * j + q] = c[q]; motif[j] = c[3]; connu[j] = 1; }); avant = true;
+    const faces = { de, groupe, image: M.groupes.map(g => g.image), inverse: !s0 }, c = [0, 0, 0]; cases.forEach((i, j) => { if (tri[i] < 0) return; couleurEn(G, i, faces, c); for (let q = 0; q < 3; q++) rvb[3 * j + q] = c[q]; connu[j] = 1; }); avant = true;
   }
-  return G.peau = { cases, rvb, connu, motif, couleurs: avant };
+  return G.peau = { cases, rvb, connu, couleurs: avant };
 }
 function colorer(G, r, auto, bobines) {          // une étiquette par case : 0 dehors, 1, 2… les couleurs
   const { d, n, L, P, pas } = G, K = r.fig_couleurs, { cases, rvb, connu } = surface(G), e = new Uint8Array(n), m = cases.length, C = 96, d4 = new Uint8ClampedArray(4 * C * C), sus = []; for (let j = 0; j < m; j++) if (connu[j]) sus.push(j);
@@ -275,18 +298,29 @@ function mailler3D(G, e, K) {
   for (let i = P; i < n - P; i++) { const a = e[i]; for (const [pa, u, w] of [[1, L, P], [L, P, 1], [P, 1, L]]) { const b = e[i + pa]; if (a === b) continue; const A0 = num[i - u - w], B0 = num[i - w], C0 = num[i], D0 = num[i - u]; if (a) carre(a, A0, B0, C0, D0, b ? 0 : 1); if (b) carre(b, D0, C0, B0, A0, a ? 0 : 1); } }
   return { v, F, dehors };
 }
-let dernierVolume = null;
-function genererSculpture(M, r, cases, progres, auto, bobines) {
+/* Une étape après l'autre : chaque « yield [fraction, texte] » laisse le Worker lire ses messages, donc s'arrêter si un réglage a changé. */
+const finir = g => { for (;;) { const x = g.next(); if (x.done) return x.value; } };
+function* regarderTout(M) { M.vus ||= []; while (M.vus.length < REGARDS.length) { yield [M.vus.length / REGARDS.length, 'Lecture des motifs…']; M.vus.push(regarder(M, ...REGARDS[M.vus.length])); } M.regards = M.vus; }
+let dernierVolume = null, dernierFin = null;      // dernierVolume : celui de l'aperçu ; dernierFin : la pièce fine avant ses motifs, à une couleur
+function* genererSculpture(M, r, cases, auto, bobines) {
   if (!M) throw new Error("Ajoute d'abord une photo, puis lance la sculpture."); if (!(r.fig_taille > 0)) throw new Error('La taille doit être positive.');
-  const cle = [r.fig_taille, r.fig_socle, r.natif, r.pas, cases].join(); let G = dernierVolume && dernierVolume.cle === cle && dernierVolume.M === M ? dernierVolume : null;
-  if (!G) { dernierVolume = null; progres(0.05, 'Mise en volume…'); G = mettreEnVolume(M, r, cases); G.cle = cle; if (cases === CASES_APERCU) dernierVolume = G; }
-  const couleurs = r.fig_couleurs > 1 && M.c; progres(0.45, couleurs ? 'Répartition des couleurs…' : 'Construction du maillage…');
-  const q = { ...r, couches: r.couches.slice(0, r.fig_couleurs) }, col = couleurs ? colorer(G, q, auto, bobines) : null, e = col ? col.e : Uint8Array.from(G.d, x => x < 0 ? 1 : 0), motifs = M.c && (r.fig_motifs ?? 0.6) > 0; if (motifs) surface(G); if (!G.cle || cases !== CASES_APERCU) G.tri = null;
-  progres(0.65, 'Construction du maillage…'); const K = col ? r.fig_couleurs : 1, { v, F, dehors } = mailler3D(G, e, K); if (motifs) graver(G, r, v, F);
-  const visible = []; for (let k = 1; k <= K; k++) { const f = F[k], g = new Uint32Array(f.length); let p = 0; for (let i = 0; i < dehors[k].length; i++) if (dehors[k][i]) { g.set(f.subarray(6 * i, 6 * i + 6), p); p += 6; } visible.push(g.slice(0, p)); }
+  const petit = cases === CASES_APERCU, grave = (r.fig_motifs ?? 0.6) > 0; if (!petit && grave && M.c && !M.regards) for (const [x, t] of regarderTout(M)) yield [0.4 * x, t]; const d0 = petit ? 0 : 0.4, avance = x => d0 + (1 - d0) * x;
+  const couleurs = r.fig_couleurs > 1 && M.c, K = couleurs ? r.fig_couleurs : 1, cle = [r.fig_taille, r.fig_socle, r.natif, r.pas, cases].join(), pareil = x => x && x.cle === cle && x.M === M; let v, F = null, visible, col = null, pas;
+  if (!petit && !couleurs && pareil(dernierFin)) ({ v, visible, pas } = dernierFin); else {
+    let G = petit && pareil(dernierVolume) ? dernierVolume : null; if (!petit) dernierFin = null;
+    if (!G) { dernierVolume = null; yield [avance(0.02), 'Mise en volume…']; const e = mettreEnVolume(M, r, cases); for (;;) { const x = e.next(); if (x.done) { G = x.value; break; } yield [avance(x.value), 'Mise en volume…']; } G.cle = cle; if (petit) dernierVolume = G; }
+    yield [avance(0.55), couleurs ? 'Répartition des couleurs…' : 'Construction du maillage…'];
+    col = couleurs ? colorer(G, { ...r, couches: r.couches.slice(0, K) }, auto, bobines) : null; const e = col ? col.e : Uint8Array.from(G.d, x => x < 0 ? 1 : 0); if (!petit) G.tri = null;
+    yield [avance(0.65), 'Construction du maillage…']; const m = mailler3D(G, e, K); v = m.v; F = m.F; pas = G.pas; visible = [];
+    for (let k = 1; k <= K; k++) { const f = F[k], g = new Uint32Array(f.length); let p = 0; for (let i = 0; i < m.dehors[k].length; i++) if (m.dehors[k][i]) { g.set(f.subarray(6 * i, 6 * i + 6), p); p += 6; } visible.push(g.slice(0, p)); }
+    if (!petit && !couleurs) dernierFin = { M, cle, v, visible, pas };
+  }
+  if (M.regards && grave) {
+    yield [avance(0.75), 'Gravure des motifs…']; const g = graver(pas, r, M.regards, v, K === 1 ? visible : [...F.slice(1), ...visible], petit ? 0.3 : 0.2); v = g.v; if (K === 1) visible = g.listes; else { F = [null, ...g.listes.slice(0, K)]; visible = g.listes.slice(K); }
+  }
   const f = visible.length === 1 ? visible[0] : visible.reduce(joindre), m = K === 1 ? { v, f } : extraire(v, f);
-  progres(0.75, "Contrôle de l'étanchéité…"); const mod = mesurer(m, { ...r, mode: 'figurine', debout: true, sculpture: true, couches: col ? col.couches : r.couches }, cases !== CASES_APERCU);
-  if (col) { mod.parts = col.couches.map((c, k) => ({ couche: c, v, f: F[k + 1] })).filter(p => p.f.length); mod.volumes = col.couches.map((c, k) => volumeSous({ v, f: F[k + 1] }) / 1000); mod.palette = col.palette; mod.visible = visible; mod.v = v; if (cases !== CASES_APERCU) mod.etanche = mod.etanche && mod.parts.every(p => estEtanche({ v: p.v, f: p.f })); }
+  yield [avance(0.85), "Contrôle de l'étanchéité…"]; const mod = mesurer(m, { ...r, mode: 'figurine', debout: true, sculpture: true, couches: col ? col.couches : r.couches }, !petit);
+  if (col) { mod.parts = col.couches.map((c, k) => ({ couche: c, v, f: F[k + 1] })).filter(p => p.f.length); mod.volumes = col.couches.map((c, k) => volumeSous({ v, f: F[k + 1] }) / 1000); mod.palette = col.palette; mod.visible = visible; mod.v = v; if (!petit) mod.etanche = mod.etanche && mod.parts.every(p => estEtanche({ v: p.v, f: p.f })); }
   return mod;
 }
 function vueSculpture(mod, bobines) {
@@ -299,4 +333,4 @@ function fichiersSculpture(mod, bobines) {  // un STL par couleur, tous au même
   const t = ['Dans Flash Studio, sélectionne tous ces fichiers STL EN MÊME TEMPS pour les ouvrir.', "S'il demande si c'est un seul objet en plusieurs pièces, réponds OUI.", 'Puis donne sa bobine à chaque pièce :', '', ...mod.parts.map((p, i) => `  ${pieces[i].nom} : bobine ${p.couche.bobine + 1} (${nomCouleur(bobines[p.couche.bobine])})`)];
   return [...pieces, { nom: 'LISEZ-MOI.txt', d: new TextEncoder().encode('\ufeff' + t.join('\r\n') + '\r\n') }];
 }
-if (typeof module !== 'undefined') Object.assign(module.exports, { lireModele, genererSculpture, vueSculpture, fichiersSculpture, mettreEnVolume, CASES_APERCU, CASES_MAXI });
+if (typeof module !== 'undefined') Object.assign(module.exports, { lireModele, genererSculpture, finir, vueSculpture, fichiersSculpture, mettreEnVolume, CASES_APERCU, CASES_MAXI });
