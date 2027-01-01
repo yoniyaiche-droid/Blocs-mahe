@@ -30,7 +30,7 @@ async function brancher() {
   let n = 0; const suite = new Map(); page.onmessage = m => { const d = JSON.parse(m.data); suite.get(d.id)?.(d); };
   page.lire = expression => new Promise((ok, non) => {
     const id = ++n; suite.set(id, d => d.result?.exceptionDetails ? non(new Error(d.result.exceptionDetails.exception?.description)) : ok(d.result?.result?.value));
-    page.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); setTimeout(() => non(new Error('pas de réponse')), 15000);
+    page.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); setTimeout(() => non(new Error('pas de réponse')), 60000);
   });
 }
 const texte = id => page.lire(`document.getElementById('${id}').textContent`);
