@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
     /** Adresse réservée par Android aux pages contenues dans une application : elle ne passe pas par Internet. */
     private static final String ADRESSE = "https://appassets.androidplatform.net/";
     /** Les seuls serveurs joignables : ceux de la sculpture par IA et la vérification de la clé (atelier.js). Tout le reste est refusé. */
-    private static final List<String> SERVEURS = Arrays.asList("microsoft-trellis-2.hf.space", "trellis-community-trellis.hf.space", "vast-ai-triposg.hf.space", "huggingface.co");
+    private static final List<String> SERVEURS = Arrays.asList("upsampler-trellis-2.hf.space", "trellis-community-trellis.hf.space", "vast-ai-triposg.hf.space", "huggingface.co");
     private WebView vue;
     private ValueCallback<Uri[]> attente;
 
