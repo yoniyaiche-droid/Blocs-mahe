@@ -13,7 +13,9 @@ Le dossier `telephone/` contient la même application en page web, avec en plus 
   la largeur et la hauteur, le meilleur côté la profondeur), pose sur lui les couleurs des photos
   (`telephone/details.js`), regarde le résultat de neuf côtés et grave dans la pièce les motifs qu'il y voit
   (`telephone/motifs.js`, curseur « Relief des motifs » ; marche aussi pour un GLB ouvert, sans photo), puis en fait une pièce fermée, à la bonne taille, avec socle, en 1 à 4 couleurs
-  (un STL par bobine). Calcul gratuit par jour : 2 min sans compte, 5 min avec la clé d'un compte Hugging Face gratuit.
+  (un STL par bobine). Les modèles d'IA sont des peaux creuses, souvent doubles et parfois trouées : seule la couche du dessus est gardée, et un
+  trou de quelques millimètres est refermé en suivant la courbe autour (`telephone/sculpture.js`, `membrane`). Une ouverture plus large reste ouverte, comme
+  celle d'un vase. Calcul gratuit par jour : 2 min sans compte, 5 min avec la clé d'un compte Hugging Face gratuit.
   La clé ne va que chez Hugging Face : les serveurs de sculpture ne reçoivent qu'un laissez-passer d'un jour.
   Les modèles restent dans « Modèles », sur le téléphone ; on peut aussi y ouvrir un fichier GLB ou STL.
   Un modèle rangé sans les détails de la photo propose « Ajouter ta photo de face » : forme, couleurs et motifs sont repris sans nouveau calcul en ligne.

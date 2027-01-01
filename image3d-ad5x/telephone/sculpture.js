@@ -109,15 +109,49 @@ function partager({ d, mur, n, L, P, N3, sol, cases, H }) {
     if (!vu[i + L] && !(mur[i + L] & 2)) { vu[i + L] = a; suite.push(i + L); } if (!(b & 4) && !vu[i - P]) { vu[i - P] = a; suite.push(i - P); } if (!vu[i + P] && !(mur[i + P] & 4)) { vu[i + P] = a; suite.push(i + P); } } front = suite; }
   for (let i = 0; i < n; i++) vu[i] = vu[i] === 2 ? 1 : 0; return vu;
 }
-/* Là où dedans et dehors se touchent sans surface (un trou du modèle), une membrane lisse est tendue d'un bord à l'autre. */
-function membrane(libre, d, n, L, P) {
-  const voisins = [1, -1, L, -L, P, -P], ou = new Map(), liste = []; let bord = [];
-  for (let i = P; i < n - P; i++) if (d[i] >= 1.05) { const a = libre[i]; if (libre[i + 1] !== a || libre[i - 1] !== a || libre[i + L] !== a || libre[i - L] !== a || libre[i + P] !== a || libre[i - P] !== a) { ou.set(i, 0); bord.push(i); } } if (!bord.length) return;
-  for (const i of bord) liste.push(i); for (let tour = 0; tour < 5; tour++) { const suite = []; for (const i of bord) for (const e of voisins) { const j = i + e; if (j > P && j < n - P && d[j] >= 1.05 && !ou.has(j)) { ou.set(j, 0); suite.push(j); liste.push(j); } } bord = suite; }
+/* Là où dedans et dehors se touchent sans surface (un trou du modèle), une peau lisse est tendue d'un bord à l'autre ; elle suit la courbe de ce qui l'entoure : une boule reste une boule.
+   La peau passe par des points pris sur la vraie surface, autour du trou (fonction radiale r³, qui prolonge la courbure). */
+const RACCORD = 9;
+function* membrane(libre, mur, d, n, L, P) {
+  const voisins = [1, -1, L, -L, P, -P], trou = new Map(), bords = [], pas = [1, L, P], noter = i => { if (!trou.has(i)) { trou.set(i, 0); bords.push(i); } };
+  for (let i = P; i < n; i++) { const a = libre[i], m = mur[i]; for (let q = 0; q < 3; q++) { const j = i - pas[q]; if (libre[j] === a) continue; const ouvert = !(m >> q & 1); if (ouvert || d[i] >= 1.05) noter(i); if (ouvert || d[j] >= 1.05) noter(j); } }      // dedans et dehors voisins sans rien entre eux if (!bords.length) return;
+  const signe = i => libre[i] ? d[i] : -d[i], file = pileEntiers(), lieu = i => [i % L, ((i / L) | 0) % (P / L), (i / P) | 0];
+  let fait = 0; for (const debut of bords) {
+    if (trou.get(debut)) continue; if (!(++fait % 12)) yield; const ici = []; trou.set(debut, 1); file.mettre(debut);      // un trou après l'autre ; deux trous presque collés n'en font qu'un
+    while (file.reste) { const i = file.sortir(); ici.push(i); for (let z = -2; z <= 2; z++) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { const j = i + x + y * L + z * P; if (trou.get(j) === 0) { trou.set(j, 1); file.mettre(j); } } }
+    // tout autour, couche par couche : la zone à refaire, puis un collier de vraie surface (pas le bord même : sa direction est fausse)
+    const zone = new Map(ici.map(i => [i, 0])), collier = [], lisere = 5 + Math.max(3, Math.min(9, Math.round(0.35 * Math.sqrt(ici.length)))); let front = ici;
+    for (let t = 1; t <= lisere; t++) { const suite = []; for (const i of front) for (const e of voisins) { const j = i + e; if (j > 2 * P && j < n - 2 * P && !zone.has(j) && (t <= RACCORD || d[j] < 1)) { zone.set(j, t); suite.push(j); if (t > 4 && d[j] < 0.9) collier.push(j); } } front = suite; }
+    // points de la surface (et leur direction), bien répartis, 130 au plus
+    const points = [], brut = []; for (const i of collier) { const g = [0, 1, 2].map(a => { const e = [1, L, P][a]; return (signe(i + e) - signe(i - e)) / 2; }), l = Math.hypot(...g); if (l < 0.8 || l > 1.2) continue; const s = signe(i), c = lieu(i); brut.push([c[0] - s * g[0] / l, c[1] - s * g[1] / l, c[2] - s * g[2] / l, g[0] / l, g[1] / l, g[2] / l]); }
+    let ecart = 1; do { points.length = 0; const pris = new Set(); for (const p of brut) { const c = Math.floor(p[0] / ecart) + ',' + Math.floor(p[1] / ecart) + ',' + Math.floor(p[2] / ecart); if (!pris.has(c)) { pris.add(c); points.push(p); } } ecart *= 1.25; } while (points.length > Math.min(130, 40 + (ici.length >> 2)));
+    // un vrai trou est percé dans une surface continue : tout autour, elle regarde à peu près du même côté et la peau calculée passe bien par elle.
+    // Sinon (bord d'une ouverture, jonction de plusieurs pièces), on ne devine rien.
+    const cote = [3, 4, 5].map(a => points.reduce((t, p) => t + p[a], 0) / points.length), f = points.length >= 12 && Math.hypot(...cote) > 0.7 ? radiale(points) : null; let ecarts = 0, vrais = 0; if (f) for (let q = 0, saut = Math.max(1, brut.length / 300); q < brut.length; q += saut) { const p = brut[Math.floor(q)]; vrais++; if (Math.abs(f(p[0], p[1], p[2])) > 0.25) ecarts++; }
+    if (!f || ecarts > 0.5 * vrais) { film(ici.filter(i => d[i] >= 1.05), libre, d, n, L, P); continue; }
+    // la zone du trou prend les valeurs de cette peau ; plus loin, elle se fond dans la vraie surface
+    const pose = []; for (const [i, t] of zone) { if (t >= RACCORD) continue; const v = Math.max(-1.8, Math.min(1.8, f(...lieu(i)))), a = signe(i), part = Math.min(1, (RACCORD - t) / 5); if (t > 3 && d[i] < 1.05 && Math.abs(v - a) > 0.7) continue; pose.push(i, d[i] >= 1.05 ? v : part * v + (1 - part) * a); }
+    for (let q = 0; q < pose.length; q += 2) { const i = pose[q], s = pose[q + 1]; libre[i] = s > 0 ? 1 : 0; d[i] = Math.max(0.004, Math.min(1.8, Math.abs(s))); }
+  }
+}
+/* Fonction lisse, nulle sur les points et de pente 1 dans leur direction (points décalés de part et d'autre) ; légèrement adoucie. */
+function radiale(points) {
+  const c = [], b = [], n0 = points.length, mx = [0, 1, 2].map(a => points.reduce((s, p) => s + p[a], 0) / n0), h = 1.5; for (const p of points) for (const s of [h, -h]) { c.push([0, 1, 2].map(a => p[a] + s * p[3 + a] - mx[a])); b.push(s); }
+  const n = c.length, m = n + 4, A = Array.from({ length: m }, () => new Float64Array(m + 1)), r3 = (p, q) => { const l = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); return l * l * l; };
+  for (let i = 0; i < n; i++) { for (let j = 0; j < i; j++) A[i][j] = A[j][i] = r3(c[i], c[j]); A[i][i] = 0.05; A[i][n] = A[n][i] = 1; for (let a = 0; a < 3; a++) A[i][n + 1 + a] = A[n + 1 + a][i] = c[i][a]; A[i][m] = b[i]; }
+  for (let k = 0; k < m; k++) { let p = k; for (let i = k + 1; i < m; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i; if (Math.abs(A[p][k]) < 1e-9) return null; const t = A[p]; A[p] = A[k]; A[k] = t; for (let i = k + 1; i < m; i++) { const u = A[i], q = u[k] / t[k]; if (q) for (let j = k + 1; j <= m; j++) u[j] -= q * t[j]; } }
+  const w = new Float64Array(m); for (let i = m - 1; i >= 0; i--) { let s = A[i][m]; for (let j = i + 1; j < m; j++) s -= A[i][j] * w[j]; w[i] = s / A[i][i]; if (!Number.isFinite(w[i])) return null; }
+  return (x, y, z) => { x -= mx[0]; y -= mx[1]; z -= mx[2]; let s = w[n] + w[n + 1] * x + w[n + 2] * y + w[n + 3] * z; for (let i = 0; i < n; i++) { const p = c[i], X = x - p[0], Y = y - p[1], Z = z - p[2], l = X * X + Y * Y + Z * Z; s += w[i] * l * Math.sqrt(l); } return s; };
+}
+/* Un trou sans assez de surface autour pour deviner sa courbe : un simple film tendu. */
+function film(bord, libre, d, n, L, P) {
+  if (!bord.length) return;
+  const voisins = [1, -1, L, -L, P, -P], ou = new Map(), liste = [];
+  for (const i of bord) { liste.push(i); ou.set(i, 0); } for (let tour = 0; tour < 5; tour++) { const suite = []; for (const i of bord) for (const e of voisins) { const j = i + e; if (j > P && j < n - P && d[j] >= 1.05 && !ou.has(j)) { ou.set(j, 0); suite.push(j); liste.push(j); } } bord = suite; }
   const signe = i => (libre[i] ? 1 : -1) * Math.min(6, d[i]), val = new Float64Array(liste.length); liste.forEach((i, k) => { ou.set(i, k); val[k] = libre[i] ? 1.5 : -1.5; });
   const lien = new Int32Array(6 * liste.length), fixe = new Float64Array(6 * liste.length); liste.forEach((i, k) => voisins.forEach((e, g) => { const j = ou.get(i + e); lien[6 * k + g] = j === undefined ? -1 : j; if (j === undefined) fixe[6 * k + g] = d[i + e] >= 1.05 ? (libre[i + e] ? 6 : -6) : signe(i + e); }));
   for (let tour = 0; tour < 60; tour++) for (let k = 0; k < val.length; k++) { let s = 0; for (let g = 0; g < 6; g++) { const j = lien[6 * k + g]; s += j < 0 ? fixe[6 * k + g] : val[j]; } val[k] = s / 6; }
-  liste.forEach((i, k) => { libre[i] = val[k] > 0 ? 1 : 0; d[i] = Math.max(0.02, Math.min(1.8, Math.abs(val[k]))); });
+  liste.forEach((i, k) => { libre[i] = val[k] > 0 ? 1 : 0; d[i] = Math.max(0.004, Math.min(1.8, Math.abs(val[k]))); });
 }
 
 /* Une feuille, un fil ou un bord trop fin ne s'imprime pas : on lui donne l'épaisseur minimale, en gonflant sa vraie surface des deux côtés.
@@ -126,15 +160,17 @@ function epaissir(libre, mur, d, n, L, P, r, voirLoin) {
   const pas = [1, L, P], voisins = [1, -1, L, -L, P, -P], bords = pileEntiers(); let plein = 0, g = null; r = Math.max(1.2, Math.min(1.7, r)); for (let i = 0; i < n; i++) if (!libre[i]) plein++;
   const colle = i => { for (let z = -P; z <= P; z += P) for (let y = -L; y <= L; y += L) for (let x = -1; x < 2; x++) if (!libre[i + x + y + z]) return true; return false; };      // un pli posé sur la pièce n'est pas une feuille
   for (let i = P + L; i < n - P - L; i++) if (mur[i] && libre[i]) for (let a = 0; a < 3; a++) { const j = i - pas[a]; if (mur[i] & 1 << a && libre[j] && d[i] < 1.05 && d[j] < 1.05 && !colle(i) && !colle(j)) { bords.mettre(i); bords.mettre(j); } }
+  const sens = []; for (let z = 0; z < 2; z++) for (let y = z ? -1 : 0; y < 2; y++) for (let x = z || y ? -1 : 1; x < 2; x++) sens.push([x + y * L + z * P, Math.abs(x) + Math.abs(y) + z > 1 ? 2 : 3]);
+  const cerne = i => sens.some(([e, k]) => { let a = false, b = false; for (let t = 1; t <= k; t++) { const p = i + t * e, m = i - t * e; if (p < n && libre[p]) a = true; if (m >= 0 && libre[m]) b = true; } return a && b; });      // de l'air des deux côtés, tout près
   if (plein < 0.2 * bords.reste) r = 1.7;        // l'objet entier n'est qu'une feuille : autant la faire solide
   const liste = []; g = new Float32Array(n); while (bords.reste) { const i = bords.sortir(); if (!g[i]) { g[i] = r; liste.push(i); } }
   for (let i = P + L; i < n - P - L; i++) if (!libre[i] && d[i] < r) {      // milieu d'une partie fine : personne autour n'est plus loin de la surface
-    const m = d[i] + 0.3; let fin = true; for (let z = -P; fin && z <= P; z += P) for (let y = -L; fin && y <= L; y += L) for (let x = -1; x < 2; x++) { const j = i + x + y + z; if (!libre[j] && d[j] > m) { fin = false; break; } } if (fin && g[i] < r - d[i]) { if (!g[i]) liste.push(i); g[i] = r - d[i]; }
+    const m = d[i] + 0.3; let fin = true; for (let z = -P; fin && z <= P; z += P) for (let y = -L; fin && y <= L; y += L) for (let x = -1; x < 2; x++) { const j = i + x + y + z; if (!libre[j] && d[j] > m) { fin = false; break; } } if (fin && g[i] < r - d[i] && cerne(i)) { if (!g[i]) liste.push(i); g[i] = r - d[i]; }
   }
   if (!liste.length) return; const pres = Math.ceil(1.8 * r) + 1;      // plein effet jusqu'à la nouvelle surface, puis un raccord en pente douce
   let front = liste.slice(); for (let tour = 0; front.length && tour < pres + 7; tour++) { const perd = tour < pres ? 0.01 : 0.3, suite = []; for (const i of front) { const h = g[i] - perd; if (h > 0) for (const e of voisins) { const j = i + e; if (j > P && j < n - P && h > g[j]) { if (!g[j]) liste.push(j); g[j] = h; suite.push(j); } } } front = suite; }
   const h = new Float32Array(liste.length); for (let tour = 0; tour < 3; tour++) { for (let k = 0; k < h.length; k++) { const i = liste[k]; h[k] = (2 * g[i] + g[i + 1] + g[i - 1] + g[i + L] + g[i - L] + g[i + P] + g[i - P]) / 8; } for (let k = 0; k < h.length; k++) g[liste[k]] = h[k]; }
-  voirLoin(liste, 2.9); for (const i of liste) { const s = (libre[i] ? d[i] : -d[i]) - g[i]; libre[i] = s > 0 ? 1 : 0; d[i] = Math.max(0.02, Math.min(1.8, Math.abs(s))); }
+  voirLoin(liste, 2.9); for (const i of liste) { const s = (libre[i] ? d[i] : -d[i]) - g[i]; libre[i] = s > 0 ? 1 : 0; d[i] = Math.max(0.004, Math.min(1.8, Math.abs(s))); }
 }
 
 /* volume : d = distance signée à la surface, en cases (négative dedans) ; tri = triangle le plus proche, près de la surface */
@@ -194,16 +230,16 @@ function* mettreEnVolume(M, r, cases) {         // par étapes : chaque « yield
     const a = 3 * f[3 * t], b = 3 * f[3 * t + 1], c = 3 * f[3 * t + 2], ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2];
     let qx = uy * wz - uz * wy, qy = uz * wx - ux * wz, qz = ux * wy - uy * wx; const l = Math.hypot(qx, qy, qz); if (!l) continue; qx /= l; qy /= l; qz /= l;
     const mx = (V[a] + V[b] + V[c]) / 3, my = (V[a + 1] + V[b + 1] + V[c + 1]) / 3, mz = (V[a + 2] + V[b + 2] + V[c + 2]) / 3;
-    for (let s = 0.5; s < 1.2 && !garder[t]; s += 0.6) { const x = Math.floor(mx + s * qx), y = Math.floor(my + s * qy), z = Math.floor(mz + s * qz); for (let q = 0; q < 8; q++) { const X = x + (q & 1), Y = y + (q >> 1 & 1), Z = z + (q >> 2); if (libre[Z * P + Y * L + X] && (X - mx) * qx + (Y - my) * qy + (Z - mz) * qz > 0.1) { garder[t] = 1; break; } } }
+    for (let s = 0.5; s < 1.2 && !garder[t]; s += 0.6) { const x = Math.floor(mx + s * qx), y = Math.floor(my + s * qy), z = Math.floor(mz + s * qz); for (let q = 0; q < 8; q++) { const X = x + (q & 1), Y = y + (q >> 1 & 1), Z = z + (q >> 2); const j = Z * P + Y * L + X, h = (X - mx) * qx + (Y - my) * qy + (Z - mz) * qz; if (libre[j] && h > 0.1 && h < 1.6 && d[j] > h - 0.15) { garder[t] = 1; break; } } }      // pas si une autre couche passe devant : deux couches proches ne font pas une paroi fine
   }
-  yield 0.35; d.fill(B); tri.fill(-1); for (let t = 0; t < nT; t += tranche) { mesurer(garder, B, t, Math.min(nT, t + tranche)); yield 0.35 + 0.1 * t / nT; } membrane(libre, d, n, L, P);
+  yield 0.35; d.fill(B); tri.fill(-1); for (let t = 0; t < nT; t += tranche) { mesurer(garder, B, t, Math.min(nT, t + tranche)); yield 0.35 + 0.1 * t / nT; } for (const _ of membrane(libre, mur, d, n, L, P)) yield 0.46;
   epaissir(libre, mur, d, n, L, P, MINCE / 2 / pas, (liste, loin) => { const t = new Uint8Array(nT); for (const i of liste) { if (tri[i] >= 0) t[tri[i]] = 1; if (d[i] > 1.79) d[i] = loin; } mesurer(t, loin); });
   yield 0.5; const dedans = mur, pile = pileEntiers(); for (let i = 0; i < n; i++) dedans[i] = libre[i] ? 0 : 1;
   // Un seul morceau : ce qui flotte à côté est retiré.
   const six = [-1, 1, -L, L, -P, P], num = libre.fill(0); let groupe = 0, mieux = 0, taille = 0; const tailles = [0];
   for (let i = 0; i < n && groupe < 126; i++) if (dedans[i] && !num[i]) { let t = 0; num[i] = ++groupe; pile.mettre(i); while (pile.reste) { const q = pile.sortir(); t++; for (let k = 0; k < 6; k++) { const g = q + six[k]; if (dedans[g] && !num[g]) { num[g] = groupe; pile.mettre(g); } } } tailles.push(t); if (t > taille) { taille = t; mieux = groupe; } }
   if (!mieux) throw new Error('Ce modèle 3D est trop fin pour être imprimé à cette taille.');
-  for (let i = 0; i < n; i++) { if (dedans[i] && num[i] !== mieux && tailles[num[i]] < 0.05 * taille) dedans[i] = 0; d[i] = dedans[i] ? -Math.max(0.02, d[i]) : Math.max(0.02, d[i]); }
+  for (let i = 0; i < n; i++) { if (dedans[i] && num[i] !== mieux && tailles[num[i]] < 0.05 * taille) dedans[i] = 0; d[i] = dedans[i] ? -Math.max(0.004, d[i]) : Math.max(0.004, d[i]); }
   let y = ny; for (let i = 0; i < n; i++) if (dedans[i]) { const q = ((i / L) | 0) % ny; if (q < y) y = q; } const sol = Math.max(coupe - o[1], (y + 0.5) * pas) / pas;
   for (let z = 0; z < nz; z++) for (let q = 0; q < ny; q++) {
     const c = sol - q; if (c > -2.5) for (let x = 0, i = z * P + q * L; x < nx; x++, i++) if (c > d[i]) d[i] = Math.min(B, c) || 0.02;
@@ -289,7 +325,7 @@ function mailler3D(G, e, K) {
     x /= m; y /= m; z /= m;
     if (bord) {                                  // ramené sur la surface exacte
       const a = (1 - y) * (1 - z), b = y * (1 - z), c = (1 - y) * z, g = y * z, gx = a * (D[1] - D[0]) + b * (D[3] - D[2]) + c * (D[5] - D[4]) + g * (D[7] - D[6]), h0 = D[0] + x * (D[1] - D[0]), h1 = D[2] + x * (D[3] - D[2]), h2 = D[4] + x * (D[5] - D[4]), h3 = D[6] + x * (D[7] - D[6]);
-      const gy = (1 - z) * (h1 - h0) + z * (h3 - h2), gz = (1 - y) * (h2 - h0) + y * (h3 - h1), w = a * h0 + b * h1 + c * h2 + g * h3, l = Math.max(0.25, gx * gx + gy * gy + gz * gz), serre = t => Math.max(0.05, Math.min(0.95, t)); x = serre(x - w * gx / l); y = serre(y - w * gy / l); z = serre(z - w * gz / l);
+      const gy = (1 - z) * (h1 - h0) + z * (h3 - h2), gz = (1 - y) * (h2 - h0) + y * (h3 - h1), w = a * h0 + b * h1 + c * h2 + g * h3, l = Math.max(0.25, gx * gx + gy * gy + gz * gz), serre = t => Math.max(0.01, Math.min(0.99, t)); x = serre(x - w * gx / l); y = serre(y - w * gy / l); z = serre(z - w * gz / l);
     }
     v[3 * s] = o[0] + (i % L + x) * pas; v[3 * s + 1] = o[1] + (((i / L) | 0) % ny + y) * pas; v[3 * s + 2] = o[2] + (((i / P) | 0) + z) * pas;
   }

@@ -80,13 +80,13 @@ function regarder(M, tour, haut) {
     }
     zone[dans[i]]++; versLab(Math.min(1, k[0]), Math.min(1, k[1]), Math.min(1, k[2]), lab, 0); Q[i] = lab[0] + 0.35 * lab[2];      // un or sur du brun ressort mieux qu'un simple reflet gris
   }
-  if (zone[1] && zone[2]) { const u = Float32Array.from(dans, x => x === 1 ? 1 : x ? -1 : 0), f = flouter(u, w, h, 5); zone[1] = zone[2] = 0; for (let i = 0; i < m; i++) if (dans[i]) zone[dans[i] = f[i] >= 0 ? 1 : 2]++; }      // sans les petites taches isolées
-  // la partie couverte par la photo et celle peinte par l'IA sont lues à part : leur raccord n'est pas un motif
-  const lire = () => { const L = [1, 2].filter(z => zone[z] > 0.002 * m).map(z => motifs(Q, zone[3 - z] ? dans.map(x => x === z ? 1 : 0) : dans.map(x => x ? 1 : 0), w, h, NET)); return L.length > 1 ? L[0].map((x, i) => x + L[1][i]) : L[0] || new Float32Array(m); };
+  const brut = dans.slice(); if (zone[1] && zone[2]) { const u = Float32Array.from(dans, x => x === 1 ? 1 : x ? -1 : 0), f = flouter(u, w, h, 5); zone[1] = zone[2] = 0; for (let i = 0; i < m; i++) if (dans[i]) zone[dans[i] = f[i] >= 0 ? 1 : 2]++; }      // sans les petites taches isolées
+  // la partie couverte par la photo et celle peinte par l'IA sont lues à part : leur raccord n'est pas un motif, et les points mélangés du raccord ne comptent pas
+  let couture = null; if (zone[1] && zone[2]) { const u = new Uint8Array(m).fill(1); for (let i = w; i < m - w; i++) if (dans[i] && (dans[i - 1] === 3 - dans[i] || dans[i + 1] === 3 - dans[i] || dans[i - w] === 3 - dans[i] || dans[i + w] === 3 - dans[i])) u[i] = 0; couture = distances(u, w, h, -1); }
+  const lire = () => { const L = [1, 2].filter(z => zone[z] > 0.002 * m).map(z => motifs(Q, zone[3 - z] ? dans.map((x, i) => x === z && brut[i] === z && couture[i] >= 3 ? 1 : 0) : dans.map(x => x ? 1 : 0), w, h, NET)); return L.length > 1 ? L[0].map((x, i) => x + L[1][i]) : L[0] || new Float32Array(m); };
   // au bord d'un bras qui passe devant le corps, la différence de couleur n'est pas un motif
   const seul = new Uint8Array(m); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (dans[i] && Math.abs(z[i] - z[i - 1]) < SAUT && Math.abs(z[i] - z[i + 1]) < SAUT && Math.abs(z[i] - z[i - w]) < SAUT && Math.abs(z[i] - z[i + w]) < SAUT) seul[i] = 1; }
-  const loin = distances(seul, w, h, -1), r = lire(), relief = new Int8Array(m), sur = new Uint8Array(m), marge = 0.012 * NET; let couture = null;
-  if (zone[1] && zone[2]) { const u = new Uint8Array(m).fill(1); for (let i = w; i < m - w; i++) if (dans[i] && (dans[i - 1] === 3 - dans[i] || dans[i + 1] === 3 - dans[i] || dans[i - w] === 3 - dans[i] || dans[i + w] === 3 - dans[i])) u[i] = 0; couture = distances(u, w, h, -1); }
+  const loin = distances(seul, w, h, -1), r = lire(), relief = new Int8Array(m), sur = new Uint8Array(m), marge = 0.012 * NET;
   for (let i = 0; i < m; i++) if (dans[i]) { if (couture) r[i] *= lisser(3, 9, couture[i]); relief[i] = Math.round(127 * Math.max(-1, Math.min(1, r[i]))); sur[i] = Math.round(255 * lisser(0.25 * marge, marge, loin[i])); }
   return { X, Y, Z, ox, oy, w, h, z, relief, sur, Q: M.garderImages ? Q : null };
 }
