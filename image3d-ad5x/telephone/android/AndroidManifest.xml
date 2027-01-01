@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aucune permission demandée : ni Internet, ni accès aux photos (Android ne transmet que l'image choisie). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.image3d.ad5x">
+    <application android:label="Image3D AD5X" android:icon="@mipmap/icone" android:theme="@style/Theme" android:supportsRtl="false">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

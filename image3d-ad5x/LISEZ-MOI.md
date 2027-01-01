@@ -7,7 +7,7 @@ Transforme une image (JPG, PNG, WebP, TIFF, BMP) en modèle 3D pour la Flashforg
 Le dossier `telephone/` contient la même application en une seule page web : aucune installation, et la photo
 ne quitte pas le téléphone. Pour la refabriquer :
 ```
-npm i three@0.128.0 manifold-3d@4.0.0
+npm i three@0.128.0 manifold-3d@4.0.0 @fontsource-variable/hanken-grotesk@5.2.8
 python3 telephone/construire.py . image3d.html
 ```
 Le moteur (`telephone/moteur.js`) suit `moteur.py` : un changement de calcul se fait dans les deux.

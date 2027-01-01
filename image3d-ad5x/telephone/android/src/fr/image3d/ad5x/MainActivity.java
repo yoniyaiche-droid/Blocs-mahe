@@ -1,0 +1,158 @@
+package fr.image3d.ad5x;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.IOException;
+import java.io.OutputStream;
+
+/** Affiche la page Image3D contenue dans l'application, et lui donne accès aux photos et aux téléchargements. */
+public class MainActivity extends Activity {
+    private static final int CHOIX_PHOTO = 1;
+    private WebView vue;
+    private ValueCallback<Uri[]> attente;
+
+    @Override
+    protected void onCreate(Bundle etat) {
+        super.onCreate(etat);
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        vue = new WebView(this);
+        vue.setBackgroundColor(0xFF0F2A2E);
+        WebSettings r = vue.getSettings();
+        r.setJavaScriptEnabled(true);
+        r.setDomStorageEnabled(true);                       // réglages et bobines retenus
+        r.setTextZoom(Math.min(r.getTextZoom(), 115));      // au-delà, les boutons ne tiennent plus en largeur
+        vue.addJavascriptInterface(new Telephone(), "Telephone");
+        vue.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q) {
+                return true;                                // rien d'autre que la page de l'application
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                Toast.makeText(MainActivity.this, "Mémoire insuffisante : choisis une qualité moins fine.", Toast.LENGTH_LONG).show();
+                ((ViewGroup) v.getParent()).removeView(v);
+                v.destroy();
+                vue = null;
+                recreate();
+                return true;
+            }
+        });
+        vue.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> retour, FileChooserParams p) {
+                if (attente != null) attente.onReceiveValue(null);
+                attente = retour;
+                try {
+                    startActivityForResult(p.createIntent(), CHOIX_PHOTO);
+                } catch (ActivityNotFoundException e) {
+                    attente = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        setContentView(vue);
+        vue.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onActivityResult(int demande, int resultat, Intent donnees) {
+        super.onActivityResult(demande, resultat, donnees);
+        if (demande != CHOIX_PHOTO || attente == null) return;
+        attente.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultat, donnees));
+        attente = null;
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (vue != null) vue.destroy();
+        super.onDestroy();
+    }
+
+    /** Appelé par la page (app.js, ecrireTelephone) : écrit un fichier par morceaux dans Téléchargements. */
+    private final class Telephone {
+        private Uri fichier;
+        private String type;
+        private OutputStream flux;
+
+        @JavascriptInterface
+        public synchronized boolean ouvrir(String nom, String type) {
+            fermer(false);
+            try {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, nom);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, type);
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                this.type = type;
+                fichier = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (fichier != null) flux = getContentResolver().openOutputStream(fichier);
+            } catch (IOException | RuntimeException e) {
+                // refusé par le téléphone : la page affiche l'échec
+            }
+            return flux != null;
+        }
+
+        @JavascriptInterface
+        public synchronized boolean ecrire(String base64) {
+            try {
+                flux.write(Base64.decode(base64, Base64.DEFAULT));
+                return true;
+            } catch (IOException | RuntimeException e) {
+                return false;
+            }
+        }
+
+        /** Termine le fichier et rend son vrai nom (Android ajoute « (1) » s'il existe déjà), ou "" en cas d'échec. */
+        @JavascriptInterface
+        public synchronized String fermer(boolean garder) {
+            OutputStream f = flux;
+            flux = null;
+            if (f == null) return "";
+            try {
+                f.close();
+                if (garder) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    getContentResolver().update(fichier, v, null, null);
+                    try (Cursor c = getContentResolver().query(fichier, new String[]{MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
+                        if (c != null && c.moveToFirst()) return c.getString(0);
+                    }
+                }
+            } catch (IOException | RuntimeException e) {
+                // disque plein, par exemple : le fichier incomplet est effacé ci-dessous
+            }
+            getContentResolver().delete(fichier, null, null);
+            return "";
+        }
+
+        @JavascriptInterface
+        public synchronized void partager() {
+            if (fichier == null) return;
+            Intent envoi = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, fichier)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(envoi, "Envoyer le fichier"));
+        }
+    }
+}

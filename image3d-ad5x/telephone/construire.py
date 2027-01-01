@@ -1,7 +1,8 @@
 """Assemble la version téléphone en une seule page : python3 construire.py DOSSIER_NPM SORTIE.html
 
-DOSSIER_NPM doit contenir node_modules/three (0.128.0) et node_modules/manifold-3d (4.0.0) :
-    npm i three@0.128.0 manifold-3d@4.0.0
+DOSSIER_NPM doit contenir node_modules/three (0.128.0) node_modules/manifold-3d (4.0.0)
+et node_modules/@fontsource-variable/hanken-grotesk (5.2.8) :
+    npm i three@0.128.0 manifold-3d@4.0.0 @fontsource-variable/hanken-grotesk@5.2.8
 """
 import base64
 import sys
@@ -14,8 +15,11 @@ assert solides.count("export default Module;") == 1
 # L'adresse est fictive et jamais appelée : le fichier .wasm est déjà dans la page.
 solides = solides.replace("export default Module;", "").replace("import.meta.url", '"https://moteur.invalid/manifold.js"')
 licence = "/* manifold-3d 4.0.0, licence Apache 2.0, https://github.com/elalish/manifold */\n"
+police = base64.b64encode((npm / "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2").read_bytes()).decode()
+police = ('/* Hanken Grotesk, licence OFL 1.1 */\n@font-face{font-family:"Hanken Grotesk";font-weight:100 900;font-display:swap;'
+          'src:url(data:font/woff2;base64,' + police + ') format("woff2")}\n')
 morceaux = {
-    "STYLE": (ici / "style.css").read_text(encoding="utf-8"),
+    "STYLE": police + (ici / "style.css").read_text(encoding="utf-8"),
     "THREE": (npm / "three/build/three.min.js").read_text(encoding="utf-8"),
     "ORBIT": (npm / "three/examples/js/controls/OrbitControls.js").read_text(encoding="utf-8"),
     "MOTEUR": licence + solides + "\n" + (ici / "moteur.js").read_text(encoding="utf-8"),

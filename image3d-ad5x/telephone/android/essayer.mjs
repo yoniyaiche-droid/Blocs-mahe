@@ -1,0 +1,92 @@
+// Essaie l'application sur un Android branché ou virtuel (Node 22, adb) :
+//   node essayer.mjs APPLI-ESSAI.apk PHOTO.jpg DOSSIER_CAPTURES
+// L'APK doit être fabriqué avec --essai. Tout passe par de vrais appuis sur l'écran.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+
+const [apk, photo, captures] = process.argv.slice(2), APPLI = 'fr.image3d.ad5x';
+const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 30 }), sh = c => adb('shell', c).toString().trim();
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const verifier = (test, texte) => { console.log(test ? 'OK   ' : 'ECHEC', texte); if (!test) process.exitCode = 1; };
+const capture = nom => fs.writeFileSync(`${captures}/${nom}.png`, adb('exec-out', 'screencap', '-p'));
+async function attendre(quoi, test, ms = 30000) {
+  const fin = Date.now() + ms; let v;
+  while (Date.now() < fin) { try { v = await test(); if (v) return v; } catch (e) { v = e.message; } await pause(400); }
+  capture('bloque'); throw new Error(`Attente trop longue : ${quoi} (${v})`);
+}
+
+let page;
+async function brancher() {
+  await attendre('la page', async () => {
+    adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${sh(`pidof ${APPLI}`)}`);
+    const t = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => x.type === 'page');
+    page = new WebSocket(t.webSocketDebuggerUrl); await new Promise((ok, non) => { page.onopen = ok; page.onerror = non; }); return true;
+  });
+  let n = 0; const suite = new Map(); page.onmessage = m => { const d = JSON.parse(m.data); suite.get(d.id)?.(d); };
+  page.lire = expression => new Promise((ok, non) => {
+    const id = ++n; suite.set(id, d => d.result?.exceptionDetails ? non(new Error(d.result.exceptionDetails.exception?.description)) : ok(d.result?.result?.value));
+    page.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); setTimeout(() => non(new Error('pas de réponse')), 15000);
+  });
+}
+const texte = id => page.lire(`document.getElementById('${id}').textContent`);
+function ecran() { sh('uiautomator dump /sdcard/e.xml'); return sh('cat /sdcard/e.xml').match(/<node [^>]*>/g) || []; }
+const centre = n => { const [a, b, c, d] = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); return `${(a + c) >> 1} ${(b + d) >> 1}`; };
+let haut = 0;                                      // hauteur de la barre d'état, au-dessus de la page
+async function appuyer(selecteur) {
+  const [x, y] = await page.lire(`(()=>{const e=document.querySelector('${selecteur}');e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()`);
+  sh(`input tap ${Math.round(x)} ${Math.round(y + haut)}`); await pause(500);
+}
+const calme = () => attendre("l'aperçu", async () => /mm/.test(await texte('mesures')) && !/Calcul|Préparation/.test(await texte('attente')));
+const creer = async () => { await appuyer('#action'); await attendre('le calcul', async () => /Enregistrer/.test(await texte('action')) && !await page.lire("document.getElementById('action').disabled"), 90000); };
+const enregistrer = async () => { await appuyer('#action'); return attendre("l'enregistrement", async () => (await texte('message')).match(/^(.+) est dans le dossier/)?.[1], 60000); };
+const recuperer = nom => { adb('pull', `/sdcard/Download/${nom}`, `${captures}/recu`); return fs.readFileSync(`${captures}/recu`); };
+
+fs.mkdirSync(captures, { recursive: true });
+sh('rm -rf /sdcard/Download/*; mkdir -p /sdcard/Pictures'); adb('push', photo, '/sdcard/Pictures/essai.jpg');
+sh('content call --uri content://media --method scan_volume --arg external_primary');
+adb('install', '-r', apk); sh(`am start -W -n ${APPLI}/.MainActivity`);
+await brancher(); await calme(); await pause(1500); capture('1_ouverture');
+console.log('Android', sh('getprop ro.build.version.release'), '|', await page.lire('navigator.userAgent.match(/Chrome.\\d+/)[0]'), '|', await page.lire('innerWidth+"x"+innerHeight'));
+haut = Number(ecran().find(n => /class="android.webkit.WebView"/.test(n)).match(/bounds="\[\d+,(\d+)\]/)[1]);
+verifier(haut > 0, `la page commence sous la barre d'état (${haut} px)`);
+verifier(await page.lire('document.documentElement.scrollWidth <= innerWidth'), 'rien ne dépasse en largeur');
+
+let nom; await creer(); nom = await enregistrer(); let f = recuperer(nom);
+verifier(nom === 'exemple_relief.stl' && f.length === 84 + 50 * f.readUInt32LE(80) && f.readUInt32LE(80) > 1e5, `STL dans Téléchargements : ${nom}, ${f.length} octets`);
+capture('2_enregistre');
+nom = await enregistrer(); verifier(/\(1\)/.test(nom), `deuxième fois, sans écraser : ${nom}`);
+await appuyer('#partager'); await pause(2500); capture('3_partage');
+const feuille = sh('dumpsys activity activities | grep -iE "topResumed|mResumed" | head -2'); verifier(/chooser|resolver/i.test(feuille), 'menu de partage ouvert'); sh('input keyevent 4'); await pause(800);
+
+await appuyer('label.photo'); await pause(3500); capture('4_choix');
+let choisi = null;
+for (let i = 0; i < 4 && !choisi; i++) {           // selon la version : liste de fichiers ou grille de photos
+  const n = ecran(); choisi = n.find(x => /text="essai.jpg"/.test(x)) || n.find(x => /content-desc="(Photo|Image)[^"]*(taken|\d)/i.test(x)) || n.find(x => /resource-id="[^"]*(icon_thumb|icon_thumbnail)"/.test(x));
+  if (!choisi) { console.log(n.map(x => x.match(/text="[^"]+"|content-desc="[^"]+"/g)).filter(Boolean).slice(0, 25).join(' ; ')); await pause(1500); }
+}
+sh(`input tap ${centre(choisi)}`); await pause(1500);
+const ajouter = ecran().find(x => /text="(Add|Done|Select|Open)[^"]*"/.test(x)); if (ajouter && !/image3d/.test(sh('dumpsys activity activities | grep -i topResumed | head -1'))) sh(`input tap ${centre(ajouter)}`);
+await attendre('la photo', async () => (await texte('attente')) === ''); await calme(); await pause(800); capture('5_photo');
+verifier(/× 133/.test(await texte('mesures')), `photo choisie dans la galerie : ${await texte('mesures')}`);
+
+await appuyer('[data-seg=mode][data-v=paliers]'); await calme(); await appuyer('#bobine-2'); await pause(500); capture('6_teintes');
+await appuyer('[data-teinte=jaune]'); await calme(); await creer(); nom = await enregistrer(); f = recuperer(nom);
+verifier(/_couleurs\.zip$/.test(nom) && f.readUInt32LE(0) === 0x04034b50, `zip des couleurs : ${nom}, ${f.length} octets`); capture('7_couleurs');
+
+await appuyer('[data-onglet=fichiers]'); await appuyer('#nom'); await pause(1200); capture('8_clavier');
+verifier(await page.lire("(()=>{const r=document.getElementById('nom').getBoundingClientRect();return document.activeElement.id==='nom'&&r.bottom<=innerHeight&&r.top>=0})()"), 'le nom reste visible au-dessus du clavier'); sh('input keyevent 4'); await pause(600);
+
+sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await pause(2500); capture('9_couche');
+verifier(/× 133/.test(await texte('mesures')), 'la photo reste là quand le téléphone est tourné'); sh('settings put system user_rotation 0'); await pause(1500);
+
+await appuyer('[data-onglet=type]'); await appuyer('[data-seg=mode][data-v=relief]'); await appuyer('[data-onglet=taille]'); await appuyer('[data-remplir]');
+await page.lire("(()=>{const q=document.getElementById('qualite');q.value='0.08';q.dispatchEvent(new Event('change',{bubbles:true}))})()"); await calme();
+const info = await texte('info-finesse'), debut = Date.now(); await appuyer('#action');
+const fin = await attendre('la grande pièce', async () => { const a = await texte('action'), m = await texte('message'); return /Enregistrer/.test(a) ? a : /mémoire/.test(m) && m; }, 150000).catch(e => e.message);
+console.log('grande pièce :', info, '->', fin, `${Math.round((Date.now() - debut) / 1000)} s`); capture('10_grande');
+verifier(sh(`pidof ${APPLI}`) !== '', "l'application ne se ferme pas");
+
+sh(`am force-stop ${APPLI}`); sh(`am start -W -n ${APPLI}/.MainActivity`); await brancher(); await calme();
+verifier(await page.lire("JSON.parse(localStorage.getItem('image3d-ad5x')).bobines[2].join()==='250,215,40'"), 'bobines retenues après fermeture'); capture('11_retour');
+sh('input keyevent 3'); await pause(1000); sh('input swipe 300 1500 300 300 300'); await pause(1500); capture('12_icone');
+console.log('erreurs Java :', sh(`logcat -d -s AndroidRuntime:E | grep -c ${APPLI} || true`)); process.exit();

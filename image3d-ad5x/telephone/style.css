@@ -22,7 +22,8 @@ header:focus-within:not(:has(:focus-visible)) label.photo{outline:0}
 .seg button{flex:1 1 auto;min-height:44px;background:none;padding:0 10px;border-radius:9px;font-weight:600}
 .seg [aria-pressed=true]{background:var(--encre);color:var(--fond)}
 #vues{position:absolute;left:12px;bottom:10px}
-#centrer{position:absolute;right:12px;bottom:13px;background:#173a3fd9}
+#angles{position:absolute;right:12px;bottom:10px}
+@media(max-width:500px){#scene .seg button{padding:0 6px;font-size:15px;min-width:44px}}
 #alerte{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:6px 16px;background:var(--accent);color:var(--surAccent);font-weight:600}
 #alerte button{flex:none;background:var(--surAccent);color:var(--encre)}
 nav{grid-row:4;display:flex;padding:0 8px;border-bottom:1px solid var(--trait)}
@@ -41,16 +42,20 @@ main p{margin:0;color:var(--doux);font-size:15px}
 input[type=range]{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--accent)}
 .bas{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .bas input{appearance:none;flex:none;width:52px;height:30px;margin:0;border-radius:15px;background:var(--trait);position:relative;cursor:pointer}
-.bas input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--encre);transition:translate .15s}
-.bas input:checked{background:var(--accent)}.bas input:checked::after{translate:22px}
+.bas input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--encre);transition:transform .15s}
+.bas input:checked{background:var(--accent)}.bas input:checked::after{transform:translateX(22px)}
 .bas input:disabled{opacity:.4}
 select,.texte{min-height:44px;border:0;border-radius:12px;background:var(--haut);padding:0 12px;max-width:62%}
 .disque{display:block;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,var(--fond) 0 19%,#ffffff40 20% 23%,transparent 24%),repeating-radial-gradient(circle,#0000 0 2px,#0000002e 2px 3px),var(--c);box-shadow:inset 0 0 0 2px #ffffff38}
 .bobines{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;font-size:14px}
-.bobines label{position:relative;display:grid;justify-items:center;gap:4px;cursor:pointer}
+.bobines button,.teintes>*{position:relative;display:grid;justify-items:center;gap:4px;padding:6px 0;background:none;border-radius:12px;font-size:14px;line-height:1.2;cursor:pointer}
+.bobines [aria-expanded=true]{background:var(--haut)}
+.teintes{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:4px;text-align:center;background:var(--haut);border-radius:12px;padding:8px}
+.teintes .disque{width:40px;height:40px}
+.autre .disque{background:conic-gradient(#d72323,#fad728,#28a546,#1e55cd,#7a3caa,#d72323)}
 .bobines .disque{width:58px;height:58px}
-.bobines input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.bobines label:focus-within{outline:3px solid var(--encre);border-radius:12px}
+.autre input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.autre:focus-within{outline:3px solid var(--encre);border-radius:12px}
 .etage{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 0;border-top:1px solid var(--trait)}
 .etage>div{display:flex;align-items:center;gap:8px}
 .etage b i{display:inline-block;width:16px;height:16px;border-radius:4px;background:var(--c);vertical-align:-2px;margin-right:8px;box-shadow:0 0 0 1px #ffffff55}
@@ -67,7 +72,7 @@ footer div{display:flex;gap:8px}
 #action{position:relative;flex:1;min-height:52px;background:var(--accent);color:var(--surAccent);font-weight:700;overflow:hidden;overflow-wrap:anywhere;line-height:1.15}
 #action i{position:absolute;inset:0;width:0;background:#ffffff59}#action span{position:relative}
 #action.pret{background:var(--encre);color:var(--fond)}
-#annuler{min-height:52px}
+#annuler,#partager{min-height:52px;font-weight:600}
 @media(min-width:800px){body{grid-template:auto auto auto minmax(0,1fr) auto/minmax(0,1fr) 390px}header{grid-column:1/-1}#scene{grid-column:1;grid-row:2/6}#alerte{grid-column:2;grid-row:2}nav{grid-column:2;grid-row:3}main{grid-column:2;grid-row:4}footer{grid-column:2;grid-row:5}}
 @media(max-height:560px) and (max-width:799px){body{grid-template-rows:auto minmax(150px,38%) auto auto minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -5,7 +5,6 @@
 <title>Image3D AD5X</title>
 <meta name="claude:search" content="Outil de téléphone en français qui transforme une photo en modèle 3D à imprimer : relief, gravure, lithophanie ou couleurs empilées. On choisit une image, on règle la taille et le contour, on tourne autour de la pièce sur un plateau de 220 mm, puis on enregistre un STL, un OBJ ou une fiche. Fond pétrole, boutons corail. Convertisseur image vers STL, type HueForge.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
 <style>/*STYLE*/</style>
 </head>
 <body>
@@ -22,14 +21,16 @@
   <div id="vues" class="seg" role="group" aria-label="Vue">
     <button data-vue="3d" aria-pressed="true">3D</button><button data-vue="apres" aria-pressed="false">Après</button><button data-vue="avant" aria-pressed="false">Avant</button>
   </div>
-  <button id="centrer">Recentrer</button>
+  <div id="angles" class="seg" role="group" aria-label="Recentrer la pièce">
+    <button data-angle="biais">Biais</button><button data-angle="dessus">Dessus</button><button data-angle="face">Face</button>
+  </div>
 </section>
 <div id="alerte" role="alert" hidden><span></span><button id="reduire">Réduire</button></div>
 <nav id="onglets" role="tablist" aria-label="Réglages"></nav>
 <main id="panneau" role="tabpanel"></main>
 <footer>
   <p id="message" role="status"></p>
-  <div><button id="annuler" hidden>Annuler</button><button id="action"><i></i><span>Créer le fichier 3D</span></button></div>
+  <div><button id="annuler" hidden>Annuler</button><button id="partager" hidden>Partager</button><button id="action"><i></i><span>Créer le fichier 3D</span></button></div>
 </footer>
 <script>/*THREE*/</script>
 <script>/*ORBIT*/</script>
