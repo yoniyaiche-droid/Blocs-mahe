@@ -49,7 +49,7 @@ jobs:
           if [ ${{ matrix.forme }} = onefile ]; then cp dist/Image3D-AD5X.exe essai/; else cp -r dist/Image3D-AD5X/. essai/; fi
           cp "$(python -c 'import PySide6,os;print(os.path.dirname(PySide6.__file__))')/opengl32sw.dll" essai/opengl32.dll
           ls -la dist essai | head -30; du -sh dist
-          export PATH=/c/Windows/System32:/c/Windows:/usr/bin
+          export PATH=/usr/bin:/c/Windows/System32:/c/Windows
           for i in 1 2; do
             debut=$(date +%s.%N); rm -rf resultat
             timeout 240 ./essai/Image3D-AD5X.exe --controle resultat && code=0 || code=$?
