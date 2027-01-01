@@ -13,7 +13,7 @@ python3 telephone/construire.py DOSSIER_NPM DOSSIER_SORTIE
 ```
 La sortie contient `index.html` et `ia/`. Ces trois fichiers (30 Mo) servent au détourage et au volume de la figurine :
 U²-Net p (sujet) et Depth Anything V2 Small (profondeur), tous deux sous licence Apache 2.0. Sans eux, la page marche
-quand même, avec un détourage plus simple, bon surtout sur un fond uni.
+quand même, avec un détourage par les couleurs (bon surtout sur un fond uni) et un volume plus simple.
 
 Le moteur (`telephone/moteur.js`) suit `moteur.py` pour les tableaux, lithophanies et couleurs : un changement de
 calcul se fait dans les deux. La figurine n'existe que dans la version téléphone. Son dos est inventé (une photo ne le

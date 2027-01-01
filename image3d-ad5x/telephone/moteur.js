@@ -277,12 +277,66 @@ function aidesProfondeur(s) {                    // une fois par photo
   for (const t of c) flou(t, w, h, 1, 0.05 * Math.max(w, h));
   return s.aides = { saillie, w, h, c };
 }
-function sujetSimple(src, w, h) {                // sans détourage intelligent : tout ce qui ressemble au bord est du fond
-  const a = redimensionner(src, 3, w, h), n = w * h, lab = new Float32Array(3 * n), m = new Float32Array(n).fill(1), pile = [];
-  for (let i = 0; i < n; i++) versLab(Math.min(1, a[3 * i]), Math.min(1, a[3 * i + 1]), Math.min(1, a[3 * i + 2]), lab, 3 * i);
-  const poser = (i, de) => { if (m[i] && ecart2(lab, 3 * i, [lab[3 * de], lab[3 * de + 1], lab[3 * de + 2]]) < 20) { m[i] = 0; pile.push(i); } };
-  for (let x = 0; x < w; x++) { poser(x, x); poser(n - w + x, n - w + x); } for (let y = 0; y < h; y++) { poser(y * w, y * w); poser(y * w + w - 1, y * w + w - 1); }
-  while (pile.length) { const p = pile.pop(), x = p % w; if (x) poser(p - 1, p); if (x < w - 1) poser(p + 1, p); if (p >= w) poser(p - w, p); if (p < n - w) poser(p + w, p); }
+/* Détourage sans modèle (page web seule) : couleurs du sujet et du fond apprises sur la photo, frontière placée par coupe minimale (méthode « GrabCut »). */
+function melange(lab, qui, v, K, graine) {       // K couleurs typiques des points tels que qui[i] === v : moyenne, covariance inverse, poids
+  const idx = []; for (let i = 0; i < qui.length; i++) if (qui[i] === v) idx.push(i); if (idx.length < 20) return null;
+  const c = []; c.push(idx[Math.floor(idx.length / 2)]); const d = new Float32Array(idx.length).fill(1e9);
+  while (c.length < K) { const b = 3 * c[c.length - 1]; let m = -1, q = 0; for (let j = 0; j < idx.length; j++) { const a = 3 * idx[j], e = (lab[a] - lab[b]) ** 2 + (lab[a + 1] - lab[b + 1]) ** 2 + (lab[a + 2] - lab[b + 2]) ** 2; if (e < d[j]) d[j] = e; if (Math.min(d[j], 2500) > m) { m = Math.min(d[j], 2500); q = j; } } c.push(idx[q]); }
+  let mu = c.map(i => [lab[3 * i], lab[3 * i + 1], lab[3 * i + 2]]); const cl = new Uint8Array(idx.length);
+  for (let t = 0; t < 6; t++) {
+    const s = mu.map(() => [0, 0, 0, 0]);
+    for (let j = 0; j < idx.length; j++) { const a = 3 * idx[j]; let m = 1e9, q = 0; for (let k = 0; k < K; k++) { const e = (lab[a] - mu[k][0]) ** 2 + (lab[a + 1] - mu[k][1]) ** 2 + (lab[a + 2] - mu[k][2]) ** 2; if (e < m) { m = e; q = k; } } cl[j] = q; const z = s[q]; z[0] += lab[a]; z[1] += lab[a + 1]; z[2] += lab[a + 2]; z[3]++; }
+    mu = s.map((z, k) => z[3] ? [z[0] / z[3], z[1] / z[3], z[2] / z[3]] : mu[k]);
+  }
+  const g = mu.map(m => ({ m, n: 0, s: [0, 0, 0, 0, 0, 0] }));
+  for (let j = 0; j < idx.length; j++) { const a = 3 * idx[j], o = g[cl[j]], x = lab[a] - o.m[0], y = lab[a + 1] - o.m[1], z = lab[a + 2] - o.m[2]; o.n++; o.s[0] += x * x; o.s[1] += x * y; o.s[2] += x * z; o.s[3] += y * y; o.s[4] += y * z; o.s[5] += z * z; }
+  return g.filter(o => o.n > 4).map(o => {
+    const [a, b, c, e, f, i] = o.s.map((v, k) => v / o.n + (k === 0 || k === 3 || k === 5 ? 6 : 0)), A = e * i - f * f, B = c * f - b * i, C = b * f - c * e, D = a * A + b * B + c * C;
+    return { m: o.m, i: [A / D, B / D, C / D, (a * i - c * c) / D, (b * c - a * f) / D, (a * e - b * b) / D], l: Math.log(o.n / idx.length) - 0.5 * Math.log(D) };
+  });
+}
+function cout(g, lab, a) { let m = -1e9; for (const o of g) { const x = lab[a] - o.m[0], y = lab[a + 1] - o.m[1], z = lab[a + 2] - o.m[2], s = o.i, v = o.l - 0.5 * (x * x * s[0] + 2 * x * y * s[1] + 2 * x * z * s[2] + y * y * s[3] + 2 * y * z * s[4] + z * z * s[5]); if (v > m) m = v; } return -m; }
+function coupeMinimale(w, h, t, cd, cb) {        // t : source − puits par point ; cd, cb : liens vers la droite et le bas. Rend 1 du côté de la source.
+  const n = w * h, r = [new Float32Array(n), new Float32Array(n), new Float32Array(n), new Float32Array(n)], pas = [1, -1, w, -w], x = Float32Array.from(t), niveau = new Int32Array(n), file = new Int32Array(n), pos = new Uint8Array(n), prec = new Int8Array(n);
+  for (let i = 0; i < n; i++) { if (i % w < w - 1) { r[0][i] = cd[i]; r[1][i + 1] = cd[i]; } if (i < n - w) { r[2][i] = cb[i]; r[3][i + w] = cb[i]; } }
+  for (;;) {
+    niveau.fill(-1); let a = 0, b = 0, vu = false; for (let i = 0; i < n; i++) if (x[i] > 1e-4) { niveau[i] = 0; file[b++] = i; }
+    while (a < b) { const i = file[a++]; if (x[i] < -1e-4) vu = true; for (let k = 0; k < 4; k++) if (r[k][i] > 1e-4) { const j = i + pas[k]; if (niveau[j] < 0) { niveau[j] = niveau[i] + 1; file[b++] = j; } } }
+    if (!vu) { const m = new Uint8Array(n); for (let i = 0; i < n; i++) m[i] = niveau[i] >= 0 ? 1 : 0; return m; }
+    pos.fill(0);
+    for (let s = 0; s < n; s++) while (x[s] > 1e-4 && niveau[s] === 0) {      // chemins les plus courts, en profondeur
+      let i = s; prec[s] = -1;
+      for (;;) {
+        if (x[i] < -1e-4) { let f = Math.min(x[s], -x[i]); for (let j = i; j !== s; j -= pas[prec[j]]) f = Math.min(f, r[prec[j]][j - pas[prec[j]]]); for (let j = i; j !== s;) { const k = prec[j], p = j - pas[k]; r[k][p] -= f; r[k ^ 1][j] += f; j = p; } x[s] -= f; x[i] += f; break; }
+        let avance = false; while (pos[i] < 4) { const k = pos[i]; if (r[k][i] > 1e-4 && niveau[i + pas[k]] === niveau[i] + 1) { i += pas[k]; prec[i] = k; avance = true; break; } pos[i]++; }
+        if (avance) continue; if (i === s) { niveau[s] = -2; break; } const p = i - pas[prec[i]]; niveau[i] = -2; pos[p]++; i = p;
+      }
+    }
+  }
+}
+function separer(lab, w, h, G = 50, P = 1.2) {
+  const n = w * h, qui = new Uint8Array(n), bord = new Uint8Array(n), e = Math.max(2, Math.round(0.03 * Math.min(w, h)));
+  for (let i = 0; i < n; i++) { const x = i % w, y = (i - x) / w; bord[i] = x < e || x >= w - e || y < e || y >= h - e ? 1 : 0; }
+  // Départ : est « sujet » ce que les couleurs du bord expliquent mal, surtout vers le centre
+  let F = melange(lab, bord, 1, 5); const u = new Float32Array(n), cd = new Float32Array(n), cb = new Float32Array(n), a = new Float32Array(n); let moy = 0, nb = 0;
+  for (let i = 0; i < n; i++) { const x = (i % w + 0.5) / w - 0.5, y = (Math.floor(i / w) + 0.5) / h - 0.5; a[i] = P * (1 - 2.2 * Math.max(Math.abs(x), Math.abs(y)) - 1.2 * (x * x + y * y)); }
+  const d2 = (i, j) => (lab[3 * i] - lab[3 * j]) ** 2 + (lab[3 * i + 1] - lab[3 * j + 1]) ** 2 + (lab[3 * i + 2] - lab[3 * j + 2]) ** 2;
+  for (let i = 0; i < n; i++) { if (i % w < w - 1) { moy += d2(i, i + 1); nb++; } if (i < n - w) { moy += d2(i, i + w); nb++; } } const beta = nb / (2 * moy + 1e-6);
+  for (let i = 0; i < n; i++) { if (i % w < w - 1) cd[i] = 0.5 + G * Math.exp(-beta * d2(i, i + 1)); if (i < n - w) cb[i] = 0.5 + G * Math.exp(-beta * d2(i, i + w)); }
+  for (let i = 0; i < n; i++) u[i] = cout(F, lab, 3 * i); const typique = (() => { const b = []; for (let i = 0; i < n; i++) if (bord[i]) b.push(u[i]); b.sort((p, q) => p - q); return b[Math.floor(0.9 * b.length)]; })();
+  let m = coupeMinimale(w, h, u.map((v, i) => bord[i] ? -40 : Math.max(-8, Math.min(8, v - typique - 1)) + 2 * a[i]), cd, cb), B;
+  for (let t = 0; t < 5; t++) {
+    for (let i = 0; i < n; i++) qui[i] = m[i]; F = melange(lab, qui, 0, 6) || F; B = melange(lab, qui, 1, 6); if (!B) break;
+    const s = coupeMinimale(w, h, u.map((v, i) => bord[i] ? -6 + Math.max(-8, Math.min(5, cout(F, lab, 3 * i) - cout(B, lab, 3 * i))) : Math.max(-10, Math.min(10, cout(F, lab, 3 * i) - cout(B, lab, 3 * i))) + a[i]), cd, cb); let dif = 0; for (let i = 0; i < n; i++) dif += s[i] !== m[i]; m = s; if (dif < 0.001 * n) break;
+  }
+  return { m, F, B };
+}
+function sujetSimple(src, w, h) {
+  const k = Math.min(1, 200 / Math.max(w, h)), pw = Math.max(8, Math.round(w * k)), ph = Math.max(8, Math.round(h * k));
+  const couleurs = (w, h) => { const a = redimensionner(src, 3, w, h), lab = new Float32Array(3 * w * h); for (let i = 0; i < w * h; i++) { versLab(Math.min(1, a[3 * i]), Math.min(1, a[3 * i + 1]), Math.min(1, a[3 * i + 2]), lab, 3 * i); lab[3 * i] *= 0.6; } return lab; };      // la clarté compte moins : une ombre reste du fond
+  const { m: p, F, B } = separer(couleurs(pw, ph), pw, ph), m = new Float32Array(w * h); if (!B) return m;
+  const lab = couleurs(w, h);                    // en grand, seule la frontière est à revoir
+  for (let i = 0; i < w * h; i++) { const x = i % w, s = lireCarte(p, pw, ph, (x + 0.5) / w, ((i - x) / w + 0.5) / h); m[i] = s > 0.99 || (s > 0.01 && cout(F, lab, 3 * i) - cout(B, lab, 3 * i) + 16 * (s - 0.5) > 0) ? 1 : 0; }
   return m;
 }
 let derniereDecoupe = null;
@@ -293,7 +347,7 @@ function detourer(src, r, sujet, retouche) {     // silhouette nette {w, h, m} s
 function decouper(src, r, sujet, retouche) {
   const k = 768 / Math.max(src.w, src.h), w = Math.max(8, Math.round(src.w * k)), h = Math.max(8, Math.round(src.h * k)), n = w * h, m = new Uint8Array(n);
   if (sujet && sujet.alpha) { const t = sujet.alpha; for (let i = 0; i < n; i++) m[i] = lireCarte(t.d, t.w, t.h, (i % w + 0.5) / w, (Math.floor(i / w) + 0.5) / h) > 128 ? 1 : 0; }
-  else if (!sujet || !sujet.masque) { const s = sujetSimple(src, w, h); for (let i = 0; i < n; i++) m[i] = s[i]; }
+  else if (!sujet || !sujet.masque) { const s = (sujet && sujet.simple) || sujetSimple(src, w, h); if (sujet) sujet.simple = s; for (let i = 0; i < n; i++) m[i] = s[i]; }
   else {
     // Le masque dit « où », la profondeur dit « jusqu'où » : dans le doute, un point est gardé s'il est à la distance du sujet plutôt qu'à celle du fond.
     const fort = 0.75 - 0.5 * r.decoupe, faible = 0.25 - 0.22 * r.decoupe, dehors = 0.35 - 0.3 * r.decoupe, { zone: z, masque, n: nm, profondeur, pw, ph } = sujet, { saillie, w: aw, h: ah, c } = aidesProfondeur(sujet);
