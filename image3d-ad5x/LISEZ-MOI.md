@@ -2,7 +2,17 @@
 
 Transforme une image (JPG, PNG, WebP, TIFF, BMP) en modèle 3D pour la Flashforge AD5X.
 
-## Lancer
+## Sur téléphone
+
+Le dossier `telephone/` contient la même application en une seule page web : aucune installation, et la photo
+ne quitte pas le téléphone. Pour la refabriquer :
+```
+npm i three@0.128.0 manifold-3d@4.0.0
+python3 telephone/construire.py . image3d.html
+```
+Le moteur (`telephone/moteur.js`) suit `moteur.py` : un changement de calcul se fait dans les deux.
+
+## Lancer sur ordinateur
 
 **Windows, sans taper de commande**
 1. Installe Python 3.13 (64 bits) depuis https://www.python.org/downloads/
