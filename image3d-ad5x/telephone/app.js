@@ -26,7 +26,7 @@ const reprendre = d => {                         // ne garde que des valeurs du 
 };
 const memoriser = () => { try { localStorage.setItem('image3d-ad5x', JSON.stringify(E)); } catch (e) { /* stockage refusé : tant pis */ } window.claude?.hot?.snapshot?.(() => copie(E)); };
 
-let photo = null, nom = 'exemple', exemple = true, rev = 0, palette = null, plan = null, stats = null, apres = null, vue = '3d', pret = null, occupe = '', refaire = false, secours = false, recadrer = true, tourner = true, minuterie = 0;
+let photo = null, nom = 'exemple', exemple = true, rev = 0, palette = null, plan = null, stats = null, apres = null, vue = '3d', pret = null, occupe = '', refaire = false, secours = false, sansSolides = false, recadrer = true, tourner = true, minuterie = 0;
 let source = null, transparente = false, adresse = '', nomChoisi = '', saisie = '', bobineOuverte = -1, garde = '', ecrit = false;
 let sujet = null, analyse = null, affinage = null, retouche = null, traits = [], pinceau = 'enlever', largeurPinceau = 0.05;      // figurine : détourage
 const figurine = () => E.r.mode === 'figurine';
@@ -39,7 +39,7 @@ function demarrerMoteur() {
   moteur?.terminate(); moteur = new Worker(script); occupe = '';
   moteur.onmessage = ({ data: d }) => recevoir(d);
   moteur.onerror = e => { e.preventDefault(); recevoir({ type: 'erreur', origine: occupe, texte: 'Le calcul a échoué (' + (e.message || 'erreur du navigateur') + ').' }); };
-  moteur.postMessage({ type: 'moteur', wasm: octets });
+  if (!sansSolides) moteur.postMessage({ type: 'moteur', wasm: octets });
   if (photo) envoyerPhoto();
 }
 function envoyerPhoto() {
@@ -70,7 +70,8 @@ function recevoir(d) {
     if (d.rev === rev) { pret = d; stats = d.stats; montrerStats(); dire(d.stats.etanche ? 'Modèle étanche, prêt à télécharger.' : 'Attention : des trous subsistent, le slicer devra réparer.'); if (E.onglet === 'fichiers') rendre(); } else dire('Réglages modifiés : appuie encore sur « Créer le fichier 3D ».');
   } else {
     (window.pannes ||= []).push(`${d.origine} : ${d.detail || d.texte}`); finAffinage(); fermerModeles(); $('attente').textContent = '';
-    if (d.memoire && !secours) { secours = true; occupe = d.origine; moteur.terminate(); setTimeout(() => { demarrerMoteur(); if (d.origine === 'final') creer(); else lancerApercu(); }, 700); return; }      // mémoire pleine : un second essai dans un moteur tout neuf
+    if (d.plantage) sansSolides = true;
+    if ((d.memoire || d.plantage) && !secours) { secours = true; occupe = d.origine; moteur.terminate(); setTimeout(() => { demarrerMoteur(); if (d.origine === 'final') creer(); else lancerApercu(); }, 700); return; }      // un second essai dans un moteur tout neuf ; si le moteur de solides a planté (vieux navigateur), on continue sans lui
     dire(d.texte);
   }
   secours = false;
@@ -143,7 +144,7 @@ async function chercherSujet() {
   } else {
     const jeton = analyse = { arreter() { this.fermer?.(); if (analyse === this) analyse = null; } };
     $('attente').textContent = 'Recherche du sujet…'; montrerAction();
-    let suite = null; try { suite = await analyserPhoto(jeton, alpha); } catch (e) { console.warn(e); if (analyse === jeton && !alpha) dire('Détourage simple : il marche surtout sur un fond uni. Corrige-le dans Découpe.'); }
+    let suite = null; try { suite = await analyserPhoto(jeton, alpha); } catch (e) { console.warn(e); if (analyse === jeton && !alpha) dire('Détourage simple : il marche surtout sur un fond uni. Corrige-le dans Découpe' + (window.Telephone ? '.' : ", ou utilise l'application Android, qui découpe bien mieux.")); }
     if (analyse !== jeton) { suite?.B.fermer(); return; }                      // une autre photo a été choisie entre-temps
     analyse = null; trouve = suite?.trouve; affinage = suite; $('attente').textContent = '';
   }

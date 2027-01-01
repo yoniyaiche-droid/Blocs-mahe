@@ -4,13 +4,20 @@ Transforme une image (JPG, PNG, WebP, TIFF, BMP) en modèle 3D pour la Flashforg
 
 ## Sur téléphone
 
-Le dossier `telephone/` contient la même application en une seule page web : aucune installation, et la photo
-ne quitte pas le téléphone. Pour la refabriquer :
+Le dossier `telephone/` contient la même application en page web, avec en plus le mode **Figurine** : le sujet de
+la photo est découpé, gonflé en volume et posé sur un socle. Tout est calculé sur le téléphone, la photo n'en sort pas.
+Pour la refabriquer :
 ```
-npm i three@0.128.0 manifold-3d@4.0.0 @fontsource-variable/hanken-grotesk@5.2.8
-python3 telephone/construire.py . image3d.html
+npm i three@0.128.0 manifold-3d@4.0.0 @fontsource-variable/hanken-grotesk@5.2.8 onnxruntime-web@1.30.0 esbuild@0.28.2
+python3 telephone/construire.py DOSSIER_NPM DOSSIER_SORTIE
 ```
-Le moteur (`telephone/moteur.js`) suit `moteur.py` : un changement de calcul se fait dans les deux.
+La sortie contient `index.html` et `ia/`. Ces trois fichiers (30 Mo) servent au détourage et au volume de la figurine :
+U²-Net p (sujet) et Depth Anything V2 Small (profondeur), tous deux sous licence Apache 2.0. Sans eux, la page marche
+quand même, avec un détourage plus simple, bon surtout sur un fond uni.
+
+Le moteur (`telephone/moteur.js`) suit `moteur.py` pour les tableaux, lithophanies et couleurs : un changement de
+calcul se fait dans les deux. La figurine n'existe que dans la version téléphone. Son dos est inventé (une photo ne le
+montre pas), et le slicer doit ajouter les supports.
 
 **Application Android (10 ou plus récent).** `telephone/android/` met cette page dans un `.apk` qui marche sans
 Internet et ne demande aucune permission. `fabriquer.sh` le construit, `essayer.mjs` l'essaie sur un téléphone

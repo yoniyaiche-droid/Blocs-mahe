@@ -841,8 +841,8 @@ if (typeof WorkerGlobalScope !== 'undefined') {
         postMessage({ type: 'final', rev: q.rev, blob, nom: seul ? fichiers[0].nom : q.nom + '.zip', contenu: fichiers.map(f => f.nom), stats: resume(mod, true, pleine) });
       }
     } catch (e) {
-      const memoire = e instanceof RangeError || /memory|allocation/i.test(e.message);
-      postMessage({ type: 'erreur', origine: q.type, memoire, detail: e.stack || e.message, texte: memoire ? 'Le téléphone manque de mémoire pour cette finesse. Choisis une qualité moins fine.' : e.message });
+      const plantage = typeof WebAssembly === 'object' && e instanceof WebAssembly.RuntimeError, memoire = !plantage && (e instanceof RangeError || /memory|allocation/i.test(e.message));
+      postMessage({ type: 'erreur', origine: q.type, memoire, plantage, detail: e.stack || e.message, texte: memoire ? 'Le téléphone manque de mémoire pour cette finesse. Choisis une qualité moins fine.' : e.message });
     }
   };
 }

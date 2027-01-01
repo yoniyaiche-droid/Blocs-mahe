@@ -12,7 +12,9 @@ const capture = nom => fs.writeFileSync(`${captures}/${nom}.png`, adb('exec-out'
 async function attendre(quoi, test, ms = 30000) {
   const fin = Date.now() + ms; let v;
   while (Date.now() < fin) { try { v = await test(); if (v) return v; } catch (e) { v = e.message; } await pause(400); }
-  capture('bloque'); const t = page ? await page.lire("['action','message','attente','mesures'].map(i=>i+' : '+document.getElementById(i).textContent).join(' | ')+' | '+(window.pannes||[]).join(' // ')").catch(e => e.message) : '';
+  capture('bloque'); try { console.log('IMAGE', execFileSync('convert', [`${captures}/bloque.png`, '-resize', '240x', '-quality', '50', 'jpg:-']).toString('base64')); } catch { /* ImageMagick absent */ }
+  if (v === 'pas de réponse') { await brancher().catch(() => {}); console.log('après rebranchement :', await page.lire('document.readyState+" "+location.href').catch(e => e.message)); }
+  const t = page ? await page.lire("['action','message','attente','mesures'].map(i=>i+' : '+document.getElementById(i).textContent).join(' | ')+' | '+(window.pannes||[]).join(' // ')").catch(e => e.message) : '';
   throw new Error(`Attente trop longue : ${quoi} (${v}) ${t}`);
 }
 
@@ -20,8 +22,8 @@ let page;
 async function brancher() {
   await attendre('la page', async () => {
     adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${sh(`pidof ${APPLI}`)}`);
-    const t = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => x.type === 'page');
-    page = new WebSocket(t.webSocketDebuggerUrl); await new Promise((ok, non) => { page.onopen = ok; page.onerror = non; }); return true;
+    const t = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => x.type === 'page' && x.url.startsWith('https://'));
+    if (!t) return false; page?.close?.(); page = new WebSocket(t.webSocketDebuggerUrl); await new Promise((ok, non) => { page.onopen = ok; page.onerror = non; }); return true;
   });
   let n = 0; const suite = new Map(); page.onmessage = m => { const d = JSON.parse(m.data); suite.get(d.id)?.(d); };
   page.lire = expression => new Promise((ok, non) => {
@@ -97,4 +99,7 @@ verifier(sh(`pidof ${APPLI}`) !== '', "l'application ne se ferme pas");
 sh(`am force-stop ${APPLI}`); sh(`am start -W -n ${APPLI}/.MainActivity`); await brancher(); await calme();
 verifier(await page.lire("JSON.parse(localStorage.getItem('image3d-ad5x')).bobines[2].join()==='250,215,40'"), 'bobines retenues après fermeture'); capture('11_retour');
 sh('input keyevent 3'); await pause(1000); sh('input swipe 300 1500 300 300 300'); await pause(1500); capture('12_icone');
+const ouvertures = [];                          // ouvertures à froid, réglages effacés : l'aperçu doit toujours arriver
+for (let i = 0; i < 6; i++) { sh(`pm clear ${APPLI}`); const t = Date.now(); sh(`am start -W -n ${APPLI}/.MainActivity`); await brancher(); await calme(); ouvertures.push(((Date.now() - t) / 1000).toFixed(1)); }
+verifier(ouvertures.length === 6, `six ouvertures à froid : ${ouvertures.join(' ')} s`);
 console.log('erreurs Java :', sh(`logcat -d -s AndroidRuntime:E | grep -c ${APPLI} || true`)); process.exit();
