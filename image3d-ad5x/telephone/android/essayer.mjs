@@ -37,6 +37,13 @@ async function brancher() {
     page.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); setTimeout(() => { if (!suite.has(id)) return; suite.delete(id); if (!page.muette) { page.muette = true; diagnostic(); } non(new Error('pas de réponse')); }, 25000);
   });
 }
+// La vue 3D est-elle vraiment dessinée ? Compte les pixels qui ne sont pas le fond, et montre l'image lue dans la page puis celle de l'écran.
+async function vue3D(nom) {
+  const r = await page.lire(`(()=>{try{const {rendu,scene,camera}=vue3D();if(!rendu)return {rendu:false};rendu.render(scene,camera);const g=rendu.getContext(),e=rendu.domElement,w=g.drawingBufferWidth,h=g.drawingBufferHeight,p=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p);let n=0;for(let i=0;i<p.length;i+=4)if(Math.abs(p[i]-10)+Math.abs(p[i+1]-31)+Math.abs(p[i+2]-34)>12)n++;
+    const d=document.createElement('canvas');d.width=300;d.height=300*h/w;rendu.render(scene,camera);d.getContext('2d').drawImage(e,0,0,300,d.height);
+    return {perdu:g.isContextLost(),erreur:g.getError(),gl:rendu.capabilities.isWebGL2,tampon:[w,h],page:[e.clientWidth,e.clientHeight],cache:e.hidden,dessin:Math.round(1000*n/(w*h))/10+' %',triangles:rendu.info.render.triangles,camera:camera.position.toArray().map(Math.round),image:d.toDataURL('image/jpeg',.6).split(',')[1]}}catch(x){return {panne:x.stack}}})()`).catch(e => ({ panne: e.message }));
+  if (r?.image) { fs.writeFileSync(`${captures}/${nom}_page.jpg`, Buffer.from(r.image, 'base64')); console.log('IMAGE', r.image); delete r.image; } console.log('vue 3D', nom, JSON.stringify(r)); capture(nom); montrer(nom); return r;
+}
 const texte = id => page.lire(`document.getElementById('${id}').textContent`);
 function ecran() {                                 // uiautomator refuse parfois, quand l'écran bouge encore
   for (let i = 0; i < 5; i++) try { sh('rm -f /sdcard/e.xml; uiautomator dump /sdcard/e.xml'); const n = sh('cat /sdcard/e.xml').match(/<node [^>]*>/g); if (n) return n; } catch (e) { execFileSync('sleep', ['1']); }
@@ -67,7 +74,7 @@ verifier(await page.lire('document.documentElement.scrollWidth <= innerWidth'), 
 await appuyer('[data-seg=mode][data-v=figurine]'); await calme();
 let nom; await creer(); nom = await enregistrer(); let f = recuperer(nom);
 verifier(nom === 'exemple_figurine.stl' && f.length === 84 + 50 * f.readUInt32LE(80) && f.readUInt32LE(80) > 1e5, `STL dans Téléchargements : ${nom}, ${f.length} octets`);
-capture('2_enregistre');
+await vue3D('2_enregistre');
 nom = await enregistrer(); verifier(/\(1\)\.stl$/.test(nom), `deuxième fois, sans écraser : ${nom}`);
 await appuyer('#partager'); await pause(2500); capture('3_partage');
 const feuille = sh('dumpsys activity activities | grep -iE "topResumed|mResumed" | head -2'); verifier(/chooser|resolver/i.test(feuille), 'menu de partage ouvert'); sh('input keyevent 4'); await pause(800);
@@ -93,7 +100,7 @@ if (process.env.SCULPTER) {
   const t = Date.now(); await appuyer('#action'); let avant = ''; const suivi = setInterval(async () => { const x = (await texte('invite').catch(() => '')).replace(/\d+ s/, ''); if (x !== avant) console.log(`  ${Math.round((Date.now() - t) / 1000)} s`, avant = x); }, 1500); await pause(6000); capture('5d_attente'); await attendre('la sculpture', async () => !/en cours/.test(await texte('action')), 280000); clearInterval(suivi); await pause(2500);
   const m = await texte('message'); console.log('sculpture :', m, `${Math.round((Date.now() - t) / 1000)} s`, await texte('mesures')); capture('5e_sculpture'); verifier(/terminée|photo de face|gratuit du jour/.test(m), 'le serveur a répondu');
   if (!/gratuit du jour/.test(m)) {
-    await appuyer('[data-vue="3d"]'); await pause(800); capture('5f_piece'); await appuyer('[data-onglet=impression]'); await appuyer('[data-nombre="3"]'); await calme(); capture('5g_couleurs'); await appuyer('[data-onglet=fichiers]'); await appuyer('#b-glb'); await creer(); nom = await enregistrer();
+    await appuyer('[data-vue="3d"]'); await pause(800); await vue3D('5f_piece'); await appuyer('[data-onglet=impression]'); await appuyer('[data-nombre="3"]'); await calme(); capture('5g_couleurs'); await appuyer('[data-onglet=fichiers]'); await appuyer('#b-glb'); await creer(); nom = await enregistrer();
     fs.writeFileSync(`${captures}/sculpture.zip`, recuperer(nom)); verifier(/_sculpture\.zip$/.test(nom), `sculpture dans Téléchargements : ${nom}`); await appuyer('[data-onglet=modeles]'); await pause(1000); capture('5h_modeles'); await appuyer('[data-onglet=type]'); await pause(500); capture('5i_contours');
     console.log('contours :', await page.lire("[...document.querySelectorAll('#panneau p')].map(e=>e.textContent).find(x=>/Contour/.test(x))||'aucun'")); montrer('5c_sujet', '5e_sculpture', '5f_piece', '5g_couleurs', '5i_contours');
   }

@@ -549,10 +549,12 @@ try {
   const traits = []; for (let i = -110; i <= 110; i += 10) traits.push(i, -110, -0.2, i, 110, -0.2, -110, i, -0.2, 110, i, -0.2);
   scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(traits, 3)), new THREE.LineBasicMaterial({ color: 0x34626a })));
   boite = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(220, 220, 220)), new THREE.LineBasicMaterial({ color: 0x4f7f86 })); boite.position.z = 110; scene.add(boite);
+  $('c3d').addEventListener('webglcontextrestored', () => { rendu.setClearColor(0x0a1f22); dessiner(); });      // Android reprend parfois la mémoire d'affichage, après un passage par une autre application
   controles = new THREE.OrbitControls(camera, $('c3d')); controles.addEventListener('change', () => dessiner()); controles.minDistance = 15; controles.maxDistance = 1600;
   new ResizeObserver(() => { const s = $('scene'); rendu.setSize(s.clientWidth, s.clientHeight, false); camera.aspect = s.clientWidth / Math.max(1, s.clientHeight); camera.setViewOffset(s.clientWidth, s.clientHeight, 0, 14, s.clientWidth, s.clientHeight); dessiner(); }).observe($('scene'));
 } catch (e) { rendu = null; dire("La vue 3D n'est pas disponible sur ce navigateur ; les fichiers peuvent quand même être créés."); }
 const lumineux = new THREE.MeshBasicMaterial({ vertexColors: true }), mat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 8, specular: 0x222222 });      // gardés : les recréer recompilerait le rendu
+window.vue3D = () => ({ rendu, scene, camera });      // lu par android/essayer.mjs
 let demande = 0;
 function dessiner() { if (rendu && !demande) demande = requestAnimationFrame(() => { demande = 0; rendu.render(scene, camera); }); }
 function montrerPiece(v) {
