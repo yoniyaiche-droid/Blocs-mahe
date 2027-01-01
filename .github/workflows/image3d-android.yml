@@ -3,6 +3,7 @@ name: Image3D Android
 on:
   push:
     paths: ["image3d-ad5x/telephone/**", ".github/workflows/image3d-android.yml"]
+concurrency: { group: image3d-android, cancel-in-progress: true }
 permissions:
   contents: read
 jobs:
@@ -32,6 +33,7 @@ jobs:
         run: |
           sudo chmod 666 /dev/kvm
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
           yes | sdkmanager --install emulator platform-tools "system-images;android-${{ matrix.api }};google_apis;x86_64" >/dev/null
           echo no | avdmanager create avd -n essai -d pixel_6 -k "system-images;android-${{ matrix.api }};google_apis;x86_64" >/dev/null
           emulator -accel-check; df -h / | tail -1; free -g | sed -n 2p
@@ -52,6 +54,7 @@ jobs:
       - if: always()
         name: Captures
         run: |
+          export PATH=$ANDROID_HOME/platform-tools:$PATH
           mkdir -p /tmp/captures && cd /tmp/captures && rm -f recu && ls && montage $(ls -v *.png) -resize x900 -tile 6x -geometry +6+6 /tmp/planche.jpg
           adb logcat -d -s AndroidRuntime:E chromium:E | tail -30 || true
       - if: always()
