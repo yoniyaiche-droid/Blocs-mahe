@@ -20,20 +20,4 @@ for m,(y,ra) in enumerate(zip(hh,r)):
 # visage : effacer les traits mal compris autour des yeux
 L=nd.gaussian_filter(GA,2.2*k0/h); yy=hh[None,:,None]; xx=(X/k0)[:,None,None]; zz=(Z/k0)[None,None,:]; w=sm(yy,104,108)*(1-sm(yy,136,141))*sm(zz,-2,4)*(1-sm(abs(xx),21,25)); GA=(GA*(1-w)+L*w).astype(np.float32); del L,w
 GA=nd.gaussian_filter(GA,.5*k0/h); GB=nd.gaussian_filter(GB,.75*k0/h); w=sm(haut,68,80)[None,:,None].astype(np.float32); G=np.zeros(n,np.float32); G[:,a1:b1]+=GA*w[:,a1:b1]; G[:,a2:b2]+=GB*(1-w[:,a2:b2]); del GA,GB; dit('fusion')
-ix=np.argwhere(abs(G)<2.3); P=(ix*h+lo).astype(np.float32); f=G[tuple(ix.T)]; g=[nd.sobel(nd.gaussian_filter(G,.6/h) if e==0 else gg,axis=e) if e else (gg:=nd.gaussian_filter(G,.6/h),nd.sobel(gg,axis=0))[1] for e in range(3)]; pn=np.stack([q[tuple(ix.T)] for q in g],1); pn/=np.linalg.norm(pn,axis=1,keepdims=True)+1e-9; del g; surf=P[abs(f)<h*.8]/ec; dit('surface',len(surf)//1000,'k')
-def lire(nom):
-    c=np.load(f'{nom}_cam.npy')[:7]; m=np.load(f'{nom}_final.npy'); de=np.load(f'{nom}_detail.npy'); H,W=m.shape; hz=400; D=profondeur(surf,c,hz,int(W*hz/H)+1); u,v,z=proj(P/ec,c); vu=z>nd.map_coordinates(D,[np.clip(v*hz,0,hz-1),np.clip(u*hz,0,D.shape[1]-1)],order=1)-3/ec; fa=(pn@rot(*c[:3]).T)[:,2]; xy=[v*H,u*H]; return fa*vu,nd.map_coordinates(m,xy,order=1),nd.map_coordinates(de,xy,order=1)
-pa,ma,da=lire('pface'); pb,mb,db=lire('pdos'); dit('photos'); H_=(P[:,1]/ec-y0)*160/A.extents[1]
-fl=.36; av=pa>=pb; mot=np.where(av,ma*(pa>fl),mb*(pb>fl)); det=np.where(av,da*sm(pa,.3,.6),db*sm(pb,.3,.6)); zP=P[:,2]/k0
-tissu=(H_<78.5)|((H_<92)&(zP<.5)); det*=np.where(tissu,1,.55)
-mo=np.clip((mot-.25)/.5,0,1); mo=mo*mo*(3-2*mo); f2=f-.55*k0**.5*mo-.28*k0**.5*det*(1-mo)
-sol=y0*ec+1.2*k0; G[tuple(ix.T)]=f2; G=np.maximum(G,(sol-ax[1])[None,:,None]).astype(np.float32)
-def maille(g,nom,mini=3.):
-    v,fa,_,_=measure.marching_cubes(np.pad(g,1,constant_values=3.),0.); v=(v-1)*h+lo; v=np.c_[v[:,0],-v[:,2],v[:,1]-sol].astype(np.float32); fa=fa.astype(np.uint32); s=np.einsum('ij,ij->i',v[fa[:,0]].astype(float),np.cross(v[fa[:,1]].astype(float),v[fa[:,2]].astype(float))).sum(); q=mf.Manifold(mf.Mesh(v,np.ascontiguousarray(fa if s>0 else fa[:,::-1])))
-    L=[c for c in q.decompose() if c.volume()>mini]; K=[c.simplify(.015).to_mesh() for c in L]; t=trimesh.util.concatenate([trimesh.Trimesh(m.vert_properties[:,:3],m.tri_verts,process=False) for m in K]); t.export(nom); dit(nom,q.status().name,len(t.faces),'faces, morceaux',len(L),'étanche',t.is_watertight,t.extents.round(1),'cm3',round(t.volume/1000,1)); return t
-maille(G,pre+'_1couleur.stl',50)
-if len(sys.argv)>4:
-    # tissu (marron) : sous les poignets, et le col derrière ; le reste est noir
-    y=haut[None,:,None]; z=(Z/k0)[None,None,:]; C=np.maximum(78.5-y, np.minimum(92.-y,.5-z)).astype(np.float32); C=np.broadcast_to(C,G.shape)      # > 0 : marron
-    g=np.full(n,3.,np.float32); g[tuple(ix.T)]=np.maximum((.5-mot)*1.6,-1.0-f); g=np.maximum(g,G); lb,nb=nd.label(g<0); tv=np.bincount(lb.ravel())*h**3; pt=tv<.8*k0**2; pt[0]=False; g[nd.binary_dilation(pt[lb])&(g<1)&~nd.binary_dilation((lb>0)&~pt[lb])]=3.; dit('motifs',nb-pt.sum())
-    del lb; maille(g,pre+'_dore.stl',.1); reste=np.maximum(G,-g); maille(np.maximum(reste,C),pre+'_noir.stl',5); maille(np.maximum(reste,-C),pre+'_marron.stl',5)
+np.save('base_G.npy',G); np.savez('base_info.npz',lo=lo,h=h,ec=ec,y0=y0,k0=k0,ext=A.extents); dit('enregistré')
