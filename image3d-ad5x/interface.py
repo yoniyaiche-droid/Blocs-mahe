@@ -6,6 +6,7 @@ les exports tournent aussi dans un thread. La fenêtre ne fait que de l'affichag
 from __future__ import annotations
 
 import os
+import sys
 import threading
 import traceback
 from dataclasses import replace
@@ -81,6 +82,19 @@ def pastille(rvb, cote: int = 18) -> QPixmap:
     p.drawRoundedRect(1, 1, cote - 2, cote - 2, 4, 4)
     p.end()
     return image
+
+
+def ouvrir_memoire() -> QSettings:
+    """Réglages retenus d'une fois sur l'autre.
+
+    Version portable : un fichier .ini à côté du programme, qui le suit sur une clé USB.
+    Si ce dossier est protégé en écriture, ou sans version portable : réglages de la session.
+    """
+    if getattr(sys, "frozen", False):
+        portable = QSettings(str(Path(sys.executable).with_suffix(".ini")), QSettings.Format.IniFormat)
+        if portable.isWritable():
+            return portable
+    return QSettings("Image3D", "AD5X")
 
 
 def vers_qimage(rvb: np.ndarray) -> QImage:
@@ -432,7 +446,7 @@ class Fenetre(QMainWindow):
         self.setAcceptDrops(True)
         self.resize(1480, 900)
         self.setMinimumSize(1080, 660)
-        self.memoire = QSettings("Image3D", "AD5X")
+        self.memoire = ouvrir_memoire()
         self.src: Optional[m.ImageSource] = None
         self.palette_image: Optional[m.Palette] = None
         self.bobines = self._lire_bobines()
