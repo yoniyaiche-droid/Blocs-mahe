@@ -15,6 +15,7 @@ Le dossier `telephone/` contient la même application en page web, avec en plus 
   (un STL par bobine). Calcul gratuit par jour : 2 min sans compte, 5 min avec la clé d'un compte Hugging Face gratuit.
   La clé ne va que chez Hugging Face : les serveurs de sculpture ne reçoivent qu'un laissez-passer d'un jour.
   Les modèles restent dans « Modèles », sur le téléphone ; on peut aussi y ouvrir un fichier GLB ou STL.
+  Un modèle rangé sans les détails de la photo propose « Ajouter ta photo de face » : forme, couleurs et motifs sont repris sans nouveau calcul en ligne.
 - **Figurine simple** : le sujet de la photo est découpé, gonflé en volume et posé sur un socle. Tout est calculé sur le
   téléphone, la photo n'en sort pas.
 

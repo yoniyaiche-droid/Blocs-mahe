@@ -873,10 +873,11 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       if (q.type === 'modele') {
         // vues : photos dont le modèle doit épouser les contours ; forme : résultat déjà calculé, rangé avec le modèle
         let contours = null, habille = false; dernierVolume = null; modele = lireModele(q.tampon).then(async m => {
-          if (q.forme && q.forme.length === m.v.length) m.v.set(q.forme);
-          if (!q.vues && q.textures && m.groupes) await Promise.all(m.groupes.map(async (g, i) => { if (g.image && q.textures[i]) g.image = { ...await decoderImage(q.textures[i], q.textures[i].type), habillee: true }; }));
-          if (!q.vues && q.teintes && q.teintes.length === m.v.length) { m.c = Float32Array.from(q.teintes, x => x / 255); m.groupes ||= [{ debut: 0, nombre: m.f.length, image: null }]; m.uv ||= new Float32Array(m.v.length / 3 * 2); }
-          if (q.vues) try { contours = epouserPhotos(m, q.vues, v => postMessage({ type: 'epouse', v: 0.7 * v })); if (contours.scores.length) habille = habiller(m, q.vues, contours); } catch (e) { console.warn(e); }
+          if (q.vues) try { contours = epouserPhotos(m, q.vues, v => postMessage({ type: 'epouse', v: 0.7 * v })); if (contours.scores.length) habille = habiller(m, q.vues, contours); } catch (e) { console.warn(e); }      // repart toujours du modèle de l'IA, pas d'une forme déjà corrigée
+          const garde = !(contours && contours.scores.length);       // sinon, on remet ce qui était rangé avec le modèle
+          if (garde && q.forme && q.forme.length === m.v.length) m.v.set(q.forme);
+          if (garde && q.textures && m.groupes) await Promise.all(m.groupes.map(async (g, i) => { if (g.image && q.textures[i]) g.image = { ...await decoderImage(q.textures[i], q.textures[i].type), habillee: true }; }));
+          if (garde && q.teintes && q.teintes.length === m.v.length) { m.c = Float32Array.from(q.teintes, x => x / 255); m.groupes ||= [{ debut: 0, nombre: m.f.length, image: null }]; m.uv ||= new Float32Array(m.v.length / 3 * 2); }
           return m;
         }); modele.catch(() => { /* signalé ci-dessous */ }); const m = await modele; if (!q.numero) return;
         const textures = habille && m.groupes.some(g => g.image && g.image.habillee) ? await Promise.all(m.groupes.map(({ image: i }) => { if (!i || !i.habillee) return null; const c = new OffscreenCanvas(i.w, i.h); c.getContext('2d').putImageData(new ImageData(i.d, i.w, i.h), 0, 0); return c.convertToBlob({ type: 'image/webp', quality: 0.93 }); })) : null;

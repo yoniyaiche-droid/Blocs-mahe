@@ -39,6 +39,7 @@ ol{margin:0;padding-left:22px;color:var(--doux)}li{margin:6px 0}a{color:var(--en
 .photos span{display:block;text-align:center;font-size:14px;margin-top:4px}.photos small{color:var(--doux);font-size:14px}
 .photos .oter{position:absolute;right:-6px;top:-8px;width:44px;height:44px;padding:0;background:none}.photos .oter i{display:grid;place-items:center;width:26px;height:26px;margin:auto;border-radius:50%;background:var(--encre);color:var(--fond);font:700 16px/1 system-ui}
 .modeles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+#panneau .fort{background:var(--encre);color:var(--fond);font-weight:700}
 .modeles>div{background:var(--haut);border-radius:12px;overflow:hidden}.modeles>.ouvert{outline:3px solid var(--accent)}
 .modeles .voir{display:block;width:100%;padding:0;text-align:left;border-radius:0;background:none}.modeles img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#0a1f22}
 .modeles span{display:block;padding:6px 10px 0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.modeles small{display:block;padding:0 10px;color:var(--doux);font-size:14px}
