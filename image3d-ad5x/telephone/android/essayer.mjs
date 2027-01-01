@@ -12,7 +12,7 @@ const capture = nom => fs.writeFileSync(`${captures}/${nom}.png`, adb('exec-out'
 async function attendre(quoi, test, ms = 30000) {
   const fin = Date.now() + ms; let v;
   while (Date.now() < fin) { try { v = await test(); if (v) return v; } catch (e) { v = e.message; } await pause(400); }
-  capture('bloque'); const t = page ? await page.lire("['action','message','attente','mesures'].map(i=>i+' : '+document.getElementById(i).textContent).join(' | ')").catch(e => e.message) : '';
+  capture('bloque'); const t = page ? await page.lire("['action','message','attente','mesures'].map(i=>i+' : '+document.getElementById(i).textContent).join(' | ')+' | '+(window.pannes||[]).join(' // ')").catch(e => e.message) : '';
   throw new Error(`Attente trop longue : ${quoi} (${v}) ${t}`);
 }
 
@@ -40,7 +40,7 @@ async function appuyer(selecteur) {
   const [x, y] = await page.lire(`(()=>{const e=document.querySelector('${selecteur}');e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()`);
   sh(`input tap ${Math.round(x)} ${Math.round(y + haut)}`); await pause(500);
 }
-const calme = () => attendre("l'aperçu", async () => /mm/.test(await texte('mesures')) && !/Calcul|Préparation|Recherche/.test(await texte('attente')));
+const calme = () => attendre("l'aperçu", async () => /mm/.test(await texte('mesures')) && !/Calcul|Préparation|Recherche|Affinage/.test(await texte('attente')));
 const creer = async () => { await appuyer('#action'); await attendre('le calcul', async () => /Télécharger/.test(await texte('action')) && !await page.lire("document.getElementById('action').disabled"), 90000); };
 const enregistrer = async () => { await appuyer('#action'); return attendre("l'enregistrement", async () => (await texte('message')).match(/^(.+) est dans le dossier/)?.[1], 60000); };
 const recuperer = nom => { adb('pull', `/sdcard/Download/${nom}`, `${captures}/recu`); return fs.readFileSync(`${captures}/recu`); };
@@ -75,7 +75,7 @@ console.log('photo analysée en', ((Date.now() - depart) / 1000).toFixed(1), 's'
 verifier(!/simple/.test(await texte('message')), `figurine détourée : ${await texte('mesures')} ${await texte('message')}`);
 await appuyer('[data-onglet=decoupe]'); await pause(500); capture('5b_decoupe'); await appuyer('[data-onglet=type]');
 await creer(); nom = await enregistrer(); f = recuperer(nom); verifier(/^(photo|essai)_figurine\.stl$/.test(nom) && f.length === 84 + 50 * f.readUInt32LE(80), `figurine dans Téléchargements : ${nom}, ${f.length} octets`);
-await appuyer('[data-seg=mode][data-v=relief]'); await calme(); verifier(/× 67/.test(await texte('mesures')), `tableau : ${await texte('mesures')}`);
+await appuyer('[data-seg=mode][data-v=relief]'); await calme(); verifier(/× 66,7/.test(await texte('mesures')), `tableau : ${await texte('mesures')}`);
 
 await appuyer('[data-seg=mode][data-v=paliers]'); await calme(); await appuyer('#bobine-2'); await pause(500); capture('6_teintes');
 await appuyer('[data-teinte=jaune]'); await calme(); await creer(); nom = await enregistrer(); f = recuperer(nom);
@@ -85,7 +85,7 @@ await appuyer('[data-onglet=fichiers]'); await appuyer('#nom'); await pause(1200
 verifier(await page.lire("(()=>{const r=document.getElementById('nom').getBoundingClientRect();return document.activeElement.id==='nom'&&r.bottom<=innerHeight&&r.top>=0})()"), 'le nom reste visible au-dessus du clavier'); sh('input keyevent 4'); await pause(600);
 
 sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await pause(2500); capture('9_couche');
-verifier(/× 67/.test(await texte('mesures')), 'la photo reste là quand le téléphone est tourné'); sh('settings put system user_rotation 0'); await pause(1500);
+verifier(/× 66,7/.test(await texte('mesures')), 'la photo reste là quand le téléphone est tourné'); sh('settings put system user_rotation 0'); await pause(1500);
 
 await appuyer('[data-onglet=type]'); await appuyer('[data-seg=mode][data-v=relief]'); await appuyer('[data-onglet=taille]'); await appuyer('[data-remplir]');
 await page.lire("(()=>{const q=document.getElementById('qualite');q.value='0.08';q.dispatchEvent(new Event('change',{bubbles:true}))})()"); await calme();

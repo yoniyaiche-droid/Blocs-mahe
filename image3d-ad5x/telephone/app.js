@@ -14,7 +14,7 @@ const E = {
     premiere_couche: 0.2, hauteur_couche: 0.2, nettoyage: 0.6, couches: copie(COUCHES),
     cadre: false, cadre_largeur: 3, cadre_hauteur: 4, finition: 'sans', socle_debord: 5, socle_epaisseur: 1.2,
     anneau_trou: 5, anneau_paroi: 3, anneau_epaisseur: 2, anneau_position: 0.5,
-    fig_taille: 80, fig_dos: 'arrondi', fig_socle: true, fig_volume: 0.8, fig_relief: 0.6, fig_details: 0.4, decoupe: 0.5 },
+    fig_taille: 80, fig_dos: 'arrondi', fig_socle: true, fig_volume: 0.8, fig_relief: 0.6, fig_details: 0.6, decoupe: 0.5 },
   bobines: [[30, 85, 205], [40, 165, 70], [215, 35, 35], [20, 20, 22]],   // bleu, vert, rouge, noir
   auto: true, proportions: true, libre: false, fondNoir: false, veut: { stl: true, obj: false, couleurs: true, txt: false }, onglet: 'type'
 };
@@ -26,9 +26,9 @@ const reprendre = d => {                         // ne garde que des valeurs du 
 };
 const memoriser = () => { try { localStorage.setItem('image3d-ad5x', JSON.stringify(E)); } catch (e) { /* stockage refusé : tant pis */ } window.claude?.hot?.snapshot?.(() => copie(E)); };
 
-let photo = null, nom = 'exemple', exemple = true, rev = 0, palette = null, plan = null, stats = null, apres = null, vue = '3d', pret = null, occupe = '', refaire = false, recadrer = true, minuterie = 0;
+let photo = null, nom = 'exemple', exemple = true, rev = 0, palette = null, plan = null, stats = null, apres = null, vue = '3d', pret = null, occupe = '', refaire = false, secours = false, recadrer = true, tourner = true, minuterie = 0;
 let source = null, transparente = false, adresse = '', nomChoisi = '', saisie = '', bobineOuverte = -1, garde = '', ecrit = false;
-let sujet = null, analyse = null, retouche = null, traits = [], pinceau = 'enlever', largeurPinceau = 0.05;      // figurine : détourage
+let sujet = null, analyse = null, affinage = null, retouche = null, traits = [], pinceau = 'enlever', largeurPinceau = 0.05;      // figurine : détourage
 const figurine = () => E.r.mode === 'figurine';
 
 /* ---------- moteur (Web Worker) ---------- */
@@ -62,13 +62,18 @@ function recevoir(d) {
   if (d.type === 'progres') { $('action').firstChild.style.width = d.fraction * 100 + '%'; dire(d.texte); return; }
   occupe = '';
   if (d.type === 'apercu') {
-    apres = d.apres; stats = d.stats; montrerPiece(d.vue);
+    apres = d.apres; stats = d.stats; montrerPiece(d.vue); if (d.cadre && affinage?.sujet === sujet) affiner(d.cadre);
     if (d.rev === rev && d.palette) { palette = d.palette; plan = d.plan; E.r.couches = d.couches; memoriser(); if (E.onglet === 'type') rendre(); }
     if (E.onglet === 'fichiers') rendre();
-    montrerStats(); dessiner2D(); $('attente').textContent = exemple ? "Image d'exemple" : '';
+    montrerStats(); dessiner2D(); $('attente').textContent = exemple ? "Image d'exemple" : affinage ? 'Affinage…' : '';
   } else if (d.type === 'final') {
     if (d.rev === rev) { pret = d; stats = d.stats; montrerStats(); dire(d.stats.etanche ? 'Modèle étanche, prêt à télécharger.' : 'Attention : des trous subsistent, le slicer devra réparer.'); if (E.onglet === 'fichiers') rendre(); } else dire('Réglages modifiés : appuie encore sur « Créer le fichier 3D ».');
-  } else { $('attente').textContent = ''; dire(d.texte); }
+  } else {
+    (window.pannes ||= []).push(`${d.origine} : ${d.detail || d.texte}`); finAffinage(); fermerModeles(); $('attente').textContent = '';
+    if (d.memoire && !secours) { secours = true; occupe = d.origine; moteur.terminate(); setTimeout(() => { demarrerMoteur(); if (d.origine === 'final') creer(); else lancerApercu(); }, 700); return; }      // mémoire pleine : un second essai dans un moteur tout neuf
+    dire(d.texte);
+  }
+  secours = false;
   montrerAction();
   if (refaire) { refaire = false; lancerApercu(); }
 }
@@ -111,14 +116,24 @@ async function analyserPhoto(jeton, alpha) {
   modeles = null; $('attente').textContent = 'Recherche du sujet…'; jeton.fermer = () => { A.fermer(); B.fermer(); };
   try {
     const t = toile(1e6, '#fff'), src = { w: t.width, h: t.height, d: t.getContext('2d').getImageData(0, 0, t.width, t.height).data };
-    const passe = async zone => {                // la profondeur est cherchée sur environ 600 carrés de 14 × 14 points, quel que soit le format
-      const k = Math.sqrt(600 / (zone.w * src.w * zone.h * src.h)), [pw, ph] = [zone.w * src.w, zone.h * src.h].map(v => 14 * Math.max(6, Math.round(v * k)));
+    const cote = (v, zone) => 14 * Math.max(6, Math.round(v * Math.sqrt(600 / (zone.w * src.w * zone.h * src.h))));      // environ 600 carrés de 14 × 14 points, quel que soit le format
+    const passe = async zone => {
+      const pw = cote(zone.w * src.w, zone), ph = cote(zone.h * src.h, zone);
       const [masque, profondeur] = await Promise.all([alpha ? null : A.passer({ src, zone, w: 320, h: 320 }), B.passer({ src, zone, w: pw, h: ph })]); return { zone, masque, n: 320, profondeur, pw, ph };
     };
-    if (alpha) return await passe(autour(alpha.d, alpha.w, alpha.h, 128) || entiere);
-    const s = await passe(entiere), z = aRevoir(s); return z ? await passe(z) : s;
-  } finally { jeton.fermer(); }
+    const debut = await passe(alpha && autour(alpha.d, alpha.w, alpha.h, 128) || entiere), z = alpha ? null : aRevoir(debut), trouve = z ? await passe(z) : debut;
+    A.fermer(); return { trouve, B, src, cote };
+  } catch (e) { jeton.fermer(); throw e; }
 }
+async function affiner(cadre) {                  // la figurine est déjà affichée : le volume du sujet est regardé de plus près, puis l'aperçu se précise
+  const a = affinage; if (a.lance) return; a.lance = true;
+  try {
+    const profondeur = await a.B.passer({ src: a.src, zone: cadre, w: a.cote(cadre.w * a.src.w, cadre), h: a.cote(cadre.h * a.src.h, cadre) });
+    if (affinage === a) { const [pw, ph] = [a.cote(cadre.w * a.src.w, cadre), a.cote(cadre.h * a.src.h, cadre)]; sujet.relief = { zone: cadre, profondeur, pw, ph }; moteur.postMessage({ type: 'relief', relief: sujet.relief }); }
+  } catch (e) { console.warn(e); }
+  if (affinage === a) { finAffinage(); rev++; $('attente').textContent = ''; if (a.ensuite) creer(); else lancerApercu(); }
+}
+function finAffinage() { affinage?.B.fermer(); affinage = null; }
 async function chercherSujet() {
   if (analyse) return;
   let alpha = null, trouve = null;
@@ -128,11 +143,11 @@ async function chercherSujet() {
   } else {
     const jeton = analyse = { arreter() { this.fermer?.(); if (analyse === this) analyse = null; } };
     $('attente').textContent = 'Recherche du sujet…'; montrerAction();
-    try { trouve = await analyserPhoto(jeton, alpha); } catch (e) { console.warn(e); if (analyse === jeton && !alpha) dire('Détourage simple : il marche surtout sur un fond uni. Corrige-le dans Découpe.'); }
-    if (analyse !== jeton) return;               // une autre photo a été choisie entre-temps
-    analyse = null; $('attente').textContent = '';
+    let suite = null; try { suite = await analyserPhoto(jeton, alpha); } catch (e) { console.warn(e); if (analyse === jeton && !alpha) dire('Détourage simple : il marche surtout sur un fond uni. Corrige-le dans Découpe.'); }
+    if (analyse !== jeton) { suite?.B.fermer(); return; }                      // une autre photo a été choisie entre-temps
+    analyse = null; trouve = suite?.trouve; affinage = suite; $('attente').textContent = '';
   }
-  sujet = { ...trouve, alpha }; moteur.postMessage({ type: 'sujet', sujet }); montrerAction(); if (figurine()) lancerApercu();
+  sujet = { ...trouve, alpha }; if (affinage) affinage.sujet = sujet; moteur.postMessage({ type: 'sujet', sujet }); montrerAction(); if (figurine()) lancerApercu();
 }
 function envoyerRetouche() { moteur.postMessage({ type: 'retouche', retouche }); modifie(); }
 function peindreSujet(ev) {                      // un appui peint un rond, un glissé peint un trait
@@ -169,7 +184,7 @@ function peindre() {                             // 12 Mpx : au-delà, les tél�
 function adopter(image, l, h) {
   source = { image, l, h }; const t = toile(25e4), d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data;
   transparente = false; for (let i = 3; i < d.length && !transparente; i += 4) transparente = d[i] < 250;
-  analyse?.arreter(); sujet = retouche = null; traits = []; nomChoisi = ''; recadrer = true; peindre(); proportionner('largeur');
+  analyse?.arreter(); finAffinage(); sujet = retouche = null; traits = []; nomChoisi = ''; recadrer = true; peindre(); proportionner('largeur');
   if (E.r.largeur + 2 * bord() > 220 || E.r.longueur + 2 * bord() + saillie() > 220) remplir(); else modifie();
   rendre();
   if (transparente && !exemple && !figurine()) dire(`Image transparente : fond ${E.fondNoir ? 'noir' : 'blanc'}, à changer dans Retouches.`);
@@ -316,7 +331,7 @@ const lire = k => k.startsWith('etage') ? E.r.couches[+k.slice(5)].epaisseur : E
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.onglet) { const v = d.onglet === 'decoupe' ? 'apres' : E.onglet === 'decoupe' ? '3d' : vue; E.onglet = d.onglet; if (v !== vue) montrerVue(v); $('panneau').scrollTop = 0; rendre(); memoriser(); }
-  else if (d.seg) { E.r[d.seg] = d.seg === 'anneau_position' ? +d.v : d.v; if (d.seg === 'mode') { analyse?.arreter(); E.veut.txt = d.v === 'paliers'; stats = null; recadrer = true; if (exemple) montrerExemple(); } rendre(); modifie(); }
+  else if (d.seg) { E.r[d.seg] = d.seg === 'anneau_position' ? +d.v : d.v; if (d.seg === 'mode') { analyse?.arreter(); if (d.v !== 'figurine') finAffinage(); E.veut.txt = d.v === 'paliers'; stats = null; recadrer = tourner = true; if (exemple) montrerExemple(); } rendre(); modifie(); }
   else if (d.pinceau) { pinceau = d.pinceau; rendre(); }
   else if ('defaire' in d) { const t = traits.pop(); if (retouche) retouche.d = t; if (!t) retouche = null; envoyerRetouche(); rendre(); }
   else if ('effacer' in d) { traits.push(retouche.d); retouche = null; envoyerRetouche(); rendre(); }
@@ -331,7 +346,7 @@ document.addEventListener('click', ev => {
   else if ('raz' in d) { for (const k of ['luminosite', 'contraste', 'gamma', 'flou_mm', 'niveaux_auto', 'inverser']) E.r[k] = INITIAL[k]; rendre(); modifie(); }
   else if ('remplir' in d || b.id === 'reduire') remplir();
   else if (d.vue) montrerVue(d.vue);
-  else if (d.angle) cadrer(ANGLES[d.angle]);
+  else if (d.angle) cadrer(ANGLES[d.angle === 'biais' && figurine() ? 'figurine' : d.angle]);
   else if (d.bobine) { bobineOuverte = bobineOuverte === +d.bobine ? -1 : +d.bobine; rendre(); document.querySelector('.teintes')?.scrollIntoView({ block: 'nearest' }); }
   else if (d.teinte) { E.bobines[bobineOuverte] = [...TEINTES[d.teinte]]; bobineOuverte = -1; rendre(); modifie(); }
   else if (b.id === 'partager') window.Telephone.partager();
@@ -389,6 +404,7 @@ function montrerAction() {
 function creer() {
   if (!photo) return;
   const trop = tropFin(); if (trop) { dire(trop.trim()); return; }
+  if (affinage && figurine()) { affinage.ensuite = true; dire('Les derniers détails arrivent…'); if (!occupe) lancerApercu(); return; }
   garde = ''; if (occupe) { moteur.terminate(); demarrerMoteur(); }        // un aperçu en cours ne fait pas attendre
   fermerModeles(); clearTimeout(minuterie); minuterie = 0; refaire = false; occupe = 'final'; montrerAction();
   moteur.postMessage({ type: 'final', rev, r: E.r, auto: E.auto, bobines: E.bobines, veut: E.veut, nom: nomFichier() });
@@ -434,12 +450,12 @@ function dessiner2D() {
   if (vue === 'avant' && photo) { const k = Math.min(1, 900 / Math.max(photo.width, photo.height)); c.width = photo.width * k; c.height = photo.height * k; c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height); }
   else if (apres) { c.width = apres.w; c.height = apres.h; c.getContext('2d').putImageData(new ImageData(apres.d, apres.w, apres.h), 0, 0); }
 }
-const ANGLES = { biais: [-90, -260, 230], dessus: [0, -0.001, 1], face: [0, -1, 0.05] };
-let rendu = null, camera, controles, scene, piece = null, boite, rayon = 0;
+const ANGLES = { biais: [-90, -260, 230], figurine: [-90, -260, 70], dessus: [0, -0.001, 1], face: [0, -1, 0.05] };
+let rendu = null, ciel, soleil, camera, controles, scene, piece = null, boite, rayon = 0;
 try {
   rendu = new THREE.WebGLRenderer({ canvas: $('c3d'), antialias: true }); rendu.setPixelRatio(Math.min(2, devicePixelRatio)); rendu.setClearColor(0x0a1f22);
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(32, 1, 2, 4000); camera.up.set(0, 0, 1); camera.position.set(...ANGLES.biais);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899a0, 0.62)); const soleil = new THREE.DirectionalLight(0xffffff, 0.55); soleil.position.set(-0.5, 0.6, 0.9); camera.add(soleil); scene.add(camera);
+  ciel = new THREE.HemisphereLight(0xffffff, 0x8899a0, 0.62); scene.add(ciel); soleil = new THREE.DirectionalLight(0xffffff, 0.55); soleil.position.set(-0.5, 0.6, 0.9); camera.add(soleil); scene.add(camera);
   const plateau = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshBasicMaterial({ color: 0x17393e })); plateau.position.z = -0.4; scene.add(plateau);
   const traits = []; for (let i = -110; i <= 110; i += 10) traits.push(i, -110, -0.2, i, 110, -0.2, -110, i, -0.2, 110, i, -0.2);
   scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(traits, 3)), new THREE.LineBasicMaterial({ color: 0x34626a })));
@@ -456,9 +472,10 @@ function montrerPiece(v) {
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(v.v, 3)).setAttribute('color', new THREE.BufferAttribute(v.c, 3, true));
   if (v.f) g.setIndex(new THREE.BufferAttribute(v.f, 1));
   piece = new THREE.Mesh(g, v.lumineux ? lumineux : mat);
+  ciel.intensity = figurine() ? 0.4 : 0.62; soleil.intensity = figurine() ? 0.68 : 0.55;      // lumière plus rasante : le modelé se voit mieux
   scene.add(piece); boite.material.color.set(stats.trop.length ? 0xff7a66 : 0x4f7f86);
   g.computeBoundingSphere(); const s = g.boundingSphere;
-  if (recadrer || Math.abs(s.radius / rayon - 1) > 0.3 || s.center.distanceTo(controles.target) > 0.3 * s.radius) { recadrer = false; cadrer(); }
+  if (recadrer || Math.abs(s.radius / rayon - 1) > 0.3 || s.center.distanceTo(controles.target) > 0.3 * s.radius) { const neuf = tourner; recadrer = tourner = false; cadrer(neuf ? ANGLES[figurine() ? 'figurine' : 'biais'] : undefined); }
   dessiner();
 }
 function cadrer(angle) {                          // sans angle, celui choisi au doigt est gardé

@@ -237,7 +237,7 @@ function entourer(c, largeur, hauteur) {
 /* ---------- figurine ----------
    Le sujet est détouré, gonflé des deux côtés (une section de membre est un cercle quand volume = 1),
    puis l'avant suit la profondeur estimée et les petits détails de la photo. L'arrière reste lisse : la photo ne le montre pas.
-   sujet = {zone, masque (n × n), profondeur (pw × ph)} vient de ia.js ; retouche = {w, h, d} (1 : ajouter, 2 : enlever). */
+   sujet = {zone, masque (n × n), profondeur (pw × ph)} vient de ia.js, puis relief = {zone, profondeur, pw, ph}, vu de plus près ; retouche = {w, h, d} (1 : ajouter, 2 : enlever). */
 function lireCarte(c, w, h, x, y) {              // interpolation, x et y de 0 à 1
   const u = Math.max(0, Math.min(w - 1, x * w - 0.5)), v = Math.max(0, Math.min(h - 1, y * h - 0.5)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
   const i2 = Math.min(w - 1, i + 1), j2 = Math.min(h - 1, j + 1);
@@ -319,6 +319,10 @@ function decouper(src, r, sujet, retouche) {
   const vides = regions(m, w, h, 0); for (let i = 0; i < n; i++) if (!m[i] && !vides.bords[vides.num[i]] && vides.tailles[vides.num[i]] < 0.004 * pleins.tailles[g]) m[i] = 1;
   return { w, h, m };
 }
+function cadrer({ w, h, m }) {                    // zone du sujet sur la photo, de 0 à 1, avec un peu de marge
+  let x0 = w, y0 = h, x1 = 0, y1 = 0; for (let i = 0; i < m.length; i++) if (m[i]) { const x = i % w, y = (i - x) / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const g = 0.06 * (x1 - x0), e = 0.06 * (y1 - y0), x = Math.max(0, x0 - g) / w, y = Math.max(0, y0 - e) / h; return { x, y, w: Math.min(1, (x1 + 1 + g) / w) - x, h: Math.min(1, (y1 + 1 + e) / h) - y };
+}
 function gonfler(dedans, nx, ny, pas) {          // résout l'équation de Poisson du grossier au fin : surface ronde et lisse
   const niveaux = [{ d: dedans, nx, ny, pas }];
   while (Math.min(niveaux[0].nx, niveaux[0].ny) > 24) {
@@ -340,7 +344,7 @@ function gonfler(dedans, nx, ny, pas) {          // résout l'équation de Poiss
 let dernieresFormes = null;
 function formes(src, r, sujet, silhouette, pas, garder) {        // tout ce qui ne dépend pas des curseurs ; gardé pour que l'aperçu suive le doigt
   const k = dernieresFormes, avecDetails = r.fig_details > 0;
-  if (k && k.silhouette === silhouette && k.sujet === sujet && k.taille === r.fig_taille && k.pas === pas && k.src === src && (k.D || !avecDetails)) return k;
+  if (k && k.silhouette === silhouette && k.sujet === sujet && k.relief === (sujet && sujet.relief) && k.taille === r.fig_taille && k.pas === pas && k.src === src && (k.D || !avecDetails)) return k;
   const { w, h, m } = silhouette; let x0 = w, y0 = h, x1 = 0, y1 = 0;
   for (let i = 0; i < m.length; i++) if (m[i]) { const x = i % w, y = (i - x) / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const mm = r.fig_taille / Math.max(y1 - y0 + 1, x1 - x0 + 1), haute = (y1 - y0 + 1) * mm, b = 3, nx = Math.ceil((x1 - x0 + 1) * mm / pas) + 2 * b, ny = Math.ceil(haute / pas) + 2 * b;
@@ -363,32 +367,36 @@ function formes(src, r, sujet, silhouette, pas, garder) {        // tout ce qui 
   let I = g, maxi = 0; if (q > 1) { I = new Float32Array(nx * ny); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) I[y * nx + x] = lireCarte(g, gx, gy + suite, (x / q + 0.5) / gx, (y / q + 0.5) / (gy + suite)); }
   for (let i = 0; i < nx * ny; i++) if (I[i] > maxi) maxi = I[i];
   // Profondeur, ramenée entre 0 et 1 sur le sujet seulement.
-  let P = null;
+  let P = null, M = null;
   if (sujet && sujet.profondeur) {
-    P = new Float32Array(nx * ny); const z = sujet.zone, H = h * mm, L = w * mm, tri = [], saut = Math.max(7, Math.round(nx * ny / 9000));
-    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = y * nx + x; P[i] = lireCarte(sujet.profondeur, sujet.pw, sujet.ph, (X(x) / L - z.x) / z.w, (Y(y) / H - z.y) / z.h); if (I[i] > 0.25 * maxi && i % saut === 0) tri.push(P[i]); }
+    P = new Float32Array(nx * ny); const v = sujet.relief || sujet, z = v.zone, H = h * mm, L = w * mm, tri = [], saut = Math.max(7, Math.round(nx * ny / 9000));
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = y * nx + x; P[i] = lireCarte(v.profondeur, v.pw, v.ph, (X(x) / L - z.x) / z.w, (Y(y) / H - z.y) / z.h); if (I[i] > 0.25 * maxi && i % saut === 0) tri.push(P[i]); }
     tri.sort((a, c) => a - c); const bas = tri[Math.floor(tri.length * 0.03)] || 0, haut = tri[Math.floor(tri.length * 0.97)] || 1, e = 1 / Math.max(0.03, haut - bas);
     for (let i = 0; i < P.length; i++) P[i] = Math.max(-0.1, Math.min(1.1, (P[i] - bas) * e));
+    // Modelé : ce qui avance ou recule par rapport à son voisinage (nez, visière, bras devant le corps), en mm et sans le bruit.
+    const large = grandFlou(P, nx, ny, 0.06 * r.fig_taille / pas); M = grandFlou(P, nx, ny, 0.01 * r.fig_taille / pas);
+    for (let i = 0; i < M.length; i++) { const d = M[i] - large[i], a = Math.min(0.3, Math.max(0, Math.abs(d) - 0.004)); M[i] = 0.5 * r.fig_taille * (d < 0 ? -a : a); }
   }
   // Petits détails : écart de clarté avec le voisinage.
   let D = null;
   if (avecDetails) {
     const cw = Math.min(src.w, Math.round(w * mm / pas)), ch = Math.min(src.h, Math.round(h * mm / pas)), c = redimensionner(src, 1, cw, ch); D = new Float32Array(nx * ny);
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) D[y * nx + x] = lireCarte(c, cw, ch, X(x) / (w * mm), Y(y) / (h * mm));
-    flou(D, nx, ny, 1, Math.max(0.5, 0.45 / pas)); const v = grandFlou(D, nx, ny, Math.max(1, 0.025 * r.fig_taille / pas)); for (let i = 0; i < D.length; i++) D[i] = Math.max(-1, Math.min(1, 3 * (D[i] - v[i])));
+    flou(D, nx, ny, 1, Math.max(0.5, 0.6 / pas)); const v = grandFlou(D, nx, ny, Math.max(1, 0.025 * r.fig_taille / pas)); for (let i = 0; i < D.length; i++) { const d = D[i] - v[i], a = Math.min(1, 3 * Math.max(0, Math.abs(d) - 0.05)); D[i] = d < 0 ? -a : a; }
   }
   // Pieds : où poser le socle, et jusqu'où l'étendre pour que la pièce ne bascule pas.
   let px0 = Infinity, px1 = -Infinity, cx = 0, n = 0;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (m[y * w + x]) { cx += x; n++; if (y > y1 - 0.08 * (y1 - y0)) { px0 = Math.min(px0, x); px1 = Math.max(px1, x); } }
-  const pied = { bas: (h - 1 - y1) * mm, milieu: (px0 + px1 + 1) / 2 * mm, demi: (px1 - px0 + 1) / 2 * mm, haut: haute, lourd: (cx / n + 0.5) * mm };
-  const t = { silhouette, sujet, taille: r.fig_taille, pas, src, nx, ny, s, dedans, I, maxi, P, D, pied, largeur: w * mm, longueur: h * mm, x0: x0 * mm - b * pas, y0: y0 * mm - b * pas };
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (m[y * w + x]) { cx += x; n++; if (y > y1 - 0.1 * (y1 - y0)) { px0 = Math.min(px0, x); px1 = Math.max(px1, x); } }
+  const lourd = cx / n + 0.5, ecart = 0.15 * (x1 - x0), gauche = Math.min(px0, lourd - ecart), droite = Math.max(px1 + 1, lourd + ecart);      // le socle va des pieds jusque sous le centre de gravité
+  const pied = { bas: (h - 1 - y1) * mm, milieu: (gauche + droite) / 2 * mm, demi: (droite - gauche) / 2 * mm, haut: haute };
+  const t = { silhouette, sujet, relief: sujet && sujet.relief, taille: r.fig_taille, pas, src, nx, ny, s, dedans, I, maxi, P, M, D, pied, largeur: w * mm, longueur: h * mm, x0: x0 * mm - b * pas, y0: y0 * mm - b * pas };
   dernieresFormes = garder ? t : null; return t;
 }
 function figurine(src, r, sujet, retouche, pasVoulu, garder) {
-  const silhouette = detourer(src, r, sujet, retouche), F = formes(src, r, sujet, silhouette, pasVoulu, garder), { nx, ny, I, P, D, dedans } = F, maxi = F.maxi * r.fig_volume;
+  const silhouette = detourer(src, r, sujet, retouche), F = formes(src, r, sujet, silhouette, pasVoulu, garder), { nx, ny, I, P, M, D, dedans } = F, maxi = F.maxi * r.fig_volume;
   const e = 0.4, plat = r.fig_dos === 'plat', avant = new Float32Array(nx * ny), arriere = new Float32Array(nx * ny), creux = 1.3 * r.fig_relief, bordure = 1 / (0.35 * maxi + 1e-6), gros = plat ? 1.3 : 1;
   for (let i = 0; i < avant.length; i++) {
-    const t = I[i] * r.fig_volume; let z = t * gros; if (P) z *= 1 + creux * (P[i] - 0.5); if (D) z += r.fig_details * D[i] * Math.min(1, t * bordure);
+    const t = I[i] * r.fig_volume, b = Math.min(1, t * bordure); let z = t * gros; if (P) z = z * (1 + creux * (P[i] - 0.5)) + r.fig_relief * M[i] * b; if (D) z += r.fig_details * D[i] * b;
     avant[i] = z > e ? z : e; arriere[i] = plat || t < e ? -e : -t;
   }
   const pas = F.pas, L = F.longueur, m = contourner(F.s, avant, arriere, nx, ny, e, x => F.x0 + x * pas, y => L - F.y0 - y * pas), pied = { ...F.pied, devant: 0, derriere: 0, noye: 0 }, prise = enfoncement(pied);
@@ -429,7 +437,7 @@ function contourner(s, avant, arriere, nx, ny, e, X, Y) {        // « marching 
 }
 const enfoncement = pied => Math.max(1.5, 0.035 * pied.haut);
 function socleFigurine(pied) {                   // disque ovale ; la figurine s'y enfonce un peu
-  const { haut, demi, lourd, milieu, devant, derriere } = pied, n = 128, a = Math.max(demi + 4, Math.abs(lourd - milieu) + 0.12 * haut, 0.2 * haut), b = Math.max((devant + derriere) / 2 + 3, 0.17 * haut);
+  const { haut, demi, milieu, devant, derriere } = pied, n = 128, a = Math.max(demi + 4, 0.2 * haut), b = Math.max((devant + derriere) / 2 + 3, 0.17 * haut);
   const y1 = pied.bas + enfoncement(pied), y0 = y1 - 3, z = (devant - derriere) / 2, v = [], f = [], c = 2 * n;
   for (let i = 0; i < n; i++) { const x = milieu + a * Math.cos(2 * Math.PI * i / n), p = z + b * Math.sin(2 * Math.PI * i / n); v.push(x, y0, p, x, y1, p); }
   v.push(milieu, y0, z, milieu, y1, z);
@@ -803,6 +811,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       if (q.type === 'moteur') { pret = Module({ wasmBinary: q.wasm }).then(s => { s.setup(); solides = s; }, () => { /* pas de WebAssembly ici : on s'en passe */ }); await pret; return; }
       await pret;
       if (q.type === 'sujet') { sujet = q.sujet; return; }
+      if (q.type === 'relief') { if (sujet) sujet.relief = q.relief; return; }
       if (q.type === 'retouche') { retouche = q.retouche; return; }
       if (q.type === 'image') {
         sujet = retouche = derniereDecoupe = dernieresFormes = null;
@@ -818,7 +827,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
         const fig = r.mode === 'figurine', [nx] = tailleGrille(pleine, r);
         const apres = fig ? imageDecoupe(petite, detourer(petite, r, sujet, retouche)) : imageApres(petite, r, palette, q.bobines);
         const mod = fig ? generer(petite, r, null, 260, undefined, sujet, retouche) : generer(petite, r, palette, Math.max(r.largeur / (nx - 1), Math.max(r.largeur, r.longueur) / 320)), vue = preparerVue(mod, q.bobines);
-        postMessage({ type: 'apercu', rev: q.rev, couches: r.couches, palette: palette && palette.map(p => p.rvb), plan: r.mode === 'paliers' ? planCouleurs(r) : null, apres, vue, stats: resume(mod, false, pleine) },
+        postMessage({ type: 'apercu', rev: q.rev, couches: r.couches, palette: palette && palette.map(p => p.rvb), plan: r.mode === 'paliers' ? planCouleurs(r) : null, apres, vue, cadre: fig ? cadrer(mod.silhouette) : null, stats: resume(mod, false, pleine) },
           [apres.d.buffer, vue.v.buffer, vue.c.buffer]);
       } else if (q.type === 'final') {
         dernieresFormes = null; const dire = (fraction, texte) => postMessage({ type: 'progres', fraction, texte });
@@ -833,7 +842,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       }
     } catch (e) {
       const memoire = e instanceof RangeError || /memory|allocation/i.test(e.message);
-      postMessage({ type: 'erreur', origine: q.type, texte: memoire ? 'Le téléphone manque de mémoire pour cette finesse. Choisis une qualité moins fine.' : e.message });
+      postMessage({ type: 'erreur', origine: q.type, memoire, detail: e.stack || e.message, texte: memoire ? 'Le téléphone manque de mémoire pour cette finesse. Choisis une qualité moins fine.' : e.message });
     }
   };
 }
