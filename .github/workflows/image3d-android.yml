@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [31, 34, 36]
+        include: [{ api: 34, essai: 1, sculpter: 1 }, { api: 34, essai: 2 }, { api: 34, essai: 3 }]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,7 +50,7 @@ jobs:
       - name: Essayer
         run: |
           export PATH=$ANDROID_HOME/platform-tools:$PATH
-          [ ${{ matrix.api }} = 34 ] && export SCULPTER=1
+          [ "${{ matrix.sculpter }}" = 1 ] && export SCULPTER=1
           timeout 900 node image3d-ad5x/telephone/android/essayer.mjs /tmp/essai.apk /tmp/photo.jpg /tmp/captures
       - if: always()
         name: Captures
@@ -60,4 +60,4 @@ jobs:
           adb logcat -d -s AndroidRuntime:E chromium:E | tail -30 || true
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "captures-${{ matrix.api }}", path: "/tmp/planche.jpg\n/tmp/captures/sculpture.zip", retention-days: 3 }
+        with: { name: "captures-${{ matrix.api }}-${{ matrix.essai }}", path: "/tmp/planche.jpg\n/tmp/captures/sculpture.zip", retention-days: 3 }

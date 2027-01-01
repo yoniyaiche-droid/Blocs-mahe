@@ -21,16 +21,20 @@ async function attendre(quoi, test, ms = 30000) {
 }
 
 let page;
+function diagnostic() {                            // la page ne répond plus : application fermée, page rechargée ou page occupée ?
+  capture('muette'); montrer('muette'); console.log('page muette | application', sh(`pidof ${APPLI} || echo fermée`), '| liaison', page.readyState, '| démarrée', page.pid);
+  console.log(sh(`logcat -d -v time | grep -iE "${APPLI}|sandboxed|webview|lowmemory|am_kill|Force stopping|ANR in" | grep -v "adbd\\|InputDispatcher" | tail -45 | cut -c1-230`)); console.log(sh('free -m | head -2; top -b -n 1 -m 8 | tail -9 | cut -c1-120'));
+}
 async function brancher() {
   await attendre('la page', async () => {
     adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${sh(`pidof ${APPLI}`)}`);
     const t = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => x.type === 'page' && x.url.startsWith('https://'));
-    if (!t) return false; page?.close?.(); page = new WebSocket(t.webSocketDebuggerUrl); await new Promise((ok, non) => { page.onopen = ok; page.onerror = non; }); return true;
+    if (!t) return false; if (page) { page.onclose = null; page.close(); } page = new WebSocket(t.webSocketDebuggerUrl); await new Promise((ok, non) => { page.onopen = ok; page.onerror = non; }); page.pid = sh(`pidof ${APPLI}`); page.onclose = () => console.log('liaison fermée'); return true;
   });
-  let n = 0; const suite = new Map(); page.onmessage = m => { const d = JSON.parse(m.data); suite.get(d.id)?.(d); };
+  let n = 0; const suite = new Map(); page.onmessage = m => { const d = JSON.parse(m.data), f = suite.get(d.id); suite.delete(d.id); f?.(d); };
   page.lire = expression => new Promise((ok, non) => {
     const id = ++n; suite.set(id, d => d.result?.exceptionDetails ? non(new Error(d.result.exceptionDetails.exception?.description)) : ok(d.result?.result?.value));
-    page.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); setTimeout(() => non(new Error('pas de réponse')), 60000);
+    page.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); setTimeout(() => { if (!suite.has(id)) return; suite.delete(id); if (!page.muette) { page.muette = true; diagnostic(); } non(new Error('pas de réponse')); }, 25000);
   });
 }
 const texte = id => page.lire(`document.getElementById('${id}').textContent`);
