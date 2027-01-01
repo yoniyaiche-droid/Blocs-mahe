@@ -22,6 +22,11 @@ header:focus-within:not(:has(:focus-visible)) label.photo{outline:0}
 .seg button{flex:1 1 auto;min-height:44px;background:none;padding:0 10px;border-radius:9px;font-weight:600}
 .seg [aria-pressed=true]{background:var(--encre);color:var(--fond)}
 #vues{position:absolute;left:12px;bottom:10px}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.types button{text-align:left;padding:9px 12px;font-weight:600;line-height:1.25}
+.types small{display:block;color:var(--doux);font-size:14px;font-weight:400}
+.types [aria-pressed=true]{background:var(--encre);color:var(--fond)}.types [aria-pressed=true] small{color:#3d5558}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #angles{position:absolute;right:12px;bottom:10px}
 @media(max-width:500px){#scene .seg button{padding:0 6px;font-size:15px;min-width:44px}}
 #alerte{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:6px 16px;background:var(--accent);color:var(--surAccent);font-weight:600}

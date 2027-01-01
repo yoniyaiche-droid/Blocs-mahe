@@ -22,13 +22,13 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq aapt apksigner zipalign dalvik-exchange imagemagick
           cd image3d-ad5x/telephone
-          (mkdir /tmp/npm && cd /tmp/npm && npm init -y >/dev/null && npm i --silent three@0.128.0 manifold-3d@4.0.0 @fontsource-variable/hanken-grotesk@5.2.8)
-          python3 construire.py /tmp/npm /tmp/image3d.html
+          (mkdir /tmp/npm && cd /tmp/npm && npm init -y >/dev/null && npm i --silent three@0.128.0 manifold-3d@4.0.0 @fontsource-variable/hanken-grotesk@5.2.8 onnxruntime-web@1.30.0 esbuild@0.28.2)
+          python3 construire.py /tmp/npm /tmp/image3d
           export MOT_DE_PASSE=essai-seulement CLE=/tmp/essai.keystore
           keytool -genkeypair -keystore $CLE -storepass $MOT_DE_PASSE -alias essai -keyalg RSA -validity 30 -dname CN=Essai
           ls $ANDROID_HOME/platforms
-          android/fabriquer.sh /tmp/image3d.html $ANDROID_HOME/platforms/android-34/android.jar /tmp/essai.apk --essai
-          convert -size 3000x4000 plasma:steelblue-orange -fill crimson -draw "circle 1500,1800 1500,900" -quality 90 /tmp/photo.jpg
+          android/fabriquer.sh /tmp/image3d $ANDROID_HOME/platforms/android-34/android.jar /tmp/essai.apk --essai
+          curl -sfL -o /tmp/p.jpg https://raw.githubusercontent.com/danielgatis/rembg/main/examples/girl-1.jpg; convert /tmp/p.jpg -resize 4200x2800! -quality 90 /tmp/photo.jpg
       - name: Démarrer Android
         run: |
           sudo chmod 666 /dev/kvm

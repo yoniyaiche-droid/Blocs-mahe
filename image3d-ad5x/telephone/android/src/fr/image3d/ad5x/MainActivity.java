@@ -13,21 +13,26 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 
 /** Affiche la page Image3D contenue dans l'application, et lui donne accès aux photos et aux téléchargements. */
 public class MainActivity extends Activity {
     private static final int CHOIX_PHOTO = 1;
+    /** Adresse réservée par Android aux pages contenues dans une application : rien ne passe par Internet. */
+    private static final String ADRESSE = "https://appassets.androidplatform.net/";
     private WebView vue;
     private ValueCallback<Uri[]> attente;
 
@@ -46,6 +51,23 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q) {
                 return true;                                // rien d'autre que la page de l'application
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest q) {
+                String u = q.getUrl().toString();
+                if (u.startsWith("blob:") || u.startsWith("data:")) return null;
+                try {
+                    if (u.startsWith(ADRESSE)) {
+                        String nom = q.getUrl().getPath().substring(1);
+                        return new WebResourceResponse(nom.endsWith(".html") ? "text/html" : "application/octet-stream", nom.endsWith(".html") ? "utf-8" : null, getAssets().open(nom));
+                    }
+                } catch (IOException e) {
+                    // pas dans l'application : réponse vide ci-dessous
+                }
+                WebResourceResponse vide = new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+                vide.setStatusCodeAndReasonPhrase(404, "Absent");
+                return vide;
             }
 
             @Override
@@ -73,7 +95,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(vue);
-        vue.loadUrl("file:///android_asset/index.html");
+        vue.loadUrl(ADRESSE + "index.html");
     }
 
     @Override
@@ -97,15 +119,17 @@ public class MainActivity extends Activity {
         private OutputStream flux;
 
         @JavascriptInterface
-        public synchronized boolean ouvrir(String nom, String type) {
+        public synchronized boolean ouvrir(String nom) {
             fermer(false);
+            // Le type exact permet à Android d'écrire « nom (1).stl » plutôt que « nom.stl (1) » quand le fichier existe déjà.
+            type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(nom.substring(nom.lastIndexOf('.') + 1));
+            if (type == null) type = "application/octet-stream";
             try {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.DISPLAY_NAME, nom);
                 v.put(MediaStore.MediaColumns.MIME_TYPE, type);
                 v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                 v.put(MediaStore.MediaColumns.IS_PENDING, 1);
-                this.type = type;
                 fichier = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                 if (fichier != null) flux = getContentResolver().openOutputStream(fichier);
             } catch (IOException | RuntimeException e) {

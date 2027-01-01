@@ -12,7 +12,8 @@ const capture = nom => fs.writeFileSync(`${captures}/${nom}.png`, adb('exec-out'
 async function attendre(quoi, test, ms = 30000) {
   const fin = Date.now() + ms; let v;
   while (Date.now() < fin) { try { v = await test(); if (v) return v; } catch (e) { v = e.message; } await pause(400); }
-  capture('bloque'); throw new Error(`Attente trop longue : ${quoi} (${v})`);
+  capture('bloque'); const t = page ? await page.lire("['action','message','attente','mesures'].map(i=>i+' : '+document.getElementById(i).textContent).join(' | ')").catch(e => e.message) : '';
+  throw new Error(`Attente trop longue : ${quoi} (${v}) ${t}`);
 }
 
 let page;
@@ -29,15 +30,18 @@ async function brancher() {
   });
 }
 const texte = id => page.lire(`document.getElementById('${id}').textContent`);
-function ecran() { sh('uiautomator dump /sdcard/e.xml'); return sh('cat /sdcard/e.xml').match(/<node [^>]*>/g) || []; }
+function ecran() {                                 // uiautomator refuse parfois, quand l'écran bouge encore
+  for (let i = 0; i < 5; i++) try { sh('rm -f /sdcard/e.xml; uiautomator dump /sdcard/e.xml'); const n = sh('cat /sdcard/e.xml').match(/<node [^>]*>/g); if (n) return n; } catch (e) { execFileSync('sleep', ['1']); }
+  return [];
+}
 const centre = n => { const [a, b, c, d] = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); return `${(a + c) >> 1} ${(b + d) >> 1}`; };
 let haut = 0;                                      // hauteur de la barre d'état, au-dessus de la page
 async function appuyer(selecteur) {
   const [x, y] = await page.lire(`(()=>{const e=document.querySelector('${selecteur}');e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()`);
   sh(`input tap ${Math.round(x)} ${Math.round(y + haut)}`); await pause(500);
 }
-const calme = () => attendre("l'aperçu", async () => /mm/.test(await texte('mesures')) && !/Calcul|Préparation/.test(await texte('attente')));
-const creer = async () => { await appuyer('#action'); await attendre('le calcul', async () => /Enregistrer/.test(await texte('action')) && !await page.lire("document.getElementById('action').disabled"), 90000); };
+const calme = () => attendre("l'aperçu", async () => /mm/.test(await texte('mesures')) && !/Calcul|Préparation|Recherche/.test(await texte('attente')));
+const creer = async () => { await appuyer('#action'); await attendre('le calcul', async () => /Télécharger/.test(await texte('action')) && !await page.lire("document.getElementById('action').disabled"), 90000); };
 const enregistrer = async () => { await appuyer('#action'); return attendre("l'enregistrement", async () => (await texte('message')).match(/^(.+) est dans le dossier/)?.[1], 60000); };
 const recuperer = nom => { adb('pull', `/sdcard/Download/${nom}`, `${captures}/recu`); return fs.readFileSync(`${captures}/recu`); };
 
@@ -52,9 +56,9 @@ verifier(haut > 0, `la page commence sous la barre d'état (${haut} px)`);
 verifier(await page.lire('document.documentElement.scrollWidth <= innerWidth'), 'rien ne dépasse en largeur');
 
 let nom; await creer(); nom = await enregistrer(); let f = recuperer(nom);
-verifier(nom === 'exemple_relief.stl' && f.length === 84 + 50 * f.readUInt32LE(80) && f.readUInt32LE(80) > 1e5, `STL dans Téléchargements : ${nom}, ${f.length} octets`);
+verifier(nom === 'exemple_figurine.stl' && f.length === 84 + 50 * f.readUInt32LE(80) && f.readUInt32LE(80) > 1e5, `STL dans Téléchargements : ${nom}, ${f.length} octets`);
 capture('2_enregistre');
-nom = await enregistrer(); verifier(/\(1\)/.test(nom), `deuxième fois, sans écraser : ${nom}`);
+nom = await enregistrer(); verifier(/\(1\)\.stl$/.test(nom), `deuxième fois, sans écraser : ${nom}`);
 await appuyer('#partager'); await pause(2500); capture('3_partage');
 const feuille = sh('dumpsys activity activities | grep -iE "topResumed|mResumed" | head -2'); verifier(/chooser|resolver/i.test(feuille), 'menu de partage ouvert'); sh('input keyevent 4'); await pause(800);
 
@@ -66,8 +70,12 @@ for (let i = 0; i < 4 && !choisi; i++) {           // selon la version : liste d
 }
 sh(`input tap ${centre(choisi)}`); await pause(1500);
 const ajouter = ecran().find(x => /text="(Add|Done|Select|Open)[^"]*"/.test(x)); if (ajouter && !/image3d/.test(sh('dumpsys activity activities | grep -i topResumed | head -1'))) sh(`input tap ${centre(ajouter)}`);
-await attendre('la photo', async () => (await texte('attente')) === ''); await calme(); await pause(800); capture('5_photo');
-verifier(/× 133/.test(await texte('mesures')), `photo choisie dans la galerie : ${await texte('mesures')}`);
+const depart = Date.now(); await attendre('la photo', async () => (await texte('attente')) === '', 60000); await calme();
+console.log('photo analysée en', ((Date.now() - depart) / 1000).toFixed(1), 's'); await pause(800); capture('5_photo');
+verifier(!/simple/.test(await texte('message')), `figurine détourée : ${await texte('mesures')} ${await texte('message')}`);
+await appuyer('[data-onglet=decoupe]'); await pause(500); capture('5b_decoupe'); await appuyer('[data-onglet=type]');
+await creer(); nom = await enregistrer(); f = recuperer(nom); verifier(/^(photo|essai)_figurine\.stl$/.test(nom) && f.length === 84 + 50 * f.readUInt32LE(80), `figurine dans Téléchargements : ${nom}, ${f.length} octets`);
+await appuyer('[data-seg=mode][data-v=relief]'); await calme(); verifier(/× 67/.test(await texte('mesures')), `tableau : ${await texte('mesures')}`);
 
 await appuyer('[data-seg=mode][data-v=paliers]'); await calme(); await appuyer('#bobine-2'); await pause(500); capture('6_teintes');
 await appuyer('[data-teinte=jaune]'); await calme(); await creer(); nom = await enregistrer(); f = recuperer(nom);
@@ -77,12 +85,12 @@ await appuyer('[data-onglet=fichiers]'); await appuyer('#nom'); await pause(1200
 verifier(await page.lire("(()=>{const r=document.getElementById('nom').getBoundingClientRect();return document.activeElement.id==='nom'&&r.bottom<=innerHeight&&r.top>=0})()"), 'le nom reste visible au-dessus du clavier'); sh('input keyevent 4'); await pause(600);
 
 sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await pause(2500); capture('9_couche');
-verifier(/× 133/.test(await texte('mesures')), 'la photo reste là quand le téléphone est tourné'); sh('settings put system user_rotation 0'); await pause(1500);
+verifier(/× 67/.test(await texte('mesures')), 'la photo reste là quand le téléphone est tourné'); sh('settings put system user_rotation 0'); await pause(1500);
 
 await appuyer('[data-onglet=type]'); await appuyer('[data-seg=mode][data-v=relief]'); await appuyer('[data-onglet=taille]'); await appuyer('[data-remplir]');
 await page.lire("(()=>{const q=document.getElementById('qualite');q.value='0.08';q.dispatchEvent(new Event('change',{bubbles:true}))})()"); await calme();
 const info = await texte('info-finesse'), debut = Date.now(); await appuyer('#action');
-const fin = await attendre('la grande pièce', async () => { const a = await texte('action'), m = await texte('message'); return /Enregistrer/.test(a) ? a : /mémoire/.test(m) && m; }, 150000).catch(e => e.message);
+const fin = await attendre('la grande pièce', async () => { const a = await texte('action'), m = await texte('message'); return /Télécharger/.test(a) ? a : /mémoire/.test(m) && m; }, 150000).catch(e => e.message);
 console.log('grande pièce :', info, '->', fin, `${Math.round((Date.now() - debut) / 1000)} s`); capture('10_grande');
 verifier(sh(`pidof ${APPLI}`) !== '', "l'application ne se ferme pas");
 

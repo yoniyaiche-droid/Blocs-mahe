@@ -77,20 +77,30 @@ function redimensionner(src, c, nx, ny) {
 }
 
 function flou(a, nx, ny, c, sigma) {
-  const n = Math.ceil(sigma * 3), noyau = new Float32Array(2 * n + 1);
-  let s = 0;
-  for (let i = -n; i <= n; i++) s += noyau[i + n] = Math.exp(-(i * i) / (2 * sigma * sigma));
-  for (let i = 0; i <= 2 * n; i++) noyau[i] /= s;
-  const miroir = (i, m) => { if (m === 1) return 0; const p = 2 * (m - 1); i = ((i % p) + p) % p; return i < m ? i : p - i; };
-  const b = new Float32Array(a.length);
-  const bord = new Int32Array(nx + 2 * n); for (let i = 0; i < bord.length; i++) bord[i] = miroir(i - n, nx) * c;
-  for (let y = 0; y < ny; y++) { const o = y * nx * c;
-    for (let x = 0; x < nx; x++) for (let k = 0; k < c; k++) { let t = 0; for (let i = 0; i <= 2 * n; i++) t += a[o + bord[x + i] + k] * noyau[i]; b[o + x * c + k] = t; } }
-  a.fill(0);
-  const l = nx * c;
-  for (let y = 0; y < ny; y++) { const o = y * l;
-    for (let i = -n; i <= n; i++) { const q = miroir(y + i, ny) * l, p = noyau[i + n]; for (let x = 0; x < l; x++) a[o + x] += b[q + x] * p; } }
+  const n = Math.ceil(sigma * 3), noyau = new Float32Array(n + 1), l = nx * c, m = n * c;
+  let s = 0; for (let i = -n; i <= n; i++) s += noyau[Math.abs(i)] = Math.exp(-(i * i) / (2 * sigma * sigma));
+  for (let i = 0; i <= n; i++) noyau[i] /= s;
+  const miroir = (i, t) => { if (t === 1) return 0; const p = 2 * (t - 1); i = ((i % p) + p) % p; return i < t ? i : p - i; };
+  const b = new Float32Array(a.length), ligne = new Float32Array(l + 2 * m), centre = noyau[0];
+  for (let y = 0; y < ny; y++) {                 // le noyau est symétrique : les points vont par deux
+    const o = y * l; ligne.set(a.subarray(o, o + l), m);
+    for (let i = 0; i < n; i++) for (let k = 0; k < c; k++) { ligne[i * c + k] = a[o + miroir(i - n, nx) * c + k]; ligne[m + l + i * c + k] = a[o + miroir(nx + i, nx) * c + k]; }
+    for (let x = 0; x < l; x++) { let t = ligne[x + m] * centre; for (let i = 1, g = x + m - c, d = x + m + c; i <= n; i++, g -= c, d += c) t += (ligne[g] + ligne[d]) * noyau[i]; b[o + x] = t; }
+  }
+  for (let y = 0; y < ny; y++) {
+    const o = y * l; for (let x = 0; x < l; x++) a[o + x] = b[o + x] * centre;
+    for (let i = 1; i <= n; i++) { const g = miroir(y - i, ny) * l, d = miroir(y + i, ny) * l, p = noyau[i]; for (let x = 0; x < l; x++) a[o + x] += (b[g + x] + b[d + x]) * p; }
+  }
   return a;
+}
+function grandFlou(a, nx, ny, sigma) {           // flou large, calculé en réduction : même rendu, bien plus vite
+  const k = Math.floor(sigma / 3); if (k < 2) return flou(a.slice(), nx, ny, 1, sigma);
+  const w = Math.ceil(nx / k), h = Math.ceil(ny / k), b = new Float32Array(w * h), n = new Uint16Array(w * h), o = new Float32Array(nx * ny);
+  for (let y = 0; y < ny; y++) for (let x = 0, j = Math.floor(y / k) * w; x < nx; x++) { const i = j + Math.floor(x / k); b[i] += a[y * nx + x]; n[i]++; }
+  for (let i = 0; i < b.length; i++) b[i] /= n[i];
+  flou(b, w, h, 1, sigma / k);
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) o[y * nx + x] = lireCarte(b, w, h, (x + 0.5) / (w * k), (y + 0.5) / (h * k));
+  return o;
 }
 
 function pretraiter(src, r, nx, ny) {
@@ -224,6 +234,212 @@ function entourer(c, largeur, hauteur) {
   return { x: axe(c.x), y: axe(c.y), z };
 }
 
+/* ---------- figurine ----------
+   Le sujet est détouré, gonflé des deux côtés (une section de membre est un cercle quand volume = 1),
+   puis l'avant suit la profondeur estimée et les petits détails de la photo. L'arrière reste lisse : la photo ne le montre pas.
+   sujet = {zone, masque (n × n), profondeur (pw × ph)} vient de ia.js ; retouche = {w, h, d} (1 : ajouter, 2 : enlever). */
+function lireCarte(c, w, h, x, y) {              // interpolation, x et y de 0 à 1
+  const u = Math.max(0, Math.min(w - 1, x * w - 0.5)), v = Math.max(0, Math.min(h - 1, y * h - 0.5)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
+  const i2 = Math.min(w - 1, i + 1), j2 = Math.min(h - 1, j + 1);
+  return (c[j * w + i] * (1 - a) + c[j * w + i2] * a) * (1 - b) + (c[j2 * w + i] * (1 - a) + c[j2 * w + i2] * a) * b;
+}
+function regions(m, w, h, valeur) {              // groupes de points voisins égaux à valeur : numéro par point, et taille
+  const num = new Int32Array(w * h), tailles = [0], pile = new Int32Array(w * h), bords = [false];
+  for (let d = 0; d < m.length; d++) {
+    if (m[d] !== valeur || num[d]) continue;
+    const k = tailles.length; let t = 0, n = 1, bord = false; pile[0] = d; num[d] = k;
+    while (n) {
+      const p = pile[--n], x = p % w, g = x > 0, e = x < w - 1, a = p >= w, b = p < w * (h - 1); t++; if (!(g && e && a && b)) bord = true;
+      if (g && !num[p - 1] && m[p - 1] === valeur) { num[p - 1] = k; pile[n++] = p - 1; }
+      if (e && !num[p + 1] && m[p + 1] === valeur) { num[p + 1] = k; pile[n++] = p + 1; }
+      if (a && !num[p - w] && m[p - w] === valeur) { num[p - w] = k; pile[n++] = p - w; }
+      if (b && !num[p + w] && m[p + w] === valeur) { num[p + w] = k; pile[n++] = p + w; }
+    }
+    tailles.push(t); bords.push(bord);
+  }
+  return { num, tailles, bords };
+}
+function extreme(a, w, h, R, signe) {            // plus grand (signe 1) ou plus petit (signe -1) dans un carré de côté 2R + 1
+  const b = new Float32Array(a.length).fill(-Infinity), c = new Float32Array(a.length).fill(-Infinity);
+  for (let y = 0; y < h; y++) for (let d = -R; d <= R; d++) for (let x = Math.max(0, -d), o = y * w, n = Math.min(w, w - d); x < n; x++) { const v = signe * a[o + x + d]; if (v > b[o + x]) b[o + x] = v; }
+  for (let y = 0; y < h; y++) for (let j = Math.max(0, y - R); j <= Math.min(h - 1, y + R); j++) for (let x = 0, o = y * w, q = j * w; x < w; x++) if (b[q + x] > c[o + x]) c[o + x] = b[q + x];
+  return c.map(v => signe * v);
+}
+function aidesProfondeur(s) {                    // une fois par photo
+  if (s.aides) return s.aides;
+  const { masque, n, profondeur: p, pw, ph } = s, R = Math.round(0.07 * Math.max(pw, ph)), creux = extreme(extreme(p, pw, ph, R, -1), pw, ph, R, 1);
+  const saillie = p.map((v, i) => v - creux[i]);                       // ce qui dépasse, en étroit : bras, queue, oreilles
+  const w = Math.ceil(pw / 3), h = Math.ceil(ph / 3), c = [0, 1, 2, 3].map(() => new Float32Array(w * h));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {            // profondeur moyenne du sujet sûr et du fond sûr, autour de chaque point
+    const u = (x + 0.5) / w, v = (y + 0.5) / h, a = lireCarte(masque, n, n, u, v), z = lireCarte(p, pw, ph, u, v), i = y * w + x;
+    if (a > 0.85) { c[0][i] = z; c[1][i] = 1; } else if (a < 0.08 && lireCarte(saillie, pw, ph, u, v) < 0.12) { c[2][i] = z; c[3][i] = 1; }
+  }
+  for (const t of c) flou(t, w, h, 1, 0.05 * Math.max(w, h));
+  return s.aides = { saillie, w, h, c };
+}
+function sujetSimple(src, w, h) {                // sans détourage intelligent : tout ce qui ressemble au bord est du fond
+  const a = redimensionner(src, 3, w, h), n = w * h, lab = new Float32Array(3 * n), m = new Float32Array(n).fill(1), pile = [];
+  for (let i = 0; i < n; i++) versLab(Math.min(1, a[3 * i]), Math.min(1, a[3 * i + 1]), Math.min(1, a[3 * i + 2]), lab, 3 * i);
+  const poser = (i, de) => { if (m[i] && ecart2(lab, 3 * i, [lab[3 * de], lab[3 * de + 1], lab[3 * de + 2]]) < 20) { m[i] = 0; pile.push(i); } };
+  for (let x = 0; x < w; x++) { poser(x, x); poser(n - w + x, n - w + x); } for (let y = 0; y < h; y++) { poser(y * w, y * w); poser(y * w + w - 1, y * w + w - 1); }
+  while (pile.length) { const p = pile.pop(), x = p % w; if (x) poser(p - 1, p); if (x < w - 1) poser(p + 1, p); if (p >= w) poser(p - w, p); if (p < n - w) poser(p + w, p); }
+  return m;
+}
+let derniereDecoupe = null;
+function detourer(src, r, sujet, retouche) {     // silhouette nette {w, h, m} sur toute la photo ; gardée tant que rien ne change
+  const g = derniereDecoupe; if (sujet && g && g.sujet === sujet && g.retouche === retouche && g.decoupe === r.decoupe) return g.silhouette;
+  const silhouette = decouper(src, r, sujet, retouche); derniereDecoupe = { sujet, retouche, decoupe: r.decoupe, silhouette }; return silhouette;
+}
+function decouper(src, r, sujet, retouche) {
+  const k = 768 / Math.max(src.w, src.h), w = Math.max(8, Math.round(src.w * k)), h = Math.max(8, Math.round(src.h * k)), n = w * h, m = new Uint8Array(n);
+  if (sujet && sujet.alpha) { const t = sujet.alpha; for (let i = 0; i < n; i++) m[i] = lireCarte(t.d, t.w, t.h, (i % w + 0.5) / w, (Math.floor(i / w) + 0.5) / h) > 128 ? 1 : 0; }
+  else if (!sujet || !sujet.masque) { const s = sujetSimple(src, w, h); for (let i = 0; i < n; i++) m[i] = s[i]; }
+  else {
+    // Le masque dit « où », la profondeur dit « jusqu'où » : dans le doute, un point est gardé s'il est à la distance du sujet plutôt qu'à celle du fond.
+    const fort = 0.75 - 0.5 * r.decoupe, faible = 0.25 - 0.22 * r.decoupe, dehors = 0.35 - 0.3 * r.decoupe, { zone: z, masque, n: nm, profondeur, pw, ph } = sujet, { saillie, w: aw, h: ah, c } = aidesProfondeur(sujet);
+    const p = new Float32Array(n).fill(-9), ok = new Uint8Array(n), pile = new Int32Array(n); let q = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = ((x + 0.5) / w - z.x) / z.w, v = ((y + 0.5) / h - z.y) / z.h, i = y * w + x; if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+      const a = lireCarte(masque, nm, nm, u, v); let note = a, net = false; p[i] = lireCarte(profondeur, pw, ph, u, v);
+      if (a < 0.95) {
+        const f = lireCarte(c[1], aw, ah, u, v), b = lireCarte(c[3], aw, ah, u, v);
+        if (f > 0.02 && b > 0.02) { const loin = lireCarte(c[2], aw, ah, u, v) / b, e = lireCarte(c[0], aw, ah, u, v) / f - loin; if (e > 0.06) { const d = (p[i] - loin) / e; net = e > 0.2 && d > dehors + 0.5; note = 0.4 * a + 0.6 * Math.max(0, Math.min(1, d)); } }
+      }
+      if (a > 0.2 && note > fort) { m[i] = 1; pile[q++] = i; } else ok[i] = net || (a > faible && note > 0.35) || (a < 0.95 && lireCarte(saillie, pw, ph, u, v) > dehors) ? 1 : 0;
+    }
+    const voir = (j, i) => { if (!m[j] && ok[j] && Math.abs(p[j] - p[i]) < 0.02) { m[j] = 1; pile[q++] = j; } };
+    while (q) { const i = pile[--q], x = i % w; if (x) voir(i - 1, i); if (x < w - 1) voir(i + 1, i); if (i >= w) voir(i - w, i); if (i < n - w) voir(i + w, i); }
+  }
+  if (retouche) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const t = retouche.d[Math.min(retouche.h - 1, Math.floor((y + 0.5) / h * retouche.h)) * retouche.w + Math.min(retouche.w - 1, Math.floor((x + 0.5) / w * retouche.w))]; if (t) m[y * w + x] = t === 1 ? 1 : 0;
+  }
+  const pleins = regions(m, w, h, 1); let g = 0; pleins.tailles.forEach((t, i) => { if (t > (g ? pleins.tailles[g] : 0)) g = i; });
+  if (!g || pleins.tailles[g] < 60) throw new Error("Aucun sujet trouvé. Dans l'onglet Découpe, choisis « Ajouter » et peins-le au doigt.");
+  for (let i = 0; i < n; i++) m[i] = pleins.num[i] === g ? 1 : 0;      // une figurine est d'un seul morceau
+  const vides = regions(m, w, h, 0); for (let i = 0; i < n; i++) if (!m[i] && !vides.bords[vides.num[i]] && vides.tailles[vides.num[i]] < 0.004 * pleins.tailles[g]) m[i] = 1;
+  return { w, h, m };
+}
+function gonfler(dedans, nx, ny, pas) {          // résout l'équation de Poisson du grossier au fin : surface ronde et lisse
+  const niveaux = [{ d: dedans, nx, ny, pas }];
+  while (Math.min(niveaux[0].nx, niveaux[0].ny) > 24) {
+    const f = niveaux[0], x2 = (f.nx + 1) >> 1, y2 = (f.ny + 1) >> 1, d = new Uint8Array(x2 * y2);
+    for (let y = 0; y < y2; y++) for (let x = 0; x < x2; x++) d[y * x2 + x] = f.d[2 * y * f.nx + 2 * x];
+    niveaux.unshift({ d, nx: x2, ny: y2, pas: 2 * f.pas });
+  }
+  let a = null, av = null;
+  for (const t of niveaux) {
+    const b = new Float32Array(t.nx * t.ny), c = t.pas * t.pas, l = t.nx;
+    if (a) for (let y = 0; y < t.ny; y++) for (let x = 0; x < l; x++) if (t.d[y * l + x]) b[y * l + x] = lireCarte(a, av.nx, av.ny, (x / 2 + 0.5) / av.nx, (y / 2 + 0.5) / av.ny);
+    const tours = a ? 60 : 400;
+    for (let s = 0; s < 2 * tours; s++) for (let y = 1; y < t.ny - 1; y++) for (let x = 1 + ((y + s) & 1), i = y * l + x; x < l - 1; x += 2, i += 2)
+      if (t.d[i]) b[i] += 1.7 * ((b[i - 1] + b[i + 1] + b[i - l] + b[i + l] + c) / 4 - b[i]);
+    a = b; av = t;
+  }
+  return a;
+}
+let dernieresFormes = null;
+function formes(src, r, sujet, silhouette, pas, garder) {        // tout ce qui ne dépend pas des curseurs ; gardé pour que l'aperçu suive le doigt
+  const k = dernieresFormes, avecDetails = r.fig_details > 0;
+  if (k && k.silhouette === silhouette && k.sujet === sujet && k.taille === r.fig_taille && k.pas === pas && k.src === src && (k.D || !avecDetails)) return k;
+  const { w, h, m } = silhouette; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let i = 0; i < m.length; i++) if (m[i]) { const x = i % w, y = (i - x) / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const mm = r.fig_taille / Math.max(y1 - y0 + 1, x1 - x0 + 1), haute = (y1 - y0 + 1) * mm, b = 3, nx = Math.ceil((x1 - x0 + 1) * mm / pas) + 2 * b, ny = Math.ceil(haute / pas) + 2 * b;
+  const X = x => (x0 * mm + (x - b) * pas), Y = y => (y0 * mm + (y - b) * pas);      // mm depuis le coin haut gauche de la photo
+  // Contour lissé : la silhouette est floutée puis coupée à la moitié.
+  const doux = new Float32Array((w + 8) * (h + 8)); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) doux[(y + 4) * (w + 8) + x + 4] = m[y * w + x];
+  // Sujet coupé par le bas de la photo (buste) : il continue sous le bord, pour garder son épaisseur jusqu'au socle.
+  let coupe = 0; if (y1 === h - 1) for (let x = 0; x < w; x++) coupe += m[(h - 1) * w + x];
+  for (let y = h + 4; coupe && y < h + 8; y++) doux.copyWithin(y * (w + 8), (h + 3) * (w + 8), (h + 4) * (w + 8));
+  flou(doux, w + 8, h + 8, 1, Math.max(2, 0.6 / mm));
+  const s = new Float32Array(nx * ny), dedans = new Uint8Array(nx * ny), sol = coupe ? Math.floor(haute / pas) + b : ny - 1;
+  for (let y = 1; y < Math.min(ny - 1, sol); y++) for (let x = 1; x < nx - 1; x++) { const v = lireCarte(doux, w + 8, h + 8, (X(x) / mm + 4) / (w + 8), (Y(y) / mm + 4) / (h + 8)) - 0.5, i = y * nx + x; s[i] = Math.abs(v) < 1e-3 ? 1e-3 : v; dedans[i] = s[i] > 0 ? 1 : 0; }
+  for (let i = 0; i < s.length; i++) if (!dedans[i] && s[i] >= 0) s[i] = -0.5;
+  // Épaisseur ronde, calculée à 0,2 mm au plus fin : elle est lisse, un pas plus petit n'y ajoute rien.
+  const q = Math.max(1, Math.round(0.2 / pas)), gx = Math.ceil(nx / q), gy = Math.ceil(ny / q), suite = coupe ? Math.round(0.6 * coupe * mm / pas / q) : 0, d = new Uint8Array(gx * (gy + suite)), sq = Math.min(gy, Math.ceil(sol / q));
+  for (let y = 0; y < gy; y++) for (let x = 0; x < gx; x++) d[y * gx + x] = dedans[y * q * nx + x * q];
+  for (let y = sq; suite && y < gy + suite - 1; y++) d.copyWithin(y * gx, (sq - 1) * gx, sq * gx);
+  const g = gonfler(d, gx, gy + suite, pas * q); for (let i = 0; i < g.length; i++) g[i] = Math.sqrt(2 * Math.max(0, g[i]));
+  flou(g, gx, gy + suite, 1, Math.max(0.6, 0.45 / pas / q));
+  let I = g, maxi = 0; if (q > 1) { I = new Float32Array(nx * ny); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) I[y * nx + x] = lireCarte(g, gx, gy + suite, (x / q + 0.5) / gx, (y / q + 0.5) / (gy + suite)); }
+  for (let i = 0; i < nx * ny; i++) if (I[i] > maxi) maxi = I[i];
+  // Profondeur, ramenée entre 0 et 1 sur le sujet seulement.
+  let P = null;
+  if (sujet && sujet.profondeur) {
+    P = new Float32Array(nx * ny); const z = sujet.zone, H = h * mm, L = w * mm, tri = [], saut = Math.max(7, Math.round(nx * ny / 9000));
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = y * nx + x; P[i] = lireCarte(sujet.profondeur, sujet.pw, sujet.ph, (X(x) / L - z.x) / z.w, (Y(y) / H - z.y) / z.h); if (I[i] > 0.25 * maxi && i % saut === 0) tri.push(P[i]); }
+    tri.sort((a, c) => a - c); const bas = tri[Math.floor(tri.length * 0.03)] || 0, haut = tri[Math.floor(tri.length * 0.97)] || 1, e = 1 / Math.max(0.03, haut - bas);
+    for (let i = 0; i < P.length; i++) P[i] = Math.max(-0.1, Math.min(1.1, (P[i] - bas) * e));
+  }
+  // Petits détails : écart de clarté avec le voisinage.
+  let D = null;
+  if (avecDetails) {
+    const cw = Math.min(src.w, Math.round(w * mm / pas)), ch = Math.min(src.h, Math.round(h * mm / pas)), c = redimensionner(src, 1, cw, ch); D = new Float32Array(nx * ny);
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) D[y * nx + x] = lireCarte(c, cw, ch, X(x) / (w * mm), Y(y) / (h * mm));
+    flou(D, nx, ny, 1, Math.max(0.5, 0.45 / pas)); const v = grandFlou(D, nx, ny, Math.max(1, 0.025 * r.fig_taille / pas)); for (let i = 0; i < D.length; i++) D[i] = Math.max(-1, Math.min(1, 3 * (D[i] - v[i])));
+  }
+  // Pieds : où poser le socle, et jusqu'où l'étendre pour que la pièce ne bascule pas.
+  let px0 = Infinity, px1 = -Infinity, cx = 0, n = 0;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (m[y * w + x]) { cx += x; n++; if (y > y1 - 0.08 * (y1 - y0)) { px0 = Math.min(px0, x); px1 = Math.max(px1, x); } }
+  const pied = { bas: (h - 1 - y1) * mm, milieu: (px0 + px1 + 1) / 2 * mm, demi: (px1 - px0 + 1) / 2 * mm, haut: haute, lourd: (cx / n + 0.5) * mm };
+  const t = { silhouette, sujet, taille: r.fig_taille, pas, src, nx, ny, s, dedans, I, maxi, P, D, pied, largeur: w * mm, longueur: h * mm, x0: x0 * mm - b * pas, y0: y0 * mm - b * pas };
+  dernieresFormes = garder ? t : null; return t;
+}
+function figurine(src, r, sujet, retouche, pasVoulu, garder) {
+  const silhouette = detourer(src, r, sujet, retouche), F = formes(src, r, sujet, silhouette, pasVoulu, garder), { nx, ny, I, P, D, dedans } = F, maxi = F.maxi * r.fig_volume;
+  const e = 0.4, plat = r.fig_dos === 'plat', avant = new Float32Array(nx * ny), arriere = new Float32Array(nx * ny), creux = 1.3 * r.fig_relief, bordure = 1 / (0.35 * maxi + 1e-6), gros = plat ? 1.3 : 1;
+  for (let i = 0; i < avant.length; i++) {
+    const t = I[i] * r.fig_volume; let z = t * gros; if (P) z *= 1 + creux * (P[i] - 0.5); if (D) z += r.fig_details * D[i] * Math.min(1, t * bordure);
+    avant[i] = z > e ? z : e; arriere[i] = plat || t < e ? -e : -t;
+  }
+  const pas = F.pas, L = F.longueur, m = contourner(F.s, avant, arriere, nx, ny, e, x => F.x0 + x * pas, y => L - F.y0 - y * pas), pied = { ...F.pied, devant: 0, derriere: 0, noye: 0 }, prise = enfoncement(pied);
+  for (let y = Math.max(0, Math.floor(0.85 * pied.haut / pas)); y < ny; y++) for (let x = 0; x < nx; x++) {
+    const i = y * nx + x; if (!dedans[i]) continue; if (avant[i] > pied.devant) pied.devant = avant[i]; if (-arriere[i] > pied.derriere) pied.derriere = -arriere[i];
+    if (L - F.y0 - y * pas < pied.bas + prise) pied.noye += (avant[i] - arriere[i]) * pas * pas;
+  }
+  const ligne = Math.floor((L - F.y0 - pied.bas - prise - 1) / pas);          // juste au-dessus du socle
+  return { m, r: { ...r, largeur: F.largeur, longueur: L, debout: r.fig_socle || !plat }, pied, silhouette, ligne };
+}
+function contourner(s, avant, arriere, nx, ny, e, X, Y) {        // « marching squares » : deux faces et un ruban, étanche par construction
+  let pleines = 0, mixtes = 0, points = 0;
+  for (let y = 0; y < ny - 1; y++) for (let x = 0, i = y * nx; x < nx - 1; x++, i++) { const n = (s[i] > 0) + (s[i + 1] > 0) + (s[i + nx] > 0) + (s[i + nx + 1] > 0); if (n === 4) pleines++; else if (n) mixtes++; if (s[i] > 0) points++; }
+  const v = new Float32Array(6 * (points + nx + ny + 2 * mixtes)), f = new Uint32Array(3 * (4 * pleines + 8 * mixtes)), noeud = new Int32Array(nx * ny).fill(-1), coupeH = new Int32Array(nx * ny).fill(-1), coupeV = new Int32Array(nx * ny).fill(-1);
+  let nv = 0, nf = 0; const rangs = new Uint32Array(ny);              // rangs : où commencent les faces de chaque ligne
+  const ajouter = (x, y, za, zr) => { const i = 6 * nv; v[i] = v[i + 3] = X(x); v[i + 1] = v[i + 4] = Y(y); v[i + 2] = za; v[i + 5] = zr; return nv++; };      // un sommet devant (2i), un derrière (2i + 1)
+  const pn = i => { if (noeud[i] < 0) { const x = i % nx; noeud[i] = ajouter(x, (i - x) / nx, avant[i], arriere[i]); } return noeud[i]; };
+  const coupe = (i, droite) => { const t = droite ? coupeH : coupeV, j = droite ? i + 1 : i + nx; if (t[i] < 0) { const k = Math.max(0.08, Math.min(0.92, s[i] / (s[i] - s[j]))), x = i % nx, y = (i - x) / nx; t[i] = ajouter(droite ? x + k : x, droite ? y : y + k, e, -e); } return t[i]; };
+  const faces = (a, b, c) => { f[nf++] = 2 * a; f[nf++] = 2 * c; f[nf++] = 2 * b; f[nf++] = 2 * a + 1; f[nf++] = 2 * b + 1; f[nf++] = 2 * c + 1; };
+  const ruban = (a, b) => { f[nf++] = 2 * a; f[nf++] = 2 * b; f[nf++] = 2 * b + 1; f[nf++] = 2 * a; f[nf++] = 2 * b + 1; f[nf++] = 2 * a + 1; };
+  for (let y = 0; y < ny - 1; y++) for (let x = 0, i = y * nx; x < nx - 1; x++, i++) {
+    if (!x) rangs[y] = nf; const d = [s[i] > 0, s[i + 1] > 0, s[i + nx + 1] > 0, s[i + nx] > 0], n = d[0] + d[1] + d[2] + d[3]; if (!n) continue;
+    if (n === 4) { const a = pn(i), b = pn(i + 1), c = pn(i + nx + 1), g = pn(i + nx); if (Math.abs(avant[i] - avant[i + nx + 1]) <= Math.abs(avant[i + 1] - avant[i + nx])) { faces(a, b, c); faces(a, c, g); } else { faces(b, c, g); faces(b, g, a); } continue; }
+    const coins = [i, i + 1, i + nx + 1, i + nx], arete = k => k === 0 ? coupe(i, true) : k === 1 ? coupe(i + 1, false) : k === 2 ? coupe(i + nx, true) : coupe(i, false);
+    if (n === 2 && d[0] === d[2]) { for (let k = 0; k < 4; k++) if (d[k]) { const b = arete(k), c = arete((k + 3) % 4); faces(pn(coins[k]), b, c); ruban(b, c); } continue; }
+    const p = []; let bord = 0; for (let k = 0; k < 4; k++) { if (d[k]) p.push(pn(coins[k])); if (d[k] !== d[(k + 1) % 4]) { if (d[k]) bord = p.length; p.push(arete(k)); } }
+    for (let k = 1; k < p.length - 1; k++) faces(p[0], p[k], p[k + 1]); ruban(p[bord], p[(bord + 1) % p.length]);
+  }
+  const couvercle = y => {                       // ferme la partie basse quand on la sépare du reste à la ligne y, avec de petites pointes :
+    const t = [], pointes = []; let n = 2 * nv;    // sur un couvercle plat, le moteur de solides supprimerait des sommets alignés
+    for (let x = 0, i = y * nx; x < nx - 1; x++, i++) {
+      if (!(s[i] > 0 || s[i + 1] > 0)) continue; const a = 2 * (s[i] > 0 ? noeud[i] : coupeH[i]), b = 2 * (s[i + 1] > 0 ? noeud[i + 1] : coupeH[i]);
+      pointes.push((v[3 * a] + v[3 * b]) / 2, v[3 * a + 1] + (x % 2 ? 0.3 : 0.5), (v[3 * a + 2] + v[3 * b + 2] + v[3 * a + 5] + v[3 * b + 5]) / 4); t.push(a, b, n, b, b + 1, n, b + 1, a + 1, n, a + 1, a, n++);
+    }
+    return { v: pointes, f: t };
+  };
+  return { v: v.slice(0, 6 * nv), f: f.slice(0, nf), rangs, couvercle };
+}
+const enfoncement = pied => Math.max(1.5, 0.035 * pied.haut);
+function socleFigurine(pied) {                   // disque ovale ; la figurine s'y enfonce un peu
+  const { haut, demi, lourd, milieu, devant, derriere } = pied, n = 128, a = Math.max(demi + 4, Math.abs(lourd - milieu) + 0.12 * haut, 0.2 * haut), b = Math.max((devant + derriere) / 2 + 3, 0.17 * haut);
+  const y1 = pied.bas + enfoncement(pied), y0 = y1 - 3, z = (devant - derriere) / 2, v = [], f = [], c = 2 * n;
+  for (let i = 0; i < n; i++) { const x = milieu + a * Math.cos(2 * Math.PI * i / n), p = z + b * Math.sin(2 * Math.PI * i / n); v.push(x, y0, p, x, y1, p); }
+  v.push(milieu, y0, z, milieu, y1, z);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; f.push(c, 2 * i, 2 * j, c + 1, 2 * j + 1, 2 * i + 1, 2 * j, 2 * i, 2 * i + 1, 2 * j, 2 * i + 1, 2 * j + 1); }
+  return { v: Float32Array.from(v), f: Uint32Array.from(f) };
+}
+function reunir(a, b) {                          // les deux pièces côte à côte, sans calculer leur union
+  const v = new Float32Array(a.v.length + b.v.length), f = new Uint32Array(a.f.length + b.f.length), n = a.v.length / 3; v.set(a.v); v.set(b.v, a.v.length); f.set(a.f); for (let i = 0; i < b.f.length; i++) f[a.f.length + i] = b.f[i] + n; return { v, f };
+}
+
 /* ---------- maillage ----------  {v: Float32Array (x,y,z…), f: Uint32Array (a,b,c…)} */
 function mailler(c) {
   const nx = c.x.length, ny = c.y.length, n = nx * ny, nt = 2 * (nx + ny) - 4, z = c.z;
@@ -279,11 +495,15 @@ function souder(v, f) {                          // un STL ne connaît que les p
   return { v: w.slice(0, 3 * m), f: g.slice(0, q) };
 }
 
-function estEtanche(m) {                         // chaque arête orientée une seule fois, avec son opposée
-  const n = m.v.length / 3, f = m.f, a = new Float64Array(f.length), b = new Float64Array(f.length);
-  for (let i = 0; i < f.length; i += 3) for (let k = 0; k < 3; k++) { const p = f[i + k], q = f[i + (k + 1) % 3]; a[i + k] = p * n + q; b[i + k] = q * n + p; }
-  a.sort(); b.sort();
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i] || (i && a[i] === a[i - 1])) return false;
+function estEtanche(m) {                         // chaque arête parcourue une fois dans un sens, une fois dans l'autre
+  const n = m.v.length / 3, f = m.f, debut = new Uint32Array(n + 2), liste = new Uint32Array(f.length);
+  for (let i = 0; i < f.length; i++) { const q = f[i % 3 === 2 ? i - 2 : i + 1]; debut[Math.min(f[i], q) + 2]++; }
+  for (let i = 2; i < n + 2; i++) debut[i] += debut[i - 1];
+  for (let i = 0; i < f.length; i++) { const p = f[i], q = f[i % 3 === 2 ? i - 2 : i + 1]; liste[debut[Math.min(p, q) + 1]++] = p < q ? 2 * q : 2 * p + 1; }
+  for (let p = 0; p < n; p++) for (let i = debut[p]; i < debut[p + 1]; i++) {      // rangées au plus petit de leurs deux sommets
+    let meme = 0, oppose = 0; for (let j = debut[p]; j < debut[p + 1]; j++) { if (liste[j] === liste[i]) meme++; else if ((liste[j] ^ liste[i]) === 1) oppose++; }
+    if (meme !== 1 || oppose !== 1) return false;
+  }
   return true;
 }
 
@@ -337,10 +557,12 @@ function verifier(r) {
   const ok = (test, texte) => { if (!test) throw new Error(texte); };
   ok(r.largeur > 0 && r.longueur > 0 && (r.natif || r.pas > 0), 'La largeur et la longueur doivent être positives.');
   ok(r.mode !== 'lithophanie' || (r.ep_min > 0 && r.ep_min <= r.ep_max), "L'épaisseur des blancs doit être plus petite que celle des noirs.");
+  ok(r.mode !== 'figurine' || r.fig_taille > 0, 'La taille doit être positive.');
   ok(r.mode !== 'relief' || r.base > 0, "L'épaisseur de la base doit être positive.");
 }
-function generer(src, r, palette, pas, progres = () => { }) {
+function generer(src, r, palette, pas, progres = () => { }, sujet = null, retouche = null) {
   verifier(r);
+  if (r.mode === 'figurine') return genererFigurine(src, r, sujet, retouche, pas, progres);
   if (r.mode === 'paliers') r = { ...r, debout: false };
   const [nx, ny] = tailleGrille(src, r, pas);
   progres(0.05, "Préparation de l'image…");
@@ -357,15 +579,59 @@ function generer(src, r, palette, pas, progres = () => { }) {
     const b = s.getMesh(); m = souder(b.vertProperties, b.triVerts); s.delete();
   }
   progres(0.75, "Contrôle de l'étanchéité…");
-  const etanche = estEtanche(m), volumes = [];
+  return mesurer(m, r, pas === undefined);
+}
+function extraire(v, f) {                        // seulement les sommets utilisés par ces faces
+  const numero = new Int32Array(v.length / 3).fill(-1), g = new Uint32Array(f.length), w = []; let n = 0;
+  for (let i = 0; i < f.length; i++) { const a = f[i]; if (numero[a] < 0) { numero[a] = n++; w.push(v[3 * a], v[3 * a + 1], v[3 * a + 2]); } g[i] = numero[a]; }
+  return { v: Float32Array.from(w), f: g };
+}
+const joindre = (a, b) => { const c = new a.constructor(a.length + b.length); c.set(a); c.set(b, a.length); return c; };
+function unir(x, y) {
+  const [a, b] = [x, y].map(m => new solides.Manifold(new solides.Mesh({ numProp: 3, vertProperties: m.v, triVerts: m.f }))), c = a.add(b), t = c.getMesh(); a.delete(); b.delete(); c.delete(); return { v: t.vertProperties, f: t.triVerts };
+}
+function poserSurSocle(m, base, ligne) {         // seul le bas de la figurine est uni au socle : le reste n'y touche pas
+  if (ligne > 1 && ligne < m.rangs.length - 1) {
+    const k = m.rangs[ligne], ferme = m.couvercle(ligne);
+    if (k && ferme.f.length) {
+      const u = unir(extraire(joindre(m.v, ferme.v), joindre(m.f.subarray(k), ferme.f)), base), y = m.v[3 * ferme.f[0] + 1] + 1e-4, g = new Uint32Array(u.f.length); let n = 0;
+      for (let i = 0; i < u.f.length; i += 3) { const a = u.f[i], b = u.f[i + 1], c = u.f[i + 2]; if (u.v[3 * a + 1] < y && u.v[3 * b + 1] < y && u.v[3 * c + 1] < y) { g[n++] = a; g[n++] = b; g[n++] = c; } }
+      const tout = reunir({ v: m.v, f: m.f.subarray(0, k) }, { v: u.v, f: g.subarray(0, n) }), s = souder(tout.v, tout.f); if (estEtanche(s)) return { ...s, etanche: true };
+    }
+  }
+  const t = unir(m, base); return souder(t.v, t.f);
+}
+function genererFigurine(src, r, sujet, retouche, pasApercu, progres) {
+  progres(0.05, 'Mise en volume…');
+  const fin = r.natif ? 0.15 : r.pas, fig = figurine(src, r, sujet, retouche, pasApercu ? Math.max(fin, r.fig_taille / pasApercu) : fin, !!pasApercu); let { m } = fig, moins = 0;
+  if (r.fig_socle) {
+    const base = socleFigurine(fig.pied);
+    if (pasApercu || !solides) { m = reunir(m, base); moins = fig.pied.noye; }      // à l'écran la différence ne se voit pas
+    else {
+      progres(0.45, 'Ajout du socle…'); m = poserSurSocle(m, base, fig.ligne);
+    }
+  }
+  progres(0.75, "Contrôle de l'étanchéité…");
+  return { ...mesurer(m, fig.r, !pasApercu, moins), silhouette: fig.silhouette };
+}
+function mesurer(m, r, controler = true, moins = 0) {        // moins : mm3 comptés deux fois
+  const etanche = controler ? m.etanche || estEtanche(m) : null, volumes = [];
   let bas = [Infinity, Infinity, Infinity], haut = [-Infinity, -Infinity, -Infinity], coupe = null;
   for (let i = 0; i < m.v.length; i++) { const k = i % 3, x = m.v[i]; if (x < bas[k]) bas[k] = x; if (x > haut[k]) haut[k] = x; }
   if (r.mode === 'paliers') {
     const h = hauteursPaliers(r); coupe = decouperZ(m, h.slice(0, -1)); let avant = 0;
     h.forEach((z, i) => { const t = volumeSous(coupe, i === h.length - 1 ? Infinity : z); volumes.push((t - avant) / 1000); avant = t; });
   }
-  const t = haut.map((x, k) => x - bas[k]), volume = volumeSous(m) / 1000;
-  return { m, coupe, r, bas, haut, etanche, volume, poids: volume * DENSITE_PLA, volumes, dimensions: r.debout ? [t[0], t[2], t[1]] : t };
+  const t = haut.map((x, k) => x - bas[k]), volume = (volumeSous(m) - moins) / 1000;
+  return { m, coupe, r, bas, haut, etanche, volume, poids: volume * DENSITE_PLA, leger: r.mode === 'figurine' ? poidsLeger(m, volume) : 0, volumes, dimensions: r.debout ? [t[0], t[2], t[1]] : t };
+}
+function poidsLeger(m, volume) {                 // deux parois de 0,42 mm et 15 % de remplissage
+  const { v, f } = m; let t = 0;
+  for (let i = 0; i < f.length; i += 3) {
+    const a = 3 * f[i], b = 3 * f[i + 1], c = 3 * f[i + 2], ux = v[b] - v[a], uy = v[b + 1] - v[a + 1], uz = v[b + 2] - v[a + 2], wx = v[c] - v[a], wy = v[c + 1] - v[a + 1], wz = v[c + 2] - v[a + 2];
+    t += Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx) / 2;
+  }
+  const coque = Math.min(volume, t * 0.84 / 1000); return DENSITE_PLA * (coque + 0.15 * (volume - coque));
 }
 function orienter(mod, v) {                      // centré sur le plateau, posé en Z = 0, debout si demandé
   const { bas, haut, r } = mod, cx = (bas[0] + haut[0]) / 2, cy = (bas[1] + haut[1]) / 2, cz = (bas[2] + haut[2]) / 2, o = new Float32Array(v.length);
@@ -433,10 +699,11 @@ function nomCouleur(rvb) { const l = labDe(rvb); return Object.keys(NOMS).sort((
 
 function texteFiche(mod, bobines, nom) {
   const { r, dimensions: d } = mod, f2 = v => v.toFixed(2), trait = '-'.repeat(60);
-  const titre = r.mode === 'paliers' ? 'Multi-couleurs par paliers (IFS)' : r.mode === 'lithophanie' ? 'Lithophanie' : r.type_relief === 'gravure' ? 'Gravure' : 'Bas-relief';
+  const titre = r.mode === 'figurine' ? 'Figurine' : r.mode === 'paliers' ? 'Multi-couleurs par paliers (IFS)' : r.mode === 'lithophanie' ? 'Lithophanie' : r.type_relief === 'gravure' ? 'Gravure' : 'Bas-relief';
   const t = ["Image3D AD5X - fiche d'impression", '='.repeat(60), '', `Modèle        : ${nom}`, `Mode          : ${titre}`,
     `Dimensions    : ${d.map(f2).join(' x ')} mm (X x Y x Z)`, `Volume        : ${f2(mod.volume)} cm3`,
     `Poids de PLA  : ${mod.poids.toFixed(1)} g si la pièce est pleine (remplissage 100 %, sans la purge)`];
+  if (mod.leger) t.push(`                environ ${mod.leger.toFixed(0)} g avec 2 parois et 15 % de remplissage (sans les supports)`);
   const trop = horsGabarit(d);
   if (trop.length) t.push('', "!! ATTENTION : la pièce dépasse le volume de l'AD5X (220 x 220 x 220 mm) : " + trop.join(', '));
   t.push('', 'Réglages conseillés dans le slicer', trait);
@@ -461,6 +728,8 @@ function texteFiche(mod, bobines, nom) {
       "2. Découper (« Trancher »), puis ouvrir l'aperçu.", '3. Amener le curseur vertical des couches sur la couche indiquée.',
       '4. Clic droit sur le « + » du curseur, « Changer de filament », choisir la bobine.', '5. Refaire pour chaque changement, puis découper à nouveau.');
   } else if (r.mode === 'lithophanie') t.push(`- Épaisseur : ${f2(r.ep_min)} mm pour les blancs, ${f2(r.ep_max)} mm pour les noirs.`, '- Filament blanc ou très clair, remplissage 100 %.', '- Hauteur de couche : 0.12 mm.', brim);
+  else if (r.mode === 'figurine') t.push('- Hauteur de couche : 0.12 mm.', '- Remplissage : 15 %, 2 ou 3 parois.',
+    ...(r.debout ? ['- Supports : arborescents (« arbre »), à partir de 45°.', '- Ajouter une bordure (brim) de 5 mm.', '- Retirer les supports par petits morceaux, à la pince.'] : ['- Posée sur son dos plat, sans support.']));
   else t.push('- Hauteur de couche : 0.12 à 0.20 mm.', '- Remplissage : 15 à 20 %, 4 couches pleines dessus.', brim);
   return '\ufeff' + t.join('\r\n') + '\r\n';
 }
@@ -487,6 +756,7 @@ async function zipper(fichiers) {
 }
 
 /* ---------- affichage ---------- */
+function uni(n) { const c = new Uint8Array(n); for (let i = 0; i < n; i += 3) { c[i] = 236; c[i + 1] = 232; c[i + 2] = 222; } return c; }
 function preparerVue(mod, bobines) {
   const { r } = mod;
   if (r.mode === 'paliers') {                    // une couleur par triangle
@@ -494,6 +764,7 @@ function preparerVue(mod, bobines) {
     for (let i = 0; i < m.f.length; i++) { const k = bobines[r.couches[e[(i / 3) | 0]].bobine]; for (let j = 0; j < 3; j++) { v[3 * i + j] = o[3 * m.f[i] + j]; c[3 * i + j] = k[j]; } }
     return { v, c, f: null, lumineux: false };
   }
+  if (r.mode === 'figurine') return { v: orienter(mod, mod.m.v), c: uni(mod.m.v.length), f: mod.m.f, lumineux: false };
   const { v, f } = mod.m, c = new Uint8Array(v.length), litho = r.mode === 'lithophanie', h = mod.haut[2], teinte = litho ? [255, 236, 200] : [236, 232, 222];
   for (let i = 0; i < v.length; i += 3) {
     const z = v[i + 2], l = litho ? (z <= 0 ? 0.15 : Math.exp(-1.1 * Math.max(0, z - r.ep_min))) : 0.6 + 0.4 * z / h;
@@ -507,6 +778,14 @@ function imageApres(src, r, palette, bobines) {
   for (let i = 0; i < nx * ny; i++) { const c = e ? bobines[r.couches[e[i]].bobine] : null; for (let j = 0; j < 3; j++) d[4 * i + j] = c ? c[j] : a[i] * 255; d[4 * i + 3] = 255; }
   return { w: nx, h: ny, d };
 }
+function imageDecoupe(src, { w, h, m }) {       // la photo, assombrie hors du sujet, avec un trait au bord
+  const a = redimensionner(src, 3, w, h), d = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    const x = i % w, bord = m[i] && ((x && !m[i - 1]) || (x < w - 1 && !m[i + 1]) || (i >= w && !m[i - w]) || (i < w * (h - 1) && !m[i + w]));
+    for (let j = 0; j < 3; j++) d[4 * i + j] = bord ? [255, 122, 102][j] : m[i] ? a[3 * i + j] * 255 : a[3 * i + j] * 50 + [10, 31, 34][j]; d[4 * i + 3] = 255;
+  }
+  return { w, h, d };
+}
 function reglerCouches(src, r, auto, bobines) {
   if (r.mode !== 'paliers') return { r, palette: null };
   const palette = calculerPalette(src, r);
@@ -516,14 +795,17 @@ function reglerCouches(src, r, auto, bobines) {
 
 /* ---------- dialogue avec la page ---------- */
 if (typeof WorkerGlobalScope !== 'undefined') {
-  let pleine = null, petite = null, pret = null;
-  const resume = (mod, final, src) => ({ dimensions: mod.dimensions, volume: mod.volume, poids: mod.poids, volumes: mod.volumes, etanche: mod.etanche, final, trop: horsGabarit(mod.dimensions),
-    ...(final ? { sommets: mod.m.v.length / 3, triangles: mod.m.f.length / 3 } : compter(...tailleGrille(src, mod.r), mod.r)) });
+  let pleine = null, petite = null, pret = null, sujet = null, retouche = null;
+  const resume = (mod, final, src) => ({ dimensions: mod.dimensions, volume: mod.volume, poids: mod.poids, leger: mod.leger, volumes: mod.volumes, etanche: mod.etanche, final, trop: horsGabarit(mod.dimensions),
+    ...(final || mod.r.mode === 'figurine' ? { sommets: mod.m.v.length / 3, triangles: mod.m.f.length / 3 } : compter(...tailleGrille(src, mod.r), mod.r)) });
   onmessage = async ({ data: q }) => {
     try {
       if (q.type === 'moteur') { pret = Module({ wasmBinary: q.wasm }).then(s => { s.setup(); solides = s; }, () => { /* pas de WebAssembly ici : on s'en passe */ }); await pret; return; }
       await pret;
+      if (q.type === 'sujet') { sujet = q.sujet; return; }
+      if (q.type === 'retouche') { retouche = q.retouche; return; }
       if (q.type === 'image') {
+        sujet = retouche = derniereDecoupe = dernieresFormes = null;
         pleine = { w: q.w, h: q.h, d: new Uint8ClampedArray(q.d) };
         const k = Math.min(1, 800 / Math.max(q.w, q.h)), w = Math.max(2, Math.round(q.w * k)), h = Math.max(2, Math.round(q.h * k));
         if (k === 1) { petite = pleine; return; }
@@ -533,13 +815,14 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       }
       const { r, palette } = reglerCouches(petite, q.r, q.auto, q.bobines);
       if (q.type === 'apercu') {
-        const apres = imageApres(petite, r, palette, q.bobines), [nx] = tailleGrille(pleine, r);
-        const mod = generer(petite, r, palette, Math.max(r.largeur / (nx - 1), Math.max(r.largeur, r.longueur) / 320)), vue = preparerVue(mod, q.bobines);
+        const fig = r.mode === 'figurine', [nx] = tailleGrille(pleine, r);
+        const apres = fig ? imageDecoupe(petite, detourer(petite, r, sujet, retouche)) : imageApres(petite, r, palette, q.bobines);
+        const mod = fig ? generer(petite, r, null, 260, undefined, sujet, retouche) : generer(petite, r, palette, Math.max(r.largeur / (nx - 1), Math.max(r.largeur, r.longueur) / 320)), vue = preparerVue(mod, q.bobines);
         postMessage({ type: 'apercu', rev: q.rev, couches: r.couches, palette: palette && palette.map(p => p.rvb), plan: r.mode === 'paliers' ? planCouleurs(r) : null, apres, vue, stats: resume(mod, false, pleine) },
           [apres.d.buffer, vue.v.buffer, vue.c.buffer]);
       } else if (q.type === 'final') {
-        const dire = (fraction, texte) => postMessage({ type: 'progres', fraction, texte });
-        const mod = generer(pleine, r, palette, undefined, dire), fichiers = [];
+        dernieresFormes = null; const dire = (fraction, texte) => postMessage({ type: 'progres', fraction, texte });
+        const mod = generer(pleine, r, palette, undefined, dire, sujet, retouche), fichiers = [];
         dire(0.85, 'Écriture des fichiers…');
         if (q.veut.stl) fichiers.push({ nom: q.nom + '.stl', d: ecrireSTL(mod) });
         if (q.veut.obj) fichiers.push(...ecrireOBJ(mod, q.nom, q.veut.couleurs, pleine, q.bobines));
@@ -554,4 +837,4 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     }
   };
 }
-if (typeof module !== 'undefined') module.exports = { generer, reglerCouches, ecrireSTL, ecrireOBJ, texteFiche, zipper, hauteursPaliers, planCouleurs, calculerPalette, associerBobines, compter, tailleGrille, charger: s => { solides = s; } };
+if (typeof module !== 'undefined') module.exports = { generer, detourer, imageDecoupe, preparerVue, estEtanche, flou, reglerCouches, ecrireSTL, ecrireOBJ, texteFiche, zipper, hauteursPaliers, planCouleurs, calculerPalette, associerBobines, compter, tailleGrille, charger: s => { solides = s; } };
