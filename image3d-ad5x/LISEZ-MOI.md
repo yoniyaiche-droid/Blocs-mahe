@@ -12,6 +12,11 @@ python3 telephone/construire.py . image3d.html
 ```
 Le moteur (`telephone/moteur.js`) suit `moteur.py` : un changement de calcul se fait dans les deux.
 
+**Application Android (10 ou plus récent).** `telephone/android/` met cette page dans un `.apk` qui marche sans
+Internet et ne demande aucune permission. `fabriquer.sh` le construit, `essayer.mjs` l'essaie sur un téléphone
+branché ou virtuel (les commandes sont en tête de chaque fichier). Une mise à jour ne s'installe par-dessus
+l'ancienne que si elle est signée avec la même clé ; cette clé ne va jamais dans le dépôt.
+
 ## Lancer sur ordinateur
 
 **Windows, sans taper de commande**
